@@ -592,7 +592,7 @@ function init(){setView('sch');
  auth.onAuthStateChanged(u=>{
   if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});render()},err=>{col=null;showLogin('에러: '+err.code+' / '+err.message);$('#st').textContent='접근 불가'})})}
+  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});render()},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
