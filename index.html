@@ -147,6 +147,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 @media(max-width:480px){.trow{grid-template-columns:50px 1fr 104px}.trow.ts,.trow.tf{grid-template-columns:1fr 104px}}
 #cimg.ph{opacity:1;width:112px;top:14px;right:14px}#cimg img{width:100%;height:80px;object-fit:cover;border-radius:12px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #bklist button{padding:4px 10px;font-size:13px;flex:none}
+details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 </style>
 </head>
 <body>
@@ -156,6 +157,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 <button data-v="led"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>가계부</button>
 <button data-v="car"><svg viewBox="0 0 24 24"><path d="M4 17v-5l2-5h12l2 5v5M4 17h16M4 17v2M20 17v2M4 12h16"/></svg>차계부</button>
 <button data-v="sub"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg>가입현황</button>
+<button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>설정</button>
 <div class="st" id="st">연결 중…</div></nav>
 <main>
 <div id="alerts"></div>
@@ -181,13 +183,16 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
  <div class="hero"><div class="hl"><span>가입 내역 월 납부 합계</span></div><div class="big" id="sm"></div><div class="hs"><div><small>가입 건수</small><b id="sc1"></b></div><div><small>가장 가까운 만기</small><b id="sn"></b></div></div></div>
  <div class="card"><div class="pre" id="sf" style="margin:0 0 6px"></div><div id="sl"></div></div>
 </section>
-<div class="card" id="setc" style="margin-top:12px"><h2>설정 · 백업 <span class="tg" id="ver"></span></h2>
-<div class="row" style="flex-wrap:wrap;gap:8px"><button id="bknow">지금 백업</button><button id="expb">백업 파일 저장</button><button id="impb">파일에서 불러오기</button><button id="outb">로그아웃</button></div>
+<section id="set">
+<div class="card"><h2>계정 · 버전 <span class="tg" id="ver"></span></h2><div class="tag" id="acct">로그인 정보 확인 중…</div><div class="tag" id="migi" style="margin-top:4px"></div><div class="row" style="margin-top:10px"><button id="outb">로그아웃</button></div></div>
+<div class="card"><h2>백업</h2>
+<div class="row" style="flex-wrap:wrap;gap:8px"><button id="bknow">지금 백업</button><button id="expb">파일로 저장</button><button id="impb">파일에서 불러오기</button></div>
 <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="bkauto" type="checkbox" style="width:18px;height:18px;padding:0">자동 백업</label>
 <div class="row" style="margin-top:6px"><select id="bkhrs"><option value="6">6시간마다</option><option value="12">12시간마다</option><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
 <div class="tag" id="bkinfo" style="margin-top:8px"></div>
-<h2 style="margin-top:14px">백업 목록 (최근 15개)</h2><div id="bklist"></div>
+<details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
 <input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+</section>
 </main></div>
 <div id="login"><div class="lbox"><h1>우리집 관리</h1><p>허용된 구글 계정으로 로그인해 주세요.</p><button id="gbtn" class="pri">Google로 로그인</button><div id="lmsg" class="tag" style="margin-top:12px;color:var(--warn)"></div></div></div>
 
@@ -222,7 +227,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='2.0';
+const APP_VERSION='3.0';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -233,7 +238,7 @@ const dd=(a,b)=>Math.round((prs(a)-prs(b))/864e5),dim=(y,m)=>new Date(y,m+1,0).g
 const fm=n=>Math.round(n).toLocaleString('ko-KR'),won=n=>fm(n)+'원',TD=()=>ymd(new Date());
 const UN={day:'일',week:'주',month:'개월',year:'년'},UE={day:'매일',week:'매주',month:'매월',year:'매년'};
 const LC={out:['식비','카페·간식','교통','주유·차량','관리비','주거·통신','보험','대출','의료','쇼핑','생활용품','문화·여가','교육','경조사','현금','기타'],in:['급여','부수입','기타']},KD=['주유','정비·부품','세차','보험·세금','주차·통행','기타'];
-const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입'};
+const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입',set:'설정'};
 let dupOk=false,kcat='전체',fview='t',kmode='key',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
 const by=p=>Object.keys(D).filter(i=>i[0]===p);
 
@@ -258,7 +263,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-function render(){rAlerts();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else rSub()}
+function render(){rAlerts();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSub()}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
  const A=$('#alerts');A.innerHTML='';if(!od.length)return;const w=mk('div','alert');w.appendChild(mk('b','','⚠ 기한이 지난 일정 '+od.length+'건 · 확인해 주세요'));
  od.forEach(x=>{const r=mk('div','arow'),s=mk('span','',x.e.title);s.appendChild(mk('small','',x.o.date+' ('+dd(t,x.o.date)+'일 지남)'));const b=mk('button','','확인·완료');b.onclick=()=>mark(x.id,x.o.key);r.append(s,b);w.appendChild(r)});A.appendChild(w)}
@@ -572,7 +577,7 @@ $('#del').onclick=doDel;$('#del2').onclick=doDel;
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
 $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
 $('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-1,1);render()};$('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+1,1);render()};
-function setView(v){view=v;$$('section').forEach(s=>s.classList.toggle('on',s.id===v));$$('#nv [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#add').textContent='+ '+V[v]+' 추가';render()}
+function setView(v){view=v;$$('section').forEach(s=>s.classList.toggle('on',s.id===v));$$('#nv [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#add').textContent='+ '+V[v]+' 추가';$('#add').classList.toggle('hide',v==='set');render()}
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});$('#dq').oninput=()=>rDet();
@@ -620,14 +625,30 @@ $('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';const ok=aw
 $('#expb').onclick=()=>dlJson(JSON.stringify(D),'home-backup-'+TD()+'.json');
 $('#impb').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col)return;
- try{const o=JSON.parse(await f.text()),ks=Object.keys(o);await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
+ try{const o=JSON.parse(await f.text()),ks=Object.keys(o);await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)';setTimeout(()=>makeBackup('manual'),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
+/* automatic data migration (schema versions) */
+const SCHEMA=3;
+const SCH=()=>fdb.collection('households').doc('main').collection('meta').doc('schema');
+/* 데이터 구조가 바뀔 때마다 아래에 "이전 버전 → 새 버전" 변환 규칙을 추가해요. 규칙은 {sets:[[id,문서]...],dels:[id...]} 를 돌려줘요. */
+const MIG={3:work=>({sets:[],dels:[]})};
+async function runMig(){if(!col||!loaded)return;
+ try{const cur=await fdb.runTransaction(async tx=>{const r=await tx.get(SCH()),m=r.exists?r.data():{},v=m.v||2;if(v>=SCHEMA)return -1;if(m.lock&&Date.now()-m.lock<3e5)return -2;tx.set(SCH(),{v,lock:Date.now()},{merge:true});return v});
+  if(cur===-1){$('#migi').textContent='데이터 구조: v'+SCHEMA+' (최신)';return}
+  if(cur===-2){$('#migi').textContent='다른 기기에서 데이터 구조를 업데이트하는 중이에요.';return}
+  $('#migi').textContent='데이터 구조를 업데이트하는 중…';
+  await makeBackup('pre');
+  const work=JSON.parse(JSON.stringify(snapData()));
+  for(let v=cur+1;v<=SCHEMA;v++){const ch=MIG[v]?MIG[v](work):{sets:[],dels:[]};ch.sets.forEach(([k,x])=>{work[k]=x});ch.dels.forEach(k=>{delete work[k]});await bulk(ch.sets,ch.dels)}
+  await SCH().set({v:SCHEMA,lock:null,at:Date.now()},{merge:true});
+  $('#migi').textContent='데이터 구조를 v'+cur+' → v'+SCHEMA+'로 업데이트했어요.';toast('데이터 구조를 새 버전으로 업데이트했어요.')}
+ catch(e){$('#migi').textContent='데이터 구조 업데이트 실패: '+e.message;try{await SCH().set({lock:null},{merge:true})}catch(_){}}}
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
  auth.onAuthStateChanged(u=>{
   if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
-  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';$('#acct').textContent='로그인: '+u.email;
+  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
