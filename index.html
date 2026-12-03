@@ -146,6 +146,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 .tile.row .tbig{font-size:17px;line-height:1.2}.tile.row .tn{font-size:14px;line-height:1.25}.tile.row .tdate{font-size:14px;line-height:1.25}.tile.row small{font-size:11.5px;line-height:1.25}.tile.row .chip2{padding:1px 6px;font-size:10.5px}.tile.row .chips{gap:3px}
 @media(max-width:480px){.trow{grid-template-columns:50px 1fr 104px}.trow.ts,.trow.tf{grid-template-columns:1fr 104px}}
 #cimg.ph{opacity:1;width:112px;top:14px;right:14px}#cimg img{width:100%;height:80px;object-fit:cover;border-radius:12px;display:block;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#bklist button{padding:4px 10px;font-size:13px;flex:none}
 </style>
 </head>
 <body>
@@ -180,7 +181,13 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
  <div class="hero"><div class="hl"><span>가입 내역 월 납부 합계</span></div><div class="big" id="sm"></div><div class="hs"><div><small>가입 건수</small><b id="sc1"></b></div><div><small>가장 가까운 만기</small><b id="sn"></b></div></div></div>
  <div class="card"><div class="pre" id="sf" style="margin:0 0 6px"></div><div id="sl"></div></div>
 </section>
-<div class="card" id="setc" style="margin-top:12px"><h2>설정 · 백업</h2><div class="row" style="flex-wrap:wrap"><button id="impb">데이터 가져오기</button><button id="expb">백업 저장</button><button id="outb">로그아웃</button></div><input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+<div class="card" id="setc" style="margin-top:12px"><h2>설정 · 백업 <span class="tg" id="ver"></span></h2>
+<div class="row" style="flex-wrap:wrap;gap:8px"><button id="bknow">지금 백업</button><button id="expb">백업 파일 저장</button><button id="impb">파일에서 불러오기</button><button id="outb">로그아웃</button></div>
+<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="bkauto" type="checkbox" style="width:18px;height:18px;padding:0">자동 백업</label>
+<div class="row" style="margin-top:6px"><select id="bkhrs"><option value="6">6시간마다</option><option value="12">12시간마다</option><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
+<div class="tag" id="bkinfo" style="margin-top:8px"></div>
+<h2 style="margin-top:14px">백업 목록 (최근 15개)</h2><div id="bklist"></div>
+<input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
 </main></div>
 <div id="login"><div class="lbox"><h1>우리집 관리</h1><p>허용된 구글 계정으로 로그인해 주세요.</p><button id="gbtn" class="pri">Google로 로그인</button><div id="lmsg" class="tag" style="margin-top:12px;color:var(--warn)"></div></div></div>
 
@@ -188,7 +195,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 <div id="toast"></div>
 
 <div id="sheet"><div class="box">
- <h2 id="sh"></h2>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="sh" style="margin:0"></h2><button id="del2" class="hide" style="padding:4px 12px;color:var(--warn)">삭제</button></div>
  <div id="g-sch">
   <label for="t">제목</label><input id="t" maxlength="60" placeholder="예: 통신사 선택약정 만료"><label for="ecat">분류</label><select id="ecat"></select>
   <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="kc" type="checkbox" style="width:18px;height:18px;padding:0">★ 주요 일정 (요약에 모아서 표시)</label>
@@ -215,6 +222,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+const APP_VERSION='2.0';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -528,7 +536,7 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;const e=id?D[id]:null;$
   $('#fdl').textContent=m==='vx'?'날짜(일, 말일은 31)':'납부일(매월)';
  if(m==='vx'){$('#fn').value=e?e.nm:'';$('#a').value=e?e.a:'';$('#fd').value=e?e.d:'';const nl=$('#fnl');nl.innerHTML='';[...new Set(['관리비','현금 사용','청주페이',...by('m').map(i=>D[i].nm)])].forEach(s=>{const o=document.createElement('option');o.value=s;nl.appendChild(o)})}
   if(m==='sub'){$('#sc').innerHTML=SC.map(c=>'<option>'+c+'</option>').join('');$('#sc').value=e?e.cat:SC[0];$('#sw').value=e&&e.co||'';$('#fn').value=e?e.nm:'';$('#a').value=e?e.amt:'';$('#fd').value=e&&e.pd||'';$('#s').value=e?e.st||'':TD();$('#e').value=e&&e.en||'';$('#sl').textContent='가입일';$('#lk').checked=e?!!e.ev:true}
- $('#del').classList.toggle('hide',!e);$('#sheet').classList.add('open')}
+ $('#del').classList.toggle('hide',!e);$('#del2').classList.toggle('hide',!e);$('#sheet').classList.add('open')}
 const kc=()=>$('#lw').classList.toggle('hide',$('#k').value!=='주유');
 const closeSheet=()=>{$('#sheet').classList.remove('open');rstDel()};
 $$('#types button').forEach(b=>b.onclick=()=>setType(b.dataset.t));$$('#lt button').forEach(b=>b.onclick=()=>setLt(b.dataset.lt));
@@ -557,9 +565,10 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim();if(!s&&mod!==
  persist(id,doc);closeSheet()};
 
 let tt=0,dt=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};window.alert=toast;
-function rstDel(){const b=$('#del');delete b.dataset.arm;b.textContent='삭제';b.style.color='';b.style.borderColor=''}
-$('#del').onclick=()=>{const b=$('#del');if(!b.dataset.arm){b.dataset.arm='1';b.textContent=mod==='fx'?'모든 달에서 삭제?':'정말 삭제할까요?';b.style.color='var(--warn)';b.style.borderColor='var(--warn)';clearTimeout(dt);dt=setTimeout(rstDel,3500);return}
+function rstDel(){['#del','#del2'].forEach(q=>{const x=$(q);delete x.dataset.arm;x.textContent='삭제';x.style.color=q==='#del2'?'var(--warn)':'';x.style.borderColor=''})}
+const doDel=()=>{if(!$('#del').dataset.arm){['#del','#del2'].forEach(q=>{const x=$(q);x.dataset.arm='1';x.textContent=mod==='fx'?'모든 달에서 삭제?':'정말 삭제?';x.style.color='var(--warn)';x.style.borderColor='var(--warn)'});clearTimeout(dt);dt=setTimeout(rstDel,3500);return}
  clearTimeout(dt);rstDel();if(mod==='sub'&&D[edId]&&D[edId].ev)persist(D[edId].ev,null);persist(edId,null);closeSheet()};
+$('#del').onclick=doDel;$('#del2').onclick=doDel;
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
 $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
 $('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-1,1);render()};$('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+1,1);render()};
@@ -572,7 +581,7 @@ $('#fg').onchange=fgc;$$('#km button').forEach(b=>b.onclick=()=>{kmode=b.dataset
 $('#pbtn').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
 $('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
-$('#oks').onclick=()=>{const k=Math.round(+$('#ok').value);if(!(k>0)){$('#ok').focus();return}persist(VID[cvh],{veh:cvh,km:k,date:TD()})};
+$('#oks').onclick=()=>{const k=Math.round(+$('#ok').value);if($('#ok').value===''&&D[VID[cvh]]){persist(VID[cvh],null);toast('입력한 주행거리를 지웠어요.');return}if(!(k>0)){$('#ok').focus();return}persist(VID[cvh],{veh:cvh,km:k,date:TD()})};
 
 /* storage: Firebase */
 if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
@@ -581,18 +590,44 @@ const auth=firebase.auth(),fdb=firebase.firestore();
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const ITEMS=()=>fdb.collection('households').doc('main').collection('items');
 function showLogin(m){$('#login').classList.remove('hide');$('#lmsg').textContent=m||''}
+$('#ver').textContent='v'+APP_VERSION;
+let loaded=false,bkInit=false,bkSet={auto:true,hours:6,keep:30,last:0};
+const META=()=>fdb.collection('households').doc('main').collection('meta').doc('backup');
+const BKS=()=>fdb.collection('households').doc('main').collection('backups');
+const snapData=()=>{const o={};Object.keys(D).forEach(k=>{if(k[0]!=='p')o[k]=D[k]});return o};
+const fdt=t=>{const d=new Date(t);return d.getFullYear()+'.'+P(d.getMonth()+1)+'.'+P(d.getDate())+' '+P(d.getHours())+':'+P(d.getMinutes())};
+function dlJson(str,name){const u=URL.createObjectURL(new Blob([str],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+async function bulk(sets,dels){const ops=[...sets.map(([k,v])=>b=>b.set(ITEMS().doc(k),v)),...dels.map(k=>b=>b.delete(ITEMS().doc(k)))];for(let i=0;i<ops.length;i+=400){const bt=fdb.batch();ops.slice(i,i+400).forEach(f=>f(bt));await bt.commit()}}
+async function makeBackup(kind){const o=snapData(),n=Object.keys(o).length;if(!col||!loaded||!n){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
+ const str=JSON.stringify(o);if(str.length>900000){toast('백업 용량이 너무 커요. 오래된 데이터를 정리해 주세요.');return false}
+ const t=Date.now();await BKS().doc('b'+t).set({t,kind,ver:APP_VERSION,n,data:str});await META().set({last:t},{merge:true});
+ const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete();return true}
+async function autoCheck(){if(!col||!loaded||!bkSet.auto||Date.now()-(bkSet.last||0)<bkSet.hours*36e5)return;
+ try{const ok=await fdb.runTransaction(async tx=>{const r=await tx.get(META()),l=(r.exists&&r.data().last)||0;if(Date.now()-l<bkSet.hours*36e5)return false;tx.set(META(),{last:Date.now()},{merge:true});return true});if(ok)await makeBackup('auto')}catch(e){}}
+function loadMeta(){META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,hours:m.hours||6,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkhrs').value=String(bkSet.hours);$('#bkkeep').value=String(bkSet.keep);
+ $('#bkinfo').textContent=(bkSet.auto?bkSet.hours+'시간마다 자동 백업 · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'})}
+async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='정말 복원?';btn.style.color='var(--warn)';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='복원';btn.style.color=''},4000);return}
+ delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
+ try{await makeBackup('pre');const o=JSON.parse(b.data);await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
+function loadList(){BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
+ s.docs.forEach(d=>{const b=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
+  sv.onclick=()=>dlJson(b.data,'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json');rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{})}
+$('#bkauto').onchange=()=>META().set({auto:$('#bkauto').checked},{merge:true});
+$('#bkhrs').onchange=()=>META().set({hours:+$('#bkhrs').value},{merge:true});
+$('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value},{merge:true});
+setInterval(autoCheck,10*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});
+$('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';const ok=await makeBackup('manual');$('#setm').textContent=ok?'지금 백업했어요.':'백업하지 못했어요.'};
+$('#expb').onclick=()=>dlJson(JSON.stringify(D),'home-backup-'+TD()+'.json');
 $('#impb').onclick=()=>$('#impf').click();
-$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col){return}
- try{const o=JSON.parse(await f.text()),ks=Object.keys(o);let n=0;for(let i=0;i<ks.length;i+=400){const b=fdb.batch();ks.slice(i,i+400).forEach(k=>{b.set(ITEMS().doc(k),o[k]);n++});await b.commit()}$('#setm').textContent=n+'건을 가져왔어요.'}
- catch(err){$('#setm').textContent='가져오기 실패: '+err.message}};
-$('#expb').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='home-backup-'+TD()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
+$('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col)return;
+ try{const o=JSON.parse(await f.text()),ks=Object.keys(o);await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
  auth.onAuthStateChanged(u=>{
   if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});render()},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
