@@ -197,6 +197,11 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <div class="tag" id="bkinfo" style="margin-top:8px"></div>
 <details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
 <input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+<div class="card"><h2>휴대폰 캘린더 알림 (.ics 내보내기)</h2>
+<div class="tag">일정을 캘린더 파일로 내려받아 구글 캘린더에 가져오면, 휴대폰 캘린더 앱이 알림을 띄워 줘요. 생일·약정 같은 반복 일정은 반복 규칙까지 함께 들어가요.</div>
+<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="icsk" type="checkbox" checked style="width:18px;height:18px;padding:0">★ 주요 일정만 내보내기</label>
+<div class="row" style="margin-top:8px"><button id="icsb">캘린더 파일 내려받기</button></div>
+<details style="margin-top:10px"><summary>가져오는 방법</summary><div class="tag" style="line-height:1.7;margin-top:6px">1. PC에서 calendar.google.com 접속 → 오른쪽 위 톱니바퀴 → 설정 → 가져오기 및 내보내기<br>2. 내려받은 .ics 파일 선택 → 가져올 캘린더 선택 → 가져오기<br>3. 휴대폰 구글 캘린더 앱에서 그 캘린더가 켜져 있는지 확인<br>4. 일정이 바뀌면 다시 내려받아 같은 방법으로 가져오기 (같은 일정은 보통 덮어써져요)<br>5. 알림 시각은 구글 캘린더의 종일 일정 기본 알림 설정을 따라요</div></details></div>
 <div class="card"><h2>문자 자동수신 <span class="tg" id="inbst"></span></h2>
 <div class="tag">휴대폰이 카드 문자를 받으면 자동으로 세부내역에 들어와요. 카드번호·이름은 저장하지 않아요.</div>
 <label for="inurl">중계 주소 (Apps Script 웹 앱 주소)</label><div class="row"><input id="inurl" placeholder="https://script.google.com/macros/s/…/exec"><button id="insv" style="flex:none">저장</button></div>
@@ -243,7 +248,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='5.0';
+const APP_VERSION='6.0';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -748,6 +753,20 @@ $('#intest').onclick=async()=>{const u=relayUrl('test','test');if(!u){toast('중
  try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'연결 테스트'});toast('테스트를 보냈어요. 몇 초 안에 결과가 떠요.')}catch(e){toast('보내지 못했어요: '+e.message)}};
 function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
  w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=()=>{lvw='d';dsel='미분류';dper='a';setView('led')};r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+/* calendar export (.ics) so the phone calendar app can alert */
+function dlFile(str,name,mime){const u=URL.createObjectURL(new Blob([str],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
+const icsD=d=>d.replace(/-/g,'');
+function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//home-app//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:우리집 관리'];let n=0;
+ by('e').forEach(id=>{const e=D[id];if(onlyKey&&!e.key)return;n++;
+  const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);
+  L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),'DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd)));
+  if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1))}
+  const memo=[e.cat,e.memo].filter(Boolean).join(' · ');if(memo)L.push('DESCRIPTION:'+icsEsc(memo));
+  if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT15H','END:VALARM');
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT')});
+ L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
+$('#icsb').onclick=()=>{const r=buildIcs($('#icsk').checked);if(!r.n){toast('내보낼 일정이 없어요. (주요 일정 체크를 풀어 보세요)');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
