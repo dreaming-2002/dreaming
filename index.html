@@ -567,10 +567,12 @@ let fdb=null,fauth=null,INB=[];
 function local(){col=null;try{D=JSON.parse(localStorage.getItem('sch')||'{}')}catch(e){D={}}$('#st').textContent='이 기기에만 저장 중';render()}
 function startCloud(){
  col=fdb.collection('households/main/data');
- col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});$('#st').textContent='클라우드 동기화 중';render();notifyToday()},()=>{$('#st').textContent='권한 없음: 가족 계정으로 로그인해 주세요'});
+ col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});$('#st').textContent='클라우드 동기화 중';render();rInbox();notifyToday()},()=>{$('#st').textContent='권한 없음: 가족 계정으로 로그인해 주세요'});
  fdb.collection('households/main/inbox').orderBy('at','desc').limit(30).onSnapshot(s=>{INB=s.docs.map(d=>Object.assign({id:d.id},d.data()));rInbox()},()=>{})}
 function rInbox(){const w=$('#inbox');w.innerHTML='';
  if('Notification' in window&&Notification.permission==='default'){const c=mk('div','card');const b=mk('button','','🔔 일정 알림 켜기');b.onclick=async()=>{await navigator.serviceWorker.register('sw.js').catch(()=>{});await Notification.requestPermission();rInbox();notifyToday()};c.appendChild(b);w.appendChild(c)}
+ if(col&&!Object.keys(D).length){const c=mk('div','card');c.appendChild(mk('h2','','기존 데이터 가져오기'));const f=mk('input');f.type='file';f.accept='.json';
+  f.onchange=async()=>{try{const o=JSON.parse(await f.files[0].text()),ids=Object.keys(o);for(let i=0;i<ids.length;i+=400){const bt=fdb.batch();ids.slice(i,i+400).forEach(k=>bt.set(col.doc(k),o[k]));await bt.commit()}toast(ids.length+'건 가져왔어요')}catch(e){toast('가져오기 실패')}};c.appendChild(f);w.appendChild(c)}
  if(!INB.length)return;const c=mk('div','card');c.appendChild(mk('h2','','받은 문자 '+INB.length+'건'));
  INB.forEach(x=>{const r=mk('div','arow'),sp=mk('span','',(x.text||'').slice(0,120));sp.appendChild(mk('small','',(x.from||'')+' · '+String(x.at||'').slice(0,16).replace('T',' ')));
   const b=mk('button','','삭제');b.onclick=()=>fdb.collection('households/main/inbox').doc(x.id).delete();r.append(sp,b);c.appendChild(r)});w.appendChild(c)}
