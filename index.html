@@ -197,6 +197,13 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <div class="tag" id="bkinfo" style="margin-top:8px"></div>
 <details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
 <input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+<div class="card"><h2>문자 자동수신 <span class="tg" id="inbst"></span></h2>
+<div class="tag">휴대폰이 카드 문자를 받으면 자동으로 세부내역에 들어와요. 카드번호·이름은 저장하지 않아요.</div>
+<label for="inurl">중계 주소 (Apps Script 웹 앱 주소)</label><div class="row"><input id="inurl" placeholder="https://script.google.com/macros/s/…/exec"><button id="insv" style="flex:none">저장</button></div>
+<div class="row" style="margin-top:8px"><button id="inkey">수신 키 만들기</button><button id="intest">연결 테스트</button></div>
+<div class="tag" id="inkeyi" style="margin-top:6px"></div>
+<h2 style="margin-top:14px">수신 채널 (휴대폰에 넣을 주소)</h2><div id="inchan"></div>
+<details style="margin-top:10px"><summary>확인이 필요한 문자</summary><div id="inbrev"></div></details></div>
 </section>
 </main></div>
 <div id="login"><div class="lbox"><h1>우리집 관리</h1><p>허용된 구글 계정으로 로그인해 주세요.</p><button id="gbtn" class="pri">Google로 로그인</button><div id="lmsg" class="tag" style="margin-top:12px;color:var(--warn)"></div></div></div>
@@ -236,7 +243,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='4.0';
+const APP_VERSION='5.0';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -246,7 +253,7 @@ const prs=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const dd=(a,b)=>Math.round((prs(a)-prs(b))/864e5),dim=(y,m)=>new Date(y,m+1,0).getDate();
 const fm=n=>Math.round(n).toLocaleString('ko-KR'),won=n=>fm(n)+'원',TD=()=>ymd(new Date());
 const UN={day:'일',week:'주',month:'개월',year:'년'},UE={day:'매일',week:'매주',month:'매월',year:'매년'};
-const LC={out:['식비','카페·간식','교통','주유·차량','관리비','주거·통신','보험','대출','의료','쇼핑','생활용품','문화·여가','교육','경조사','현금','기타'],in:['급여','부수입','기타']},KD=['주유','정비·부품','세차','보험·세금','주차·통행','기타'];
+const LC={out:['식비','카페·간식','교통','주유·차량','관리비','주거·통신','보험','대출','의료','쇼핑','생활용품','문화·여가','교육','경조사','현금','기타','미분류'],in:['급여','부수입','기타']},KD=['주유','정비·부품','세차','보험·세금','주차·통행','기타'];
 const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입',set:'설정',cd:'카드 자동결제'};
 let sgv='a',cgo='',dupOk=false,kcat='전체',fview='t',kmode='key',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
 const by=p=>Object.keys(D).filter(i=>i[0]===p);
@@ -272,7 +279,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-function render(){rAlerts();rCardAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
+function render(){rAlerts();rCardAl();rUncatAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
  const A=$('#alerts');A.innerHTML='';if(!od.length)return;const w=mk('div','alert');w.appendChild(mk('b','','⚠ 기한이 지난 일정 '+od.length+'건 · 확인해 주세요'));
  od.forEach(x=>{const r=mk('div','arow'),s=mk('span','',x.e.title);s.appendChild(mk('small','',x.o.date+' ('+dd(t,x.o.date)+'일 지남)'));const b=mk('button','','확인·완료');b.onclick=()=>mark(x.id,x.o.key);r.append(s,b);w.appendChild(r)});A.appendChild(w)}
@@ -474,7 +481,7 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
   w.onclick=()=>{dsel=open?'':k;rDet()};r.append(w,mk('div','amt',won(sum)));box.appendChild(r);
   if(open){const sub=mk('div','dsub'),SH={};v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));sub.appendChild(hh);
-    L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',x.memo||''),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
+    L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
   Dl.appendChild(box)});
  $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
@@ -694,13 +701,60 @@ async function runMig(){if(!col||!loaded)return;
   await SCH().set({v:SCHEMA,lock:null,at:Date.now()},{merge:true});
   $('#migi').textContent='데이터 구조를 v'+cur+' → v'+SCHEMA+'로 업데이트했어요.';toast('데이터 구조를 새 버전으로 업데이트했어요.')}
  catch(e){$('#migi').textContent='데이터 구조 업데이트 실패: '+e.message;try{await SCH().set({lock:null},{merge:true})}catch(_){}}}
+/* automatic message receiving (phone -> relay -> Firestore inbox -> this app) */
+const INB=()=>fdb.collection('households').doc('main').collection('inbox');
+const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('inbox');
+const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'KB국민카드 · 발신번호 1588-1688'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'샘플을 받은 뒤 켜 주세요 (아직 꺼짐)'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'샘플을 받은 뒤 켜 주세요 (아직 꺼짐)'}];
+let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false}};
+const digits=t=>String(t||'').replace(/\D/g,'');
+const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|Pay|페이/.test(t||'');
+const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
+function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';
+ $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 휴대폰에 넣은 주소도 바꿔야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
+ $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
+ const B=$('#inchan');B.innerHTML='';
+ CHANNELS.forEach(c=>{const r=mk('div','item'),w=mk('div','it'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
+  w.appendChild(mk('b','',c.name));w.appendChild(mk('div','tag',c.hint));
+  if(u){const q=mk('div','tag',u);q.style.wordBreak='break-all';q.style.marginTop='4px';w.appendChild(q)}
+  const tg=mk('button','',on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()});
+  const cp=mk('button','','주소 복사');cp.disabled=!u;cp.onclick=()=>{navigator.clipboard.writeText(u).then(()=>toast('주소를 복사했어요.'))};
+  r.append(w,tg,cp);B.appendChild(r)})}
+function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
+ L.forEach(d=>{const m=d.data(),r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(m.text||'').replace(/\s+/g,' ').slice(0,60)));w.appendChild(mk('div','tag',(m.why||'')+' · '+(m.src||'')));
+  const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>{setView('led');lvw='d';openSheet('led');$('#pt').value=m.text||'';$('#prs').click()};del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}
+async function handleInbox(d){const m=d.data();if(m.st)return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
+ try{
+  if(m.src==='test'){await d.ref.delete();toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
+  const ch=CHANNELS.find(c=>c.id===m.src);
+  if(!ch||!inbCfg.on[ch.id])return hold('이 수신 채널이 꺼져 있어요');
+  if(ch.from.length&&!ch.from.some(f=>digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요');
+  const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold('카드 승인 문자로 읽지 못했어요');
+  const date=r.date||TD(),shop=r.shop||'(사용처 미확인)';
+  if(r.cancel){const hit=by('t').find(k=>{const x=D[k];return x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10});
+   if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
+   return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
+  const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===date&&(x.shop||'')===shop}),tid='t'+d.id,cat=guessCat(shop)||'미분류';
+  await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!dup&&!ex.exists)tx.set(ITEMS().doc(tid),{type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,src:m.src});tx.delete(d.ref)});
+  if(!dup)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':cat))}
+ catch(e){hold('처리 오류: '+e.message)}}
+const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
+function startInbox(){
+ INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,...(m.on||{})}};rInbCfg()},()=>{$('#inbst').textContent='규칙 게시 필요'});
+ INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&!c.doc.data().st))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
+$('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.'))};
+$('#inkey').onclick=()=>{const b=$('#inkey');if(inbCfg.key&&!b.dataset.arm){b.dataset.arm='1';b.textContent='정말 새로 만들까요?';setTimeout(()=>{delete b.dataset.arm;b.textContent='수신 키 만들기'},4000);return}
+ delete b.dataset.arm;b.textContent='수신 키 만들기';const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true})};
+$('#intest').onclick=async()=>{const u=relayUrl('test','test');if(!u){toast('중계 주소와 수신 키를 먼저 저장해 주세요.');return}
+ try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'연결 테스트'});toast('테스트를 보냈어요. 몇 초 안에 결과가 떠요.')}catch(e){toast('보내지 못했어요: '+e.message)}};
+function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
+ w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=()=>{lvw='d';dsel='미분류';dper='a';setView('led')};r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
  auth.onAuthStateChanged(u=>{
   if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';$('#acct').textContent='로그인: '+u.email;
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
