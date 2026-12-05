@@ -209,6 +209,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <div class="tag" id="inkeyi" style="margin-top:6px"></div>
 <h2 style="margin-top:14px">수신 채널 (휴대폰에 넣을 주소)</h2><div id="inchan"></div>
 <details style="margin-top:10px"><summary>확인이 필요한 문자</summary><div id="inbrev"></div></details></div>
+<div class="card"><h2>데이터 위치 점검</h2><div class="tag">저장 위치와 설정 문서가 맞게 있는지 읽어서 보여줘요. 아무것도 지우거나 바꾸지 않아요.</div><div class="row" style="margin-top:8px"><button id="dbck">점검하기</button></div><div id="dbres" class="tag" style="margin-top:8px;line-height:1.7"></div></div>
 </section>
 </main></div>
 <div id="login"><div class="lbox"><h1>우리집 관리</h1><p>허용된 구글 계정으로 로그인해 주세요.</p><button id="gbtn" class="pri">Google로 로그인</button><div id="lmsg" class="tag" style="margin-top:12px;color:var(--warn)"></div></div></div>
@@ -248,7 +249,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='6.1';
+const APP_VERSION='6.2';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -284,7 +285,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-function render(){rAlerts();rCardAl();rUncatAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
+function render(){rAlerts();rCardAl();rUncatAl();rOldAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
  const A=$('#alerts');A.innerHTML='';if(!od.length)return;const w=mk('div','alert');w.appendChild(mk('b','','⚠ 기한이 지난 일정 '+od.length+'건 · 확인해 주세요'));
  od.forEach(x=>{const r=mk('div','arow'),s=mk('span','',x.e.title);s.appendChild(mk('small','',x.o.date+' ('+dd(t,x.o.date)+'일 지남)'));const b=mk('button','','확인·완료');b.onclick=()=>mark(x.id,x.o.key);r.append(s,b);w.appendChild(r)});A.appendChild(w)}
@@ -652,7 +653,8 @@ if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오�
 firebase.initializeApp(FBCFG);
 const auth=firebase.auth(),fdb=firebase.firestore();
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-const ITEMS=()=>fdb.collection('households').doc('main').collection('items');
+const DATA_COL='data'; /* 데이터가 저장된 컬렉션 이름: households/main/data */
+const ITEMS=()=>fdb.collection('households').doc('main').collection(DATA_COL);
 function showLogin(m){$('#login').classList.remove('hide');$('#lmsg').textContent=m||''}
 $('#ver').textContent='v'+APP_VERSION;
 let loaded=false,bkInit=false,bkSet={auto:true,hours:6,keep:30,last:0};
@@ -664,7 +666,7 @@ function dlJson(str,name){const u=URL.createObjectURL(new Blob([str],{type:'appl
 async function bulk(sets,dels){const ops=[...sets.map(([k,v])=>b=>b.set(ITEMS().doc(k),v)),...dels.map(k=>b=>b.delete(ITEMS().doc(k)))];for(let i=0;i<ops.length;i+=400){const bt=fdb.batch();ops.slice(i,i+400).forEach(f=>f(bt));await bt.commit()}}
 async function makeBackup(kind){const o=snapData(),n=Object.keys(o).length;if(!col||!loaded||!n){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
  const str=JSON.stringify(o);if(str.length>900000){toast('백업 용량이 너무 커요. 오래된 데이터를 정리해 주세요.');return false}
- const t=Date.now();await BKS().doc('b'+t).set({t,kind,ver:APP_VERSION,n,data:str});await META().set({last:t},{merge:true});
+ const t=Date.now();await BKS().doc('b'+t).set({t,kind,ver:APP_VERSION,n,data:str});try{await META().set({last:t},{merge:true})}catch(e){}
  const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete();return true}
 async function autoCheck(){if(!col||!loaded||!bkSet.auto||Date.now()-(bkSet.last||0)<bkSet.hours*36e5)return;
  try{const ok=await fdb.runTransaction(async tx=>{const r=await tx.get(META()),l=(r.exists&&r.data().last)||0;if(Date.now()-l<bkSet.hours*36e5)return false;tx.set(META(),{last:Date.now()},{merge:true});return true});if(ok)await makeBackup('auto')}catch(e){}}
@@ -721,7 +723,7 @@ function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inb
  CHANNELS.forEach(c=>{const r=mk('div','item'),w=mk('div','it'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
   w.appendChild(mk('b','',c.name));w.appendChild(mk('div','tag',c.hint));
   if(u){const q=mk('div','tag',u);q.style.wordBreak='break-all';q.style.marginTop='4px';w.appendChild(q)}
-  const tg=mk('button','',on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()});
+  const tg=mk('button','',on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
   const cp=mk('button','','주소 복사');cp.disabled=!u;cp.onclick=()=>{navigator.clipboard.writeText(u).then(()=>toast('주소를 복사했어요.'))};
   r.append(w,tg,cp);B.appendChild(r)})}
 function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
@@ -744,11 +746,11 @@ async function handleInbox(d){const m=d.data();if(m.st)return;const hold=(why)=>
  catch(e){hold('처리 오류: '+e.message)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,...(m.on||{})}};rInbCfg()},()=>{$('#inbst').textContent='규칙 게시 필요'});
+ INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,...(m.on||{})}};rInbCfg();if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&!c.doc.data().st))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
-$('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.'))};
+$('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
 $('#inkey').onclick=()=>{const b=$('#inkey');if(inbCfg.key&&!b.dataset.arm){b.dataset.arm='1';b.textContent='정말 새로 만들까요?';setTimeout(()=>{delete b.dataset.arm;b.textContent='수신 키 만들기'},4000);return}
- delete b.dataset.arm;b.textContent='수신 키 만들기';const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true})};
+ delete b.dataset.arm;b.textContent='수신 키 만들기';const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true}).then(()=>toast('수신 키를 만들었어요.')).catch(inkErr)};
 let tW=0;
 $('#intest').onclick=async()=>{const u=relayUrl('test','test'),st=$('#inkeyi');
  if(!u){st.textContent='❗ 중계 주소를 입력하고 "저장"을 누른 뒤, 수신 키가 있는지 확인해 주세요. (위쪽 상태가 "연결 준비됨"이 되어야 해요)';toast('중계 주소와 수신 키를 먼저 저장해 주세요.');return}
@@ -771,13 +773,23 @@ function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,''
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT')});
  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
 $('#icsb').onclick=()=>{const r=buildIcs($('#icsk').checked);if(!r.n){toast('내보낼 일정이 없어요. (주요 일정 체크를 풀어 보세요)');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
+const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
+let oldDocs=null;
+async function checkOld(){if(Object.keys(D).length)return;try{const s=await fdb.collection('households').doc('main').collection('items').get();if(!s.empty){oldDocs=s.docs.map(d=>[d.id,d.data()]);render()}}catch(e){}}
+function rOldAl(){if(!oldDocs||Object.keys(D).length)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','복사');
+ w.appendChild(mk('b','','📦 예전 위치(items)에 데이터 '+oldDocs.length+'건이 있어요'));r.appendChild(mk('span','','원본은 그대로 두고, 지금 위치('+DATA_COL+')로 복사해요.'));
+ b.onclick=async()=>{b.disabled=true;try{await bulk(oldDocs,[]);toast(oldDocs.length+'건을 복사했어요.');oldDocs=null}catch(e){toast('복사 실패: '+(e.code||e.message));b.disabled=false}};r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+$('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';const root=fdb.collection('households').doc('main'),L=[];
+ for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get();L.push(c+': '+q.size+'건'+(q.size?' · 항목 예: '+Object.keys(q.docs[0].data()).filter(k=>k!=='key').slice(0,6).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
+ for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get();L.push('meta/'+d+': '+(q.exists?'있음':'없음'))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
+ L.push('앱이 쓰는 데이터 위치: households/main/'+DATA_COL);R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
  auth.onAuthStateChanged(u=>{
   if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';$('#acct').textContent='로그인: '+u.email;
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();checkOld()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
