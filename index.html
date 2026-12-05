@@ -249,7 +249,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='6.2';
+const APP_VERSION='6.3';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -653,8 +653,8 @@ if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오�
 firebase.initializeApp(FBCFG);
 const auth=firebase.auth(),fdb=firebase.firestore();
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-const DATA_COL='data'; /* 데이터가 저장된 컬렉션 이름: households/main/data */
-const ITEMS=()=>fdb.collection('households').doc('main').collection(DATA_COL);
+let dataCol='data',otherCol='',otherN=0,unsubData=null; /* 데이터 컬렉션은 로그인할 때 자동으로 찾아요 (data 또는 items) */
+const ITEMS=()=>fdb.collection('households').doc('main').collection(dataCol);
 function showLogin(m){$('#login').classList.remove('hide');$('#lmsg').textContent=m||''}
 $('#ver').textContent='v'+APP_VERSION;
 let loaded=false,bkInit=false,bkSet={auto:true,hours:6,keep:30,last:0};
@@ -774,22 +774,37 @@ function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,''
  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
 $('#icsb').onclick=()=>{const r=buildIcs($('#icsk').checked);if(!r.n){toast('내보낼 일정이 없어요. (주요 일정 체크를 풀어 보세요)');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
 const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
-let oldDocs=null;
-async function checkOld(){if(Object.keys(D).length)return;try{const s=await fdb.collection('households').doc('main').collection('items').get();if(!s.empty){oldDocs=s.docs.map(d=>[d.id,d.data()]);render()}}catch(e){}}
-function rOldAl(){if(!oldDocs||Object.keys(D).length)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','복사');
- w.appendChild(mk('b','','📦 예전 위치(items)에 데이터 '+oldDocs.length+'건이 있어요'));r.appendChild(mk('span','','원본은 그대로 두고, 지금 위치('+DATA_COL+')로 복사해요.'));
- b.onclick=async()=>{b.disabled=true;try{await bulk(oldDocs,[]);toast(oldDocs.length+'건을 복사했어요.');oldDocs=null}catch(e){toast('복사 실패: '+(e.code||e.message));b.disabled=false}};r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+async function pickCol(){const root=fdb.collection('households').doc('main');let nd=0,ni=0,err=null;
+ try{nd=(await root.collection('data').limit(1).get()).size}catch(e){err=e}
+ try{ni=(await root.collection('items').limit(1).get()).size}catch(e){err=err||e}
+ if(err&&!nd&&!ni)throw err;
+ otherCol='';otherN=0;
+ if(nd){dataCol='data';if(ni){otherCol='items';otherN=(await root.collection('items').get()).size}}
+ else if(ni){dataCol='items'}
+ else dataCol='data'}
+function rOldAl(){if(!otherCol)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','합치기');
+ w.appendChild(mk('b','','📦 데이터가 두 곳에 있어요: '+dataCol+' '+Object.keys(D).length+'건 · '+otherCol+' '+otherN+'건'));
+ r.appendChild(mk('span','',otherCol+'에만 있는 것을 '+dataCol+'로 복사해요. 같은 이름은 덮어쓰지 않고, 원본은 지우지 않아요.'));
+ b.onclick=async()=>{b.disabled=true;try{const q=await fdb.collection('households').doc('main').collection(otherCol).get();const add=q.docs.filter(d=>!(d.id in D)).map(d=>[d.id,d.data()]);
+  if(!add.length){toast('복사할 새 항목이 없어요.');otherCol='';render();return}await makeBackup('pre');await bulk(add,[]);toast(add.length+'건을 복사했어요.');otherCol=''}catch(e){toast('복사 실패: '+(e.code||e.message));b.disabled=false}};
+ r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
 $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';const root=fdb.collection('households').doc('main'),L=[];
- for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get();L.push(c+': '+q.size+'건'+(q.size?' · 항목 예: '+Object.keys(q.docs[0].data()).filter(k=>k!=='key').slice(0,6).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
- for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get();L.push('meta/'+d+': '+(q.exists?'있음':'없음'))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
- L.push('앱이 쓰는 데이터 위치: households/main/'+DATA_COL);R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
+ for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get({source:'server'});L.push(c+': '+q.size+'건'+(q.size?' · 항목 예: '+q.docs.slice(0,3).map(d=>d.id).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
+ for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get({source:'server'}),m=q.exists?q.data():{};
+  L.push('meta/'+d+': '+(q.exists?'서버에 있음':'서버에 없음')+(d==='inbox'?' · 수신 키 '+(m.key?'저장됨':'없음')+' · 중계 주소 '+(m.relay?'저장됨':'없음'):''))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
+ L.push('앱이 지금 쓰는 데이터 위치: households/main/'+dataCol+' ('+Object.keys(D).length+'건 불러옴)');
+ L.push('→ 수신 키가 "없음"이면 Firestore 규칙(firestore-rules.txt)을 게시한 뒤 "수신 키 만들기"를 다시 누르세요.');
+ R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
 function init(){setView('sch');
- auth.onAuthStateChanged(u=>{
-  if(!u){col=null;D={};render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
-  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 동기화 중';$('#acct').textContent='로그인: '+u.email;
-  col=ITEMS();col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();checkOld()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+ auth.onAuthStateChanged(async u=>{
+  if(!u){if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
+  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
+  try{await pickCol()}catch(e){col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+') · '+(e.code||e.message));$('#st').textContent='접근 불가';return}
+  $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
+  col=ITEMS();if(unsubData)unsubData();
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
