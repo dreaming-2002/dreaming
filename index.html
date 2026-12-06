@@ -153,6 +153,7 @@ section.on{animation:fi .28s ease}@keyframes fi{from{opacity:0;transform:transla
 details summary{cursor:pointer;font-size:13px;color:var(--sub);padding:6px 0}
 
 /* ===== v7 디자인 ===== */
+.tgrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line)}.tgrow.dim{opacity:.45}.tgrow b{flex:2;font-size:14px;border-left:5px solid var(--c,#888);padding-left:8px}.tgrow input{width:0;flex:1.3;min-width:48px;padding:7px 6px;text-align:right}.tgrow button{padding:6px 10px;font-size:12.5px;white-space:nowrap}.tgu{font-size:11.5px;color:var(--sub)}#tgm summary{cursor:pointer;font-weight:600}
 body{font-family:"Pretendard Variable",Pretendard,"IBM Plex Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;letter-spacing:-.012em;-webkit-font-smoothing:antialiased}
 body{background:radial-gradient(700px 320px at 100% -80px,color-mix(in srgb,var(--acc) 14%,transparent),transparent 70%),radial-gradient(600px 300px at -10% 0,color-mix(in srgb,var(--acc) 7%,transparent),transparent 70%),var(--bg)}
 main{padding-top:18px}
@@ -237,8 +238,9 @@ details summary{font-weight:600}
 </section>
 <section id="car">
  <div class="seg" id="vs" style="margin-bottom:12px"><button data-w="소나타">소나타</button><button data-w="i30">i30</button><button data-w="투싼">투싼</button></div>
+ <div style="display:flex;gap:8px;margin:8px 0 2px"><button id="cphb" style="flex:1">📷 이 차량 실제 사진 올리기</button><button id="cphx" class="hide" style="flex:0 0 auto">기본 그림</button></div><input type="file" id="cpf" accept="image/*" class="hide">
  <div class="hero"><div id="cimg"></div><div class="hl"><span id="cvl">현재 예상 주행거리</span></div><div class="big" id="cm"></div><div class="hs"><div><small>마지막 정비</small><b id="ce"></b></div><div><small>주행거리 입력</small><b id="cd"></b></div><div><small>정비 기록</small><b id="ck"></b></div></div><div class="row" style="margin-top:12px"><input id="ok" type="text" inputmode="numeric" data-money="1" autocomplete="off" placeholder="현재 주행거리(km) 입력" style="background:rgba(255,255,255,.16);border:0;color:#fff"><button id="oks" class="gh" style="flex:none;padding:8px 16px">저장</button><button id="pbtn" class="gh" style="flex:none;padding:8px 14px">사진</button><input type="file" id="pf" accept="image/*" class="hide"></div></div>
- <div class="g2"><div class="card"><h2>다음 정비 예상</h2><div id="cc"></div></div><div class="card"><h2>정비 이력</h2><div class="pre" id="cf" style="margin:0 0 6px"></div><div id="cl"></div></div></div>
+ <div class="g2"><div class="card"><h2>다음 정비 예상</h2><div id="cc"></div><details id="tgm" style="margin-top:12px"><summary>⚙ 정비 항목 관리 · 와이퍼·배터리 등 추가</summary><div id="tgl" style="margin-top:8px"></div></details></div><div class="card"><h2>정비 이력</h2><div class="pre" id="cf" style="margin:0 0 6px"></div><div id="cl"></div></div></div>
 </section>
 <section id="sub">
 <div class="seg" id="sg" style="margin-bottom:12px"><button data-sg="a">가입 내역</button><button data-sg="c">카드 자동결제</button><button data-sg="l">자산·대출</button></div>
@@ -319,7 +321,7 @@ details summary{font-weight:600}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='7.3';
+const APP_VERSION='7.5';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -360,7 +362,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-function render(){rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
  const A=$('#alerts');A.innerHTML='';if(!od.length)return;const w=mk('div','alert');w.appendChild(mk('b','','⚠ 기한이 지난 일정 '+od.length+'건 · 확인해 주세요'));
  od.forEach(x=>{const r=mk('div','arow'),s=mk('span','',x.e.title);s.appendChild(mk('small','',x.o.date+' ('+dd(t,x.o.date)+'일 지남)'));const b=mk('button','','확인·완료');b.onclick=()=>mark(x.id,x.o.key);r.append(s,b);w.appendChild(r)});A.appendChild(w)}
@@ -378,7 +380,7 @@ function rKey(){$$('#km button').forEach(b=>b.classList.toggle('on',b.dataset.k=
   g.appendChild(k)});C.appendChild(g)})}
 const SC=['보험','통신·인터넷','구독','렌탈·멤버십','기타'];
 const SCC={'보험':'#2563EB','통신·인터넷':'#16A34A','구독':'#7C3AED','렌탈·멤버십':'#EA580C','기타':'#64748B'};
-const TC={'엔진오일':'#D97706','미션오일':'#DC2626','브레이크오일':'#7C3AED','타이어':'#2563EB','브레이크패드':'#0891B2','구동벨트':'#16A34A','점화플러그·코일':'#DB2777','기타':'#64748B'};
+let TC={'엔진오일':'#D97706','미션오일':'#DC2626','브레이크오일':'#7C3AED','타이어':'#2563EB','브레이크패드':'#0891B2','구동벨트':'#16A34A','점화플러그·코일':'#DB2777','기타':'#64748B'};
 const EC=['통신','카드','보험','주요행사','차량','주거·관리','기타'],ECC={'통신':'#16A34A','카드':'#2563EB','보험':'#7C3AED','주요행사':'#DB2777','차량':'#D97706','주거·관리':'#0891B2','기타':'#64748B'};
 const tile=(c,f)=>{const t=mk('div','tile');t.style.setProperty('--c',c);if(f)t.onclick=f;return t};
 const cardEnd=x=>ymd(new Date(+x.exp.slice(0,4),+x.exp.slice(5,7),0));
@@ -654,8 +656,32 @@ function rCar(){const L=by('c').map(i=>({id:i,...D[i]})).sort((a,b)=>a.date<b.da
  L.slice().reverse().forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.kind));
   w.appendChild(mk('div','tag',[x.date.slice(2),x.odo?fm(x.odo)+'km':'',x.l?x.l+'L':'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('car',x.id);r.append(w,mk('div','amt',won(x.amt)));Cl.appendChild(r)})}
 
-const TAGS=['엔진오일','미션오일','브레이크오일','타이어','브레이크패드','구동벨트','점화플러그·코일','기타'];
-const REF={'엔진오일':10000,'미션오일':60000,'브레이크오일':50000,'타이어':60000,'브레이크패드':50000,'구동벨트':100000,'점화플러그·코일':100000};
+let TAGS=['엔진오일','미션오일','브레이크오일','타이어','브레이크패드','구동벨트','점화플러그·코일','기타'];
+let REF={'엔진오일':10000,'미션오일':60000,'브레이크오일':50000,'타이어':60000,'브레이크패드':50000,'구동벨트':100000,'점화플러그·코일':100000};
+const TAGS0=TAGS.slice(),TC0={...TC},REF0={...REF},MO0={'엔진오일':12,'브레이크오일':24};let REF2=REF,MO={...MO0},HID=[];
+const TPAL=['#0EA5E9','#14B8A6','#F97316','#A855F7','#EC4899','#84CC16','#EAB308','#06B6D4','#F43F5E'];
+const TPRE=[{n:'와이퍼',km:0,mo:12},{n:'배터리',km:0,mo:48},{n:'에어컨필터',km:15000,mo:12},{n:'엔진 에어필터',km:20000,mo:12},{n:'냉각수',km:40000,mo:24},{n:'타이어 위치교환',km:10000,mo:6},{n:'휠 얼라인먼트',km:20000,mo:0},{n:'연료필터',km:40000,mo:0}];
+const addMo=(d,n)=>{const[a,b,c]=d.split('-').map(Number);return ymd(new Date(a,b-1+n,c))};
+function applyCfg(){const c=D['zCfg']||{},it=c.items||[],ov=c.ov||{};
+ TAGS=TAGS0.filter(t=>t!=='기타').concat(it.map(x=>x.n).filter(n=>!TAGS0.includes(n)),['기타']);
+ TC={...TC0};REF={...REF0};MO={...MO0};it.forEach(x=>{TC[x.n]=x.c;REF[x.n]=x.km||0;MO[x.n]=x.mo||0});
+ Object.keys(ov).forEach(t=>{if(ov[t].km!=null)REF[t]=ov[t].km;if(ov[t].mo!=null)MO[t]=ov[t].mo});HID=c.hid||[]}
+const cfgGet=()=>{const c=D['zCfg']||{};return{items:(c.items||[]).slice(),ov:{...(c.ov||{})},hid:(c.hid||[]).slice()}};
+function tgSave(c){persist('zCfg',c)}
+function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),all=TAGS.filter(t=>t!=='기타');
+ L.appendChild(mk('div','tag','주기를 바꾸거나 항목을 추가·숨길 수 있어요. 주행거리(km)와 기간(개월)이 둘 다 있으면 먼저 오는 쪽으로 알려줘요. 0이면 그 기준은 쓰지 않아요.'));
+ all.forEach(t=>{const hid=c.hid.includes(t),isC=c.items.some(x=>x.n===t),r=mk('div','tgrow'+(hid?' dim':'')),nm=mk('b','',t),k=mk('input'),m=mk('input'),b=mk('button','',isC?'삭제':hid?'다시 사용':'숨기기');
+  nm.style.setProperty('--c',TC[t]||'#888');k.type='text';k.inputMode='numeric';k.value=REF[t]||0;k.title='주기 km';m.type='text';m.inputMode='numeric';m.value=MO[t]||0;m.title='주기 개월';
+  const sv=()=>{const km=Math.max(0,parseInt(String(k.value).replace(/[^\d]/g,''))||0),mo=Math.max(0,parseInt(m.value)||0),cc=cfgGet();
+   if(isC){const x=cc.items.find(y=>y.n===t);if(x){x.km=km;x.mo=mo}}else cc.ov[t]={km,mo};tgSave(cc)};
+  k.onchange=sv;m.onchange=sv;
+  b.onclick=()=>{const cc=cfgGet();if(isC)cc.items=cc.items.filter(y=>y.n!==t);else if(hid)cc.hid=cc.hid.filter(y=>y!==t);else cc.hid.push(t);tgSave(cc)};
+  const ku=mk('span','tgu','km'),mu=mk('span','tgu','개월');r.append(nm,k,ku,m,mu,b);L.appendChild(r)});
+ const pr=mk('div','pre');pr.style.marginTop='10px';TPRE.filter(p=>!TAGS.includes(p.n)).forEach(p=>{const b=mk('button','','+ '+p.n);b.onclick=()=>{const cc=cfgGet();cc.items.push({n:p.n,km:p.km,mo:p.mo,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc)};pr.appendChild(b)});
+ if(pr.children.length){L.appendChild(mk('div','tag','추천 항목 (누르면 바로 추가)'));L.appendChild(pr)}
+ const ad=mk('div','tgrow'),n=mk('input'),k=mk('input'),m=mk('input'),b=mk('button','','추가');n.placeholder='새 항목 이름';n.maxLength=20;k.type='text';k.inputMode='numeric';k.placeholder='km';m.type='text';m.inputMode='numeric';m.placeholder='개월';
+ b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
+ n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
 const sd2=d=>d.slice(2).replace(/-/g,'.');
 function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
@@ -665,15 +691,21 @@ function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
  $('#cm').textContent=est?fm(est)+' km':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 현재 주행거리를 입력해 주세요':'현재 주행거리를 입력해 주세요';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';
  $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'-';$('#ck').textContent=L.length+'건';
- const ph=D['p'+VID[cvh][1]],im=$('#cimg');if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
- const R=[];TAGS.slice(0,7).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&x.km>0);if(!H.length)return;
-  const last=H[H.length-1],own=H.length>1,iv=own?(last.km-H[0].km)/(H.length-1):REF[t],nk=last.km+iv;R.push({t,last,own,iv,nk,rem:est?nk-est:null})});
- R.sort((a,b)=>(a.rem==null?1e9:a.rem)-(b.rem==null?1e9:b.rem));
- const C=$('#cc');C.innerHTML='';if(!R.length)C.appendChild(mk('div','empty','주행거리가 있는 기록이 쌓이면 예상 주기가 나와요.'));const cg=mk('div','tg1');
- R.forEach(x=>{const late=x.rem!=null&&x.rem<=0,k=tile(TC[x.t]),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn',x.t));
-  RB.appendChild(mk('div','tbig'+(late?' late':''),x.rem==null?'다음 '+fm(x.nk)+'km':late?fm(-x.rem)+'km 지남':fm(x.rem)+'km 남음'));
-  if(x.rem!=null&&x.rem>0&&pd>0){const d=new Date();d.setDate(d.getDate()+Math.round(x.rem/pd));RB.appendChild(mk('small','','예상 '+d.getFullYear()+'.'+(d.getMonth()+1)))}
-  LB.appendChild(mk('small','','마지막 '+fm(x.last.km)+'km'+(x.last.date?' ('+sd2(x.last.date)+')':'')));LB.appendChild(mk('small','','주기 '+fm(x.iv)+'km'+(x.own?'':' (참고값)')));cg.appendChild(k)});C.appendChild(cg);
+ const ph=D['p'+VID[cvh][1]],im=$('#cimg');$('#cphx').classList.toggle('hide',!(ph&&ph.img));$('#cphb').textContent=ph&&ph.img?'📷 사진 바꾸기':'📷 이 차량 실제 사진 올리기';if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
+ const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
+  const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,own=HK.length>1,iv=own?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
+  const HD=H.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=HD.length?HD[HD.length-1]:null,mo=MO[t]||0,nd=mo>0&&ld?addMo(ld.date,mo):null,dr=nd?dd(nd,TD()):null;
+  if(nk==null&&nd==null)return;const kd=rem!=null?rem/(pd>0?pd:40):null,sc=Math.min(kd==null?1e9:kd,dr==null?1e9:dr);
+  R.push({t,last:lk||ld,ld,lk,own,iv,nk,rem,mo,nd,dr,sc})});
+ R.sort((a,b)=>a.sc-b.sc);
+ const C=$('#cc');C.innerHTML='';if(!R.length)C.appendChild(mk('div','empty','주행거리나 날짜가 있는 기록이 쌓이면 예상 시기가 나와요.'));const cg=mk('div','tg1');
+ R.forEach(x=>{const kmTxt=x.rem==null?null:x.rem<=0?fm(-x.rem)+'km 지남':fm(x.rem)+'km 남음',dTxt=x.dr==null?null:x.dr<=0?(x.dr===0?'오늘까지':(-x.dr)+'일 지남'):x.dr>=60?'약 '+Math.round(x.dr/30)+'개월 남음':x.dr+'일 남음';
+  const kd=x.rem!=null?x.rem/(pd>0?pd:40):1e9,useD=dTxt!=null&&(kmTxt==null||x.dr<kd),late=(x.rem!=null&&x.rem<=0)||(x.dr!=null&&x.dr<=0),k=tile(TC[x.t]),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn',x.t));
+  RB.appendChild(mk('div','tbig'+(late?' late':''),useD?dTxt:(kmTxt||('다음 '+fm(x.nk)+'km'))));
+  const sub=useD?kmTxt:dTxt;if(sub)RB.appendChild(mk('small','',sub));
+  if(!useD&&x.rem!=null&&x.rem>0&&pd>0){const d=new Date();d.setDate(d.getDate()+Math.round(x.rem/pd));RB.appendChild(mk('small','','예상 '+d.getFullYear()+'.'+(d.getMonth()+1)))}
+  LB.appendChild(mk('small','','마지막 '+(x.lk?fm(x.lk.km)+'km':'')+(x.ld?(x.lk?' ':'')+'('+sd2(x.ld.date)+')':'')));
+  LB.appendChild(mk('small','','주기 '+(x.iv>0?fm(x.iv)+'km':'')+(x.iv>0&&x.mo>0?' · ':'')+(x.mo>0?x.mo+'개월':'')+(x.own?'':' (참고값)')));cg.appendChild(k)});C.appendChild(cg);rTgm();
  const Cl=$('#cl');Cl.innerHTML='';if(!L.length)Cl.appendChild(mk('div','empty','+ 차계부 추가로 정비 내역을 남겨 보세요.'));
  const cf=$('#cf');cf.innerHTML='';['전체',...TAGS.filter(t=>L.some(x=>(x.items||[]).includes(t)))].forEach(t=>{const b=mk('button',t===hf?'on':'',t);b.onclick=()=>{hf=t;rCar2()};cf.appendChild(b)});
  const gp=x=>{if(!x.km)return 0;const Q=L.filter(y=>y.km>0&&y.km<x.km&&(y.items||[]).includes(hf));return Q.length?x.km-Q[Q.length-1].km:0};
@@ -688,7 +720,7 @@ function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.datase
  if(kd.length){const l=kd[kd.length-1];est=l.km+pd*Math.max(0,dd(TD(),l.date))}
  est=Math.max(est,...L.map(x=>x.km||0));
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
- $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const ph=D['p'+VID[cvh][1]],im=$('#cimg');if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
+ $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const ph=D['p'+VID[cvh][1]],im=$('#cimg');$('#cphx').classList.toggle('hide',!(ph&&ph.img));$('#cphb').textContent=ph&&ph.img?'📷 사진 바꾸기':'📷 이 차량 실제 사진 올리기';if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
  const R=[];TAGS.slice(0,7).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&x.km>0);if(!H.length)return;
   const last=H[H.length-1],own=H.length>1,iv=own?(last.km-H[0].km)/(H.length-1):REF[t],nk=last.km+iv;R.push({t,last,own,iv,nk,rem:est?nk-est:null})});
  R.sort((a,b)=>(a.rem==null?1e9:a.rem)-(b.rem==null?1e9:b.rem));
@@ -714,7 +746,7 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;const e=id?D[id]:null;$
  $('#s').value=e?(e.start||e.date):dv;$('#m').value=e&&e.memo||'';$('#sl').textContent='날짜';
  if(m==='sch'){$('#ecat').innerHTML=EC.map(c=>'<option>'+c+'</option>').join('');$('#ecat').value=e&&e.cat||'기타';$('#kc').checked=!!(e&&e.key);$('#sk').checked=!!(e&&e.sub&&D[e.sub])||(!e&&['통신','보험'].includes($('#ecat').value));skVis();$('#t').value=e?e.title:'';$('#e').value=e&&e.end||'';$('#n').value=e&&e.n||1;$('#u').value=e&&e.unit||'year';setType(e?e.type:'once');markPre()}
  if(m==='led'){setLt(e?e.type:'out');$('#c').value=e?e.cat:LC[lt][0];$('#a').value=e?e.amt:'';$('#pt').value='';$('#sp').value=e&&e.shop||'';$('#cdk').checked=!!(e&&e.card);const dl=$('#shl');dl.innerHTML='';Object.keys(shopMap()).forEach(s=>{const o=document.createElement('option');o.value=s;dl.appendChild(o)})}
- if(m==='car'){$('#v').value=e?e.veh:cvh;$('#tg').innerHTML=TAGS.map(t=>'<button>'+t+'</button>').join('');$$('#tg button').forEach(b=>{if(e&&(e.items||[]).includes(b.textContent))b.classList.add('on');b.onclick=()=>b.classList.toggle('on')});$('#a').value=e&&e.amt||'';$('#o').value=e&&e.km||''}
+ if(m==='car'){$('#v').value=e?e.veh:cvh;$('#tg').innerHTML=TAGS.filter(t=>!HID.includes(t)||(e&&(e.items||[]).includes(t))).map(t=>'<button>'+t+'</button>').join('');$$('#tg button').forEach(b=>{if(e&&(e.items||[]).includes(b.textContent))b.classList.add('on');b.onclick=()=>b.classList.toggle('on')});$('#a').value=e&&e.amt||'';$('#o').value=e&&e.km||''}
   if(m==='fx'){const ym=ymd(lmo).slice(0,7),v=e?(curV(e,ym)||e.h[0]):null;$('#fn').value=e?e.nm:'';$('#a').value=v?v.a:'';$('#fd').value=v?v.d:'';$('#fe').value=ym;$('#fz').value=e&&e.en||'';$('#fl').textContent=e?'변경 적용 시작월 (이 달부터 적용)':'시작월';$('#fg').value=e&&e.g||'';$('#fo').value=e?(e.g==='card'?(e.mn||{})[ym]||'':e.nt||''):'';$('#fu').value=e&&e.u&&e.u[ym]!=null?e.u[ym]:'';$('#fp').value=e&&e.p&&e.p[ym]!=null?e.p[ym]:'';$('#fr').checked=!!(e&&e.nm0);fgc()}
   $('#fdl').textContent=m==='vx'?'날짜(일, 말일은 31)':'납부일(매월)';
  if(m==='vx'){$('#fn').value=e?e.nm:'';$('#a').value=e?e.a:'';$('#fd').value=e?e.d:'';const nl=$('#fnl');nl.innerHTML='';[...new Set(['관리비','현금 사용','청주페이',...by('m').map(i=>D[i].nm)])].forEach(s=>{const o=document.createElement('option');o.value=s;nl.appendChild(o)})}
@@ -776,7 +808,7 @@ $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});$('#dq').oninput=()=>rDet();
 $('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
-$('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};$('#fg').onchange=fgc;$('#sc').onchange=insVis;$$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};$$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});$$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});$$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
+$('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};$('#fg').onchange=fgc;$('#sc').onchange=insVis;$$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};$$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});$$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});$('#cphb').onclick=()=>$('#cpf').click();$('#cpf').onchange=e=>{carPhoto(e.target.files[0]);e.target.value=''};$('#cphx').onclick=()=>{persist('p'+VID[cvh][1],null);toast('기본 그림으로 돌아왔어요.')};$$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
 $('#pbtn').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
 $('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
@@ -940,6 +972,9 @@ function rLinkAl(){if(view!=='sch'||!loaded)return;const L=by('e').filter(i=>{co
  L.slice(0,4).forEach(i=>{const e=D[i],r=mk('div','arow'),b=mk('button','','가입현황에 추가'),x=mk('button','','제외');r.appendChild(mk('span','',e.title));
   b.onclick=()=>{const gi=mkSubFromEv(i,e);persist(i,{...D[i],sub:gi});toast('가입현황에 추가했어요.')};x.onclick=()=>persist(i,{...D[i],nx:true});r.append(b,x);w.appendChild(r)});
  if(L.length>4)w.appendChild(mk('small','tag','외 '+(L.length-4)+'건은 위 항목을 처리하면 이어서 보여요.'));$('#alerts').appendChild(w)}
+function carPhoto(file){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const W=720,sc=Math.min(1,W/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>420000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}
+  persist('p'+VID[cvh][1],{img:u,veh:cvh});toast(cvh+' 사진을 저장했어요.')};im.onerror=()=>toast('사진을 읽지 못했어요.');im.src=r.result};r.readAsDataURL(file)}
 function rOldAl(){if(!otherCol||!loaded)return;const miss=otherDocs.filter(([id])=>!(id in D));if(!miss.length)return;
  const key=miss.map(x=>x[0]).sort().join(',');let no='';try{no=localStorage.getItem('oldNo')||''}catch(e){}if(no===key)return;
  const lab=d=>d.title||d.nm||d.shop||d.veh||d.cat||'항목',w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','합치기'),x=mk('button','','숨기기');
