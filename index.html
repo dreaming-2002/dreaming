@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#16224B">
+<meta name="theme-color" content="#1A2358">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>우리집 관리</title>
@@ -237,7 +237,7 @@ details summary{font-weight:600}
 </section>
 <section id="car">
  <div class="seg" id="vs" style="margin-bottom:12px"><button data-w="소나타">소나타</button><button data-w="i30">i30</button><button data-w="투싼">투싼</button></div>
- <div class="hero"><div id="cimg"></div><div class="hl"><span id="cvl">현재 예상 주행거리</span></div><div class="big" id="cm"></div><div class="hs"><div><small>마지막 정비</small><b id="ce"></b></div><div><small>주행거리 입력</small><b id="cd"></b></div><div><small>정비 기록</small><b id="ck"></b></div></div><div class="row" style="margin-top:12px"><input id="ok" type="number" inputmode="numeric" placeholder="현재 주행거리(km) 입력" style="background:rgba(255,255,255,.16);border:0;color:#fff"><button id="oks" class="gh" style="flex:none;padding:8px 16px">저장</button><button id="pbtn" class="gh" style="flex:none;padding:8px 14px">사진</button><input type="file" id="pf" accept="image/*" class="hide"></div></div>
+ <div class="hero"><div id="cimg"></div><div class="hl"><span id="cvl">현재 예상 주행거리</span></div><div class="big" id="cm"></div><div class="hs"><div><small>마지막 정비</small><b id="ce"></b></div><div><small>주행거리 입력</small><b id="cd"></b></div><div><small>정비 기록</small><b id="ck"></b></div></div><div class="row" style="margin-top:12px"><input id="ok" type="text" inputmode="numeric" data-money="1" autocomplete="off" placeholder="현재 주행거리(km) 입력" style="background:rgba(255,255,255,.16);border:0;color:#fff"><button id="oks" class="gh" style="flex:none;padding:8px 16px">저장</button><button id="pbtn" class="gh" style="flex:none;padding:8px 14px">사진</button><input type="file" id="pf" accept="image/*" class="hide"></div></div>
  <div class="g2"><div class="card"><h2>다음 정비 예상</h2><div id="cc"></div></div><div class="card"><h2>정비 이력</h2><div class="pre" id="cf" style="margin:0 0 6px"></div><div id="cl"></div></div></div>
 </section>
 <section id="sub">
@@ -245,7 +245,7 @@ details summary{font-weight:600}
 <div id="suba">
  <div class="hero"><div class="hl"><span>가입 내역 월 납부 합계</span></div><div class="big" id="sm"></div><div class="hs"><div><small>가입 건수</small><b id="sc1"></b></div><div><small>가장 가까운 만기</small><b id="sn"></b></div></div></div>
  <div class="card"><div class="pre" id="sf" style="margin:0 0 6px"></div><div id="sl"></div></div></div>
-<div id="subl" class="hide"><div class="hero"><div class="hl"><span>순자산 (자산 − 대출)</span></div><div class="big" id="ln1"></div><div class="hs"><div><small>총 자산</small><b id="ln2"></b></div><div><small>대출 잔액</small><b id="ln3"></b></div><div><small>월 상환(대출)</small><b id="ln4"></b></div></div></div><div id="lnl"></div><div class="bnote" style="margin:10px 2px">※ 잔액·평가액은 입력한 이율과 기간으로 계산한 추정치예요(세전·단리 기준). 금융사 앱의 실제 잔액을 입력하면 그 값이 우선돼요.</div></div>
+<div id="subl" class="hide"><div class="hero"><div class="hl"><span>순자산 (자산 − 대출)</span></div><div class="big" id="ln1"></div><div class="hs"><div><small>총 자산</small><b id="ln2"></b></div><div><small>대출 잔액</small><b id="ln3"></b></div><div><small>월 상환(대출)</small><b id="ln4"></b></div></div></div><div id="lnl"></div><div class="bnote" style="margin:10px 2px">※ 잔액·평가액은 입력한 이율과 기간으로 계산한 추정치예요(단리 기준). 예금·적금은 이자에서 세금(기본 15.4%)을 뺀 세후 금액이에요. 금융사 앱의 실제 잔액을 입력하면 그 값이 우선돼요.</div></div>
 <div id="subc" class="hide"><div class="hero"><div class="hl"><span>카드 자동결제 · 유효기간 관리</span></div><div class="big" id="cm2"></div><div class="hs"><div><small>등록 카드</small><b id="cs1"></b></div><div><small>자동결제 등록처</small><b id="cs2"></b></div></div></div><div id="cdl"></div></div>
 </section>
 <section id="set">
@@ -288,14 +288,14 @@ details summary{font-weight:600}
  <div id="g-car"><label for="v">차량</label><select id="v"><option>소나타</option><option>i30</option><option>투싼</option></select><label>정비 항목 (여러 개 선택)</label><div class="pre" id="tg"></div></div>
  <div id="g-sub" class="hide"><label for="sc">분류</label><select id="sc"></select><label for="sw">업체 · 가입자 (선택)</label><input id="sw" maxlength="40" placeholder="예: KT, 삼성화재 / 본인"></div>
  <div id="g-fx"><label for="fn">항목명</label><input id="fn" list="fnl" maxlength="40" placeholder="예: 통신비, 보험료"><datalist id="fnl"></datalist></div>
- <div id="aw"><label for="a">금액(원)</label><input id="a" type="number" inputmode="numeric" min="0"></div>
- <div id="g-fx3" class="hide"><label for="fg">구분</label><select id="fg"><option value="">기타 고정 항목</option><option value="card">카드 (전월 사용분이 이번 달 결제)</option><option value="ins">확정 고정비 (보험 · 대출 등, 음영)</option></select><div id="cdw" class="hide"><label for="fu">이번 달 카드 사용액 — 직접 입력분 (문자로 인식된 내역은 자동으로 더해져요 · 다음 달 결제로 이월)</label><input id="fu" type="number" inputmode="numeric"><label for="fp">이번 달 결제액 (비우면 전월 사용액 자동)</label><input id="fp" type="number" inputmode="numeric"></div><label for="fo" id="fol">비고 (선택)</label><input id="fo" maxlength="60" placeholder="예: 80세 만기, 무해지"><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="fr" type="checkbox" style="width:18px;height:18px;padding:0">만기 없음 (갱신형 · 실비 등)</label></div>
+ <div id="aw"><label for="a">금액(원)</label><input id="a" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
+ <div id="g-fx3" class="hide"><label for="fg">구분</label><select id="fg"><option value="">기타 고정 항목</option><option value="card">카드 (전월 사용분이 이번 달 결제)</option><option value="ins">확정 고정비 (보험 · 대출 등, 음영)</option></select><div id="cdw" class="hide"><label for="fu">이번 달 카드 사용액 — 직접 입력분 (문자로 인식된 내역은 자동으로 더해져요 · 다음 달 결제로 이월)</label><input id="fu" type="text" inputmode="numeric" data-money="1" autocomplete="off"><label for="fp">이번 달 결제액 (비우면 전월 사용액 자동)</label><input id="fp" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div><label for="fo" id="fol">비고 (선택)</label><input id="fo" maxlength="60" placeholder="예: 80세 만기, 무해지"><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="fr" type="checkbox" style="width:18px;height:18px;padding:0">만기 없음 (갱신형 · 실비 등)</label></div>
  <div id="g-fx2" class="hide"><div class="row"><div><label for="fd" id="fdl">납부일(매월)</label><input id="fd" type="number" min="1" max="31" inputmode="numeric" placeholder="일"></div><div id="few"><label for="fe" id="fl">시작월</label><input id="fe" type="month"></div></div><div id="fzw"><label for="fz">납부 종료월 (완납 연월, 선택)</label><input id="fz" type="month"></div></div>
  <div class="row" id="dr"><div><label for="s" id="sl">날짜</label><input type="date" id="s"></div><div id="ew" class="hide"><label for="e">종료일</label><input type="date" id="e"></div></div>
  <div id="rw" class="hide"><label>반복 주기</label>
   <div class="row"><input type="number" id="n" min="1" max="99" value="1"><select id="u"><option value="day">일마다</option><option value="week">주마다</option><option value="month">개월마다</option><option value="year">년마다</option></select></div>
   <div class="pre" id="pre"><button data-n="1" data-u="year">매년 (생일)</button><button data-n="2" data-u="year">2년마다 (약정)</button><button data-n="1" data-u="month">매월</button><button data-n="1" data-u="week">매주</button></div></div>
- <div id="cw" class="hide"><label for="o">주행거리(km, 모르면 비워두세요)</label><input id="o" type="number" inputmode="numeric"></div>
+ <div id="cw" class="hide"><label for="o">주행거리(km, 모르면 비워두세요)</label><input id="o" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
  <div id="g-sub2" class="hide"><label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="lk" type="checkbox" style="width:18px;height:18px;padding:0">만기일을 일정(★ 주요)에 자동 등록</label></div>
  <div id="g-ins" class="hide"><label for="ik">보험 세부 분류</label><input id="ik" list="ikl" maxlength="30" placeholder="종류 (예: 실손, 암, 운전자, 어린이)"><datalist id="ikl"><option value="실손"><option value="암"><option value="3대질병"><option value="운전자"><option value="어린이"><option value="배상책임"><option value="종신·정기"><option value="연금·저축"></datalist>
 <div class="row" style="margin-top:8px"><select id="ir"><option value="">갱신 여부</option><option value="비갱신">비갱신형</option><option value="갱신">갱신형</option></select><input id="iy" type="number" min="1" max="99" placeholder="갱신 주기(년)"></div>
@@ -303,11 +303,12 @@ details summary{font-weight:600}
 <div id="g-cd" class="hide"><label for="cdx">카드 유효기간 (카드 앞면 MM/YY의 연·월)</label><input id="cdx" type="month"><label for="cdi">자동결제가 걸린 곳 (한 줄에 하나)</label><textarea id="cdi" rows="4" placeholder="예:&#10;통신비(KT)&#10;보험료&#10;넷플릭스"></textarea></div>
 <div id="g-ln" class="hide"><label>종류</label><div class="seg" id="lnk"><button data-k="loan">대출</button><button data-k="save">적금</button><button data-k="dep">예금</button><button data-k="asset">기타 자산</button></div>
 <label for="lnn">이름</label><input id="lnn" maxlength="40" placeholder="예: 주택담보대출, 청년적금, 전세보증금"><label for="lnc">금융사 (선택)</label><input id="lnc" maxlength="30" placeholder="예: 국민은행">
-<div data-for="loan dep"><label for="lnp" id="lnpl"></label><input id="lnp" type="number" inputmode="numeric" min="0"></div>
-<div data-for="loan asset"><label for="lnb" id="lnbl"></label><input id="lnb" type="number" inputmode="numeric" min="0"></div>
+<div data-for="loan dep"><label for="lnp" id="lnpl"></label><input id="lnp" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
+<div data-for="loan asset"><label for="lnb" id="lnbl"></label><input id="lnb" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
 <div class="row" data-for="loan save dep"><div><label for="lnr">연이율(%)</label><input id="lnr" type="number" step="0.01" inputmode="decimal" placeholder="예: 3.8"></div><div data-for="loan"><label for="lnm">상환 방식</label><select id="lnm"><option>원리금균등</option><option>원금균등</option><option>만기일시</option></select></div></div>
 <div class="row" data-for="loan save dep"><div><label for="lns">시작일</label><input type="date" id="lns"></div><div><label for="lne">만기일</label><input type="date" id="lne"></div></div>
-<div data-for="loan save"><label for="lnpay" id="lnpayl"></label><input id="lnpay" type="number" inputmode="numeric" min="0"></div>
+<div data-for="save dep"><label for="lntx">이자 세금</label><select id="lntx"><option value="g">일반과세 15.4%</option><option value="p">세금우대 9.5%</option><option value="n">비과세 0%</option></select></div>
+<div data-for="loan save"><label for="lnpay" id="lnpayl"></label><input id="lnpay" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
 <label data-for="loan save dep" style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="lnev" type="checkbox" style="width:18px;height:18px;padding:0">만기일을 일정(★ 주요)에 자동 등록</label></div>
 <label for="m">메모</label><textarea id="m" rows="2"></textarea>
  <div class="btns"><button id="del" class="hide">삭제</button><button id="cx">취소</button><button class="pri" id="sv">저장</button></div>
@@ -317,10 +318,15 @@ details summary{font-weight:600}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='7.0';
+const APP_VERSION='7.2';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
+/* 금액 입력칸: 쓰는 동안 1,000 처럼 자동으로 쉼표가 들어가요. 읽을 때는 숫자만 나와요. */
+(function(){const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),fm=v=>{v=String(v==null?'':v).replace(/[^\d]/g,'');return v===''?'':v.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+ window.initMoney=()=>document.querySelectorAll('input[data-money]').forEach(el=>{if(el._mn)return;el._mn=1;
+  Object.defineProperty(el,'value',{get(){return d.get.call(el).replace(/[^\d]/g,'')},set(v){d.set.call(el,fm(v))},configurable:true});
+  el.addEventListener('input',()=>{const cur=d.get.call(el),pos=el.selectionStart==null?cur.length:el.selectionStart,digits=cur.slice(0,pos).replace(/[^\d]/g,'').length,out=fm(cur);d.set.call(el,out);let p=0,c=0;while(p<out.length&&c<digits){if(/\d/.test(out[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(e){}})})})();
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),P=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
 const prs=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -403,16 +409,17 @@ function rSub(){const t=TD(),A=by('g').map(i=>({id:i,...D[i]})),B=A.filter(x=>sf
    gr.appendChild(k)});L.appendChild(gr)})}
 const LNC={loan:'#DC2626',save:'#16A34A',dep:'#0891B2',asset:'#7C3AED'},LNN={loan:'대출',save:'적금',dep:'예금',asset:'기타 자산'};
 const lnN=(a,b)=>{const[y1,m1]=a.slice(0,7).split('-').map(Number),[y2,m2]=b.slice(0,7).split('-').map(Number);return(y2-y1)*12+(m2-m1)};
+const lnTax=x=>x.tx==='n'?0:x.tx==='p'?.095:.154;
 function lnCalc(x,t){t=t||TD();const o={val:0,debt:0,pay:0,intr:0,est:false,left:null,prog:null,full:0,paid:0},r=(x.r||0)/1200;
  if(x.k==='loan'){const P=x.p||0,n=(x.s&&x.e)?Math.max(1,lnN(x.s,x.e)):0,el=x.s?Math.max(0,n?Math.min(n,lnN(x.s,t)):lnN(x.s,t)):0,mt=x.mt||'원리금균등';
   let pay=x.pay||0;if(!pay&&P&&n){pay=mt==='원금균등'?P/n+P*r:mt==='만기일시'?P*r:(r?P*r/(1-Math.pow(1+r,-n)):P/n)}
   let bal;if(x.b!=null)bal=x.b;else{o.est=true;if(!P)bal=0;else if(mt==='만기일시')bal=P;else if(mt==='원금균등'&&n)bal=P-P/n*el;else if(n)bal=r?P*Math.pow(1+r,el)-pay*(Math.pow(1+r,el)-1)/r:P-pay*el;else bal=P}
   bal=Math.max(0,Math.round(bal));o.debt=bal;o.pay=Math.round(pay);o.intr=Math.round(bal*r);o.prog=P?Math.max(0,Math.min(1,(P-bal)/P)):null}
- else if(x.k==='save'){const m=x.pay||0,n=(x.s&&x.e)?Math.max(1,lnN(x.s,x.e)+1):0,paid=x.s&&t>=x.s?Math.min(n||9999,lnN(x.s,t)+1):0;o.paid=paid;o.val=Math.round(m*paid+m*r*paid*(paid+1)/2);o.pay=m;o.est=true;o.full=n?Math.round(m*n+m*r*n*(n+1)/2):0;o.prog=n?Math.min(1,paid/n):null}
- else if(x.k==='dep'){const P=x.p||0,yrs=x.s?Math.max(0,dd(t,x.s))/365:0,tot=(x.s&&x.e)?Math.max(0,dd(x.e,x.s))/365:0,e=tot?Math.min(yrs,tot):yrs;o.val=Math.round(P*(1+r*12*e));o.est=true;o.full=Math.round(P*(1+r*12*tot));o.prog=tot?Math.min(1,yrs/tot):null}
+ else if(x.k==='save'){const m=x.pay||0,n=(x.s&&x.e)?Math.max(1,lnN(x.s,x.e)+1):0,paid=x.s&&t>=x.s?Math.min(n||9999,lnN(x.s,t)+1):0,tx=lnTax(x),i1=m*r*paid*(paid+1)/2,i2=n?m*r*n*(n+1)/2:0;o.paid=paid;o.tx=tx;o.val=Math.round(m*paid+i1*(1-tx));o.pay=m;o.est=true;o.full=n?Math.round(m*n+i2*(1-tx)):0;o.int=Math.round(i2);o.tax=Math.round(i2*tx);o.prog=n?Math.min(1,paid/n):null}
+ else if(x.k==='dep'){const P=x.p||0,yrs=x.s?Math.max(0,dd(t,x.s))/365:0,tot=(x.s&&x.e)?Math.max(0,dd(x.e,x.s))/365:0,e=tot?Math.min(yrs,tot):yrs,tx=lnTax(x),i2=P*r*12*tot;o.tx=tx;o.val=Math.round(P+P*r*12*e*(1-tx));o.est=true;o.full=Math.round(P+i2*(1-tx));o.int=Math.round(i2);o.tax=Math.round(i2*tx);o.prog=tot?Math.min(1,yrs/tot):null}
  else o.val=x.b||0;
  o.left=x.e&&x.k!=='asset'?Math.max(0,lnN(t,x.e)):null;return o}
-function lnOpen(e){setLn(e?e.k:'loan');$('#lnn').value=e?e.nm:'';$('#lnc').value=e&&e.co||'';$('#lnp').value=e&&e.p!=null?e.p:'';$('#lnb').value=e&&e.b!=null?e.b:'';$('#lnr').value=e&&e.r!=null?e.r:'';$('#lnm').value=e&&e.mt||'원리금균등';$('#lns').value=e&&e.s||'';$('#lne').value=e&&e.e||'';$('#lnpay').value=e&&e.pay!=null?e.pay:'';$('#lnev').checked=e?!!e.ev:false}
+function lnOpen(e){setLn(e?e.k:'loan');$('#lnn').value=e?e.nm:'';$('#lnc').value=e&&e.co||'';$('#lnp').value=e&&e.p!=null?e.p:'';$('#lnb').value=e&&e.b!=null?e.b:'';$('#lnr').value=e&&e.r!=null?e.r:'';$('#lnm').value=e&&e.mt||'원리금균등';$('#lns').value=e&&e.s||'';$('#lne').value=e&&e.e||'';$('#lnpay').value=e&&e.pay!=null?e.pay:'';$('#lntx').value=e&&e.tx||'g';$('#lnev').checked=e?!!e.ev:false}
 let lnK='loan';
 function setLn(k){lnK=k;$$('#lnk button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$$('#g-ln [data-for]').forEach(el=>el.classList.toggle('hide',!el.dataset.for.split(' ').includes(k)));$('#lnpl').textContent=k==='dep'?'예치금(원)':'대출 원금 (처음 받은 금액)';$('#lnbl').textContent=k==='asset'?'현재 가치(원)':'현재 잔액 (비우면 자동 추정)';$('#lnpayl').textContent=k==='save'?'월 납입액(원)':'월 상환액 (비우면 자동 계산)'}
 function rLoan(){const t=TD(),A=by('l').map(i=>({id:i,...D[i]})).map(x=>({x,c:lnCalc(x,t)})),sum=(f)=>A.reduce((s,o)=>s+f(o),0);
@@ -426,8 +433,8 @@ function rLoan(){const t=TD(),A=by('l').map(i=>({id:i,...D[i]})).map(x=>({x,c:ln
    if(c.prog!=null){const bar=mk('div','');bar.style.cssText='height:6px;border-radius:3px;background:color-mix(in srgb,'+LNC[k]+' 18%,transparent);margin-top:4px;max-width:180px';const i=mk('i');i.style.cssText='display:block;height:100%;border-radius:3px;background:'+LNC[k]+';width:'+Math.round(c.prog*100)+'%';bar.appendChild(i);LB.appendChild(bar);LB.appendChild(mk('small','',(k==='loan'?'상환 ':'진행 ')+Math.round(c.prog*100)+'%'+(c.left!=null?' · '+(c.left>=12?Math.floor(c.left/12)+'년 ':'')+(c.left%12?c.left%12+'개월 ':'')+'남음':'')))}
    const main=k==='loan'?c.debt:c.val;RB.appendChild(mk('div','tbig',won(main)));
    if(k==='loan'){RB.appendChild(mk('small','',(c.est?'추정 잔액 · ':'')+'월 상환 '+won(c.pay)));RB.appendChild(mk('small','','월 이자 약 '+won(c.intr)))}
-   else if(k==='save'){RB.appendChild(mk('small','','월 '+won(c.pay)+' 납입'));if(c.full)RB.appendChild(mk('small','','만기 예상 약 '+won(c.full)))}
-   else if(k==='dep'&&c.full)RB.appendChild(mk('small','','만기 예상 약 '+won(c.full)));
+   else if(k==='save'){RB.appendChild(mk('small','','월 '+won(c.pay)+' 납입'));if(c.full){RB.appendChild(mk('small','','만기 세후 약 '+won(c.full)));RB.appendChild(mk('small','','이자 '+won(c.int)+(c.tax?' − 세금 '+won(c.tax):' · 비과세')))}}
+   else if(k==='dep'&&c.full){RB.appendChild(mk('small','','만기 세후 약 '+won(c.full)));RB.appendChild(mk('small','','이자 '+won(c.int)+(c.tax?' − 세금 '+won(c.tax):' · 비과세')))}
    if(x.e&&k!=='asset'){const d=dd(x.e,t);RB.appendChild(mk('small',d<=90&&d>=0?'late':'','만기 '+sd2(x.e)+' · '+(d<0?'만기 지남':d===0?'D-day':'D-'+d)))}
    gr.appendChild(tl)});L.appendChild(gr)})}
 $$('#lnk button').forEach(b=>b.onclick=()=>setLn(b.dataset.k));
@@ -731,7 +738,7 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim();if(!s&&mod!==
   const p=nv('#lnp'),b=nv('#lnb'),r=nv('#lnr'),pay=nv('#lnpay'),st=$('#lns').value,en=$('#lne').value;
   if(k==='loan'&&p==null&&b==null){$('#lnp').focus();toast('대출 원금이나 현재 잔액을 입력해 주세요.');return}if(k==='save'&&pay==null){$('#lnpay').focus();toast('월 납입액을 입력해 주세요.');return}if(k==='dep'&&p==null){$('#lnp').focus();toast('예치금을 입력해 주세요.');return}if(k==='asset'&&b==null){$('#lnb').focus();toast('현재 가치를 입력해 주세요.');return}
   if(st&&en&&en<st){toast('만기일이 시작일보다 빠를 수 없어요.');return}
-  doc={k,nm,memo:m,ev:edId&&D[edId].ev||''};const co=$('#lnc').value.trim();if(co)doc.co=co;if(k!=='save'&&k!=='asset'&&p!=null)doc.p=p;if((k==='loan'||k==='asset')&&b!=null)doc.b=b;if(k!=='asset'&&r!=null)doc.r=r;if(k==='loan')doc.mt=$('#lnm').value;if(k!=='asset'){if(st)doc.s=st;if(en)doc.e=en}if((k==='loan'||k==='save')&&pay!=null)doc.pay=pay;
+  doc={k,nm,memo:m,ev:edId&&D[edId].ev||''};const co=$('#lnc').value.trim();if(co)doc.co=co;if(k!=='save'&&k!=='asset'&&p!=null)doc.p=p;if((k==='loan'||k==='asset')&&b!=null)doc.b=b;if(k!=='asset'&&r!=null)doc.r=r;if(k==='loan')doc.mt=$('#lnm').value;if(k!=='asset'){if(st)doc.s=st;if(en)doc.e=en}if((k==='loan'||k==='save')&&pay!=null)doc.pay=pay;if(k==='save'||k==='dep')doc.tx=$('#lntx').value;
   id=id||'l'+Date.now().toString(36);
   if($('#lnev').checked&&doc.e&&k!=='asset'){const ei=doc.ev||'e'+Date.now().toString(36)+'l',o=D[ei]||{done:{}};persist(ei,{...o,title:nm+(k==='loan'?' 대출 만기':' 만기'),type:'once',start:doc.e,key:true,cat:'기타',memo:'자산·대출 연동'});doc.ev=ei}else if(doc.ev){persist(doc.ev,null);doc.ev=''}}
  else if(mod==='cd'){const nm=$('#fn').value.trim(),exp=$('#cdx').value;if(!nm){$('#fn').focus();return}if(!exp){$('#cdx').focus();return}
@@ -943,7 +950,7 @@ function init(){setView('sch');
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
   unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
-init();
+initMoney();init();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 </script>
