@@ -238,7 +238,7 @@ details summary{font-weight:600}
 </section>
 <section id="car">
  <div class="seg" id="vs" style="margin-bottom:12px"><button data-w="소나타">소나타</button><button data-w="i30">i30</button><button data-w="투싼">투싼</button></div>
- <div style="display:flex;gap:8px;margin:8px 0 2px"><button id="cphb" style="flex:1">📷 이 차량 실제 사진 올리기</button><button id="cphx" class="hide" style="flex:0 0 auto">기본 그림</button></div><input type="file" id="cpf" accept="image/*" class="hide">
+ 
  <div class="hero"><div id="cimg"></div><div class="hl"><span id="cvl">현재 예상 주행거리</span></div><div class="big" id="cm"></div><div class="hs"><div><small>마지막 정비</small><b id="ce"></b></div><div><small>주행거리 입력</small><b id="cd"></b></div><div><small>정비 기록</small><b id="ck"></b></div></div><div class="row" style="margin-top:12px"><input id="ok" type="text" inputmode="numeric" data-money="1" autocomplete="off" placeholder="현재 주행거리(km) 입력" style="background:rgba(255,255,255,.16);border:0;color:#fff"><button id="oks" class="gh" style="flex:none;padding:8px 16px">저장</button><button id="pbtn" class="gh" style="flex:none;padding:8px 14px">사진</button><input type="file" id="pf" accept="image/*" class="hide"></div></div>
  <div class="g2"><div class="card"><h2>다음 정비 예상</h2><div id="cc"></div><details id="tgm" style="margin-top:12px"><summary>⚙ 정비 항목 관리 · 와이퍼·배터리 등 추가</summary><div id="tgl" style="margin-top:8px"></div></details></div><div class="card"><h2>정비 이력</h2><div class="pre" id="cf" style="margin:0 0 6px"></div><div id="cl"></div></div></div>
 </section>
@@ -303,6 +303,7 @@ details summary{font-weight:600}
  <div id="g-ins" class="hide"><label for="ik">보험 세부 분류</label><input id="ik" list="ikl" maxlength="30" placeholder="종류 (예: 실손, 암, 운전자, 어린이)"><datalist id="ikl"><option value="실손"><option value="암"><option value="3대질병"><option value="운전자"><option value="어린이"><option value="배상책임"><option value="종신·정기"><option value="연금·저축"></datalist>
 <div class="row" style="margin-top:8px"><select id="ir"><option value="">갱신 여부</option><option value="비갱신">비갱신형</option><option value="갱신">갱신형</option></select><input id="iy" type="number" min="1" max="99" placeholder="갱신 주기(년)"></div>
 <div class="row" style="margin-top:8px"><input id="ip" maxlength="20" placeholder="납입기간 (예: 20년납) · 끝나면 자동 구분"><input id="ic" maxlength="20" placeholder="보장 만기 (예: 90세 만기)"></div></div>
+<div id="g-lkx" class="hide"><label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="lkx" type="checkbox" style="width:18px;height:18px;padding:0"><span id="lkxt"></span></label></div>
 <div id="g-cd" class="hide"><label for="cdx">카드 유효기간 (카드 앞면 MM/YY의 연·월)</label><input id="cdx" type="month"><label for="cdi">자동결제가 걸린 곳 (한 줄에 하나)</label><textarea id="cdi" rows="4" placeholder="예:&#10;통신비(KT)&#10;보험료&#10;넷플릭스"></textarea></div>
 <div id="g-ln" class="hide"><label>종류</label><div class="seg" id="lnk"><button data-k="loan">대출</button><button data-k="save">적금</button><button data-k="dep">예금</button><button data-k="asset">기타 자산</button></div>
 <label for="lnn">이름</label><input id="lnn" maxlength="40" placeholder="예: 주택담보대출, 청년적금, 전세보증금"><label for="lnc">금융사 (선택)</label><input id="lnc" maxlength="30" placeholder="예: 국민은행">
@@ -321,7 +322,7 @@ details summary{font-weight:600}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='7.5';
+const APP_VERSION='7.7';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -362,7 +363,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll()}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
  const A=$('#alerts');A.innerHTML='';if(!od.length)return;const w=mk('div','alert');w.appendChild(mk('b','','⚠ 기한이 지난 일정 '+od.length+'건 · 확인해 주세요'));
  od.forEach(x=>{const r=mk('div','arow'),s=mk('span','',x.e.title);s.appendChild(mk('small','',x.o.date+' ('+dd(t,x.o.date)+'일 지남)'));const b=mk('button','','확인·완료');b.onclick=()=>mark(x.id,x.o.key);r.append(s,b);w.appendChild(r)});A.appendChild(w)}
@@ -407,7 +408,7 @@ function rSub(){const t=TD(),A=by('g').map(i=>({id:i,...D[i]})),B=A.filter(x=>sf
  SC.forEach(c=>{const G=B.filter(x=>x.cat===c).sort((a,b)=>(a.en||'9')<(b.en||'9')?-1:1);if(!G.length)return;
   L.appendChild(mk('div','dh',c+' · '+G.length+'건 · 월 '+won(G.reduce((s,x)=>s+(x.amt||0),0))));if(c==='보험')L.appendChild(phLegend());const gr=mk('div','tg1');
   G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',x.amt?won(x.amt):'-'));
-   const m1=[x.co,x.pd?'매월 '+x.pd+'일':'',x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}if(ph)LB.appendChild(phChip(ph));
+   const m1=[x.co,x.pd?'매월 '+x.pd+'일':'',x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx])LB.appendChild(mk('small','tg','🔗 가계부 연동'));
    if(x.en){const d=dd(x.en,t);RB.appendChild(mk('small',d<=90?'late':'','만기 '+sd2(x.en)+' · '+(d<0?'만료':d===0?'D-day':'D-'+d)))}
    gr.appendChild(k)});L.appendChild(gr)})}
 const LNC={loan:'#DC2626',save:'#16A34A',dep:'#0891B2',asset:'#7C3AED'},LNN={loan:'대출',save:'적금',dep:'예금',asset:'기타 자산'};
@@ -553,7 +554,7 @@ const insPh=(rec,fx)=>{const I=rec.ins||{},nm=rec.nm||'';const isIns=fx?(rec.g==
  return{k:'pay',c:'#D97706',t:'💳 납입 중 · 보장 받는 중 · '+(n===0?'이번 달이 마지막 납입':(n>=12?Math.floor(n/12)+'년 ':'')+(n%12?n%12+'개월 ':'')+'남음')+' (~'+pe.replace('-','.')+')'}};
 const phChip=ph=>{const x=mk('small','ib',ph.t);x.style.setProperty('--c',ph.c);return x};
 const phLegend=()=>{const d=mk('div','lgd');[['#7C3AED','🔁 갱신형 (실비 등)'],['#D97706','💳 납입 중'],['#16A34A','✅ 납입 완료 · 보장만']].forEach(([c,t])=>d.appendChild(phChip({c,t})));return d};
-function insVis(){const on=(mod==='fx'&&$('#fg').value==='ins')||(mod==='sub'&&$('#sc').value==='보험');$('#g-ins').classList.toggle('hide',!on)}
+function insVis(){const on=(mod==='fx'&&$('#fg').value==='ins')||(mod==='sub'&&$('#sc').value==='보험');$('#g-ins').classList.toggle('hide',!on);$('#g-lkx').classList.toggle('hide',!on);$('#lkxt').textContent=mod==='fx'?'가입현황(보험)에도 자동 연동 · 한쪽을 고치면 다른 쪽도 바뀌어요':'가계부 확정 고정비에도 자동 연동 · 금액·납부일을 고치면 가계부도 바뀌어요'}
 function fgc(){const c=$('#fg').value==='card';$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
 function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.toggle('hide',s);$('#lhs').classList.toggle('hide',s);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
@@ -568,7 +569,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  const GN={card:lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',ins:'확정 고정비 · 보험 · 대출 등','':'기타 고정 항목'},SN={card:lbasis==='use'?'카드 사용 소계':'카드 결제 소계',ins:'확정 고정비 소계'};
  ['card','ins',''].forEach(g=>{const G=c.L.filter(x=>(x.it.g||'')===g);if(!G.length)return;T.appendChild(mk('div','grp',GN[g]));let pd=0,st=0;
   G.forEach(({it,v})=>{const pay=amtOf(it,v,ym);st+=pay;const r=mk('div','trow'+(g==='ins'?' ins':'')),n=mk('span','',it.nm);
-   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));
+   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));if(it.gs&&D[it.gs])n.appendChild(mk('small','tg','🔗 가입현황'));
    const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');if(nt)n.appendChild(mk('small','nt',nt));
    const a=mk('span','amt',won(pay));if(g==='card')a.appendChild(mk('small','nt',lbasis==='use'?'결제 '+won(payOf(it,v,ym)):'사용 '+won(useOf(it,v,ym))));
    r.append(mk('span','',v.d!==pd?v.d+'일':''),n,a);pd=v.d;r.onclick=()=>openSheet('fx',it.id);T.appendChild(r)});
@@ -691,7 +692,7 @@ function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
  $('#cm').textContent=est?fm(est)+' km':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 현재 주행거리를 입력해 주세요':'현재 주행거리를 입력해 주세요';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';
  $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'-';$('#ck').textContent=L.length+'건';
- const ph=D['p'+VID[cvh][1]],im=$('#cimg');$('#cphx').classList.toggle('hide',!(ph&&ph.img));$('#cphb').textContent=ph&&ph.img?'📷 사진 바꾸기':'📷 이 차량 실제 사진 올리기';if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
+ const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
  const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
   const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,own=HK.length>1,iv=own?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
   const HD=H.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=HD.length?HD[HD.length-1]:null,mo=MO[t]||0,nd=mo>0&&ld?addMo(ld.date,mo):null,dr=nd?dd(nd,TD()):null;
@@ -720,7 +721,7 @@ function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.datase
  if(kd.length){const l=kd[kd.length-1];est=l.km+pd*Math.max(0,dd(TD(),l.date))}
  est=Math.max(est,...L.map(x=>x.km||0));
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
- $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const ph=D['p'+VID[cvh][1]],im=$('#cimg');$('#cphx').classList.toggle('hide',!(ph&&ph.img));$('#cphb').textContent=ph&&ph.img?'📷 사진 바꾸기':'📷 이 차량 실제 사진 올리기';if(ph&&ph.img){im.className='ph';im.innerHTML='';const g=document.createElement('img');g.alt=cvh;g.src=ph.img;im.appendChild(g)}else{im.className='';im.innerHTML=CAR[cvh]||''}
+ $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
  const R=[];TAGS.slice(0,7).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&x.km>0);if(!H.length)return;
   const last=H[H.length-1],own=H.length>1,iv=own?(last.km-H[0].km)/(H.length-1):REF[t],nk=last.km+iv;R.push({t,last,own,iv,nk,rem:est?nk-est:null})});
  R.sort((a,b)=>(a.rem==null?1e9:a.rem)-(b.rem==null?1e9:b.rem));
@@ -753,7 +754,7 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;const e=id?D[id]:null;$
   if(m==='sub'){$('#sc').innerHTML=SC.map(c=>'<option>'+c+'</option>').join('');$('#sc').value=e?e.cat:SC[0];$('#sw').value=e&&e.co||'';$('#fn').value=e?e.nm:'';$('#a').value=e?e.amt:'';$('#fd').value=e&&e.pd||'';$('#s').value=e?e.st||'':TD();$('#e').value=e&&e.en||'';$('#sl').textContent='가입일';$('#lk').checked=e?!!e.ev:true}
  $('#g-cd').classList.toggle('hide',m!=='cd');
  if(m==='cd'){$('#g-fx').classList.remove('hide');$('#g-fx label').textContent='카드 이름 (예: 가족카드, 생활비카드)';$('#aw').classList.add('hide');$('#dr').classList.add('hide');$('#g-sub2').classList.remove('hide');$('#fn').value=e?e.nm:'';$('#cdx').value=e?e.exp:'';$('#cdi').value=e?(e.items||[]).join('\n'):'';$('#lk').checked=e?!!e.ev:true}
- {const I=(e&&e.ins)||{};$('#ik').value=I.k||'';$('#ir').value=I.r||'';$('#iy').value=I.ry||'';$('#ip').value=I.pp||'';$('#ic').value=I.cv||''}insVis();$('#pbl').innerHTML='';
+ {const I=(e&&e.ins)||{};$('#ik').value=I.k||'';$('#ir').value=I.r||'';$('#iy').value=I.ry||'';$('#ip').value=I.pp||'';$('#ic').value=I.cv||''}insVis();$('#lkx').checked=e?!!(m==='fx'?(e.gs&&D[e.gs]):(e.fx&&D[e.fx])):true;$('#pbl').innerHTML='';
  $('#g-ln').classList.toggle('hide',m!=='ln');if(m==='ln'){$('#aw').classList.add('hide');$('#dr').classList.add('hide');lnOpen(e)}
  $('#del').classList.toggle('hide',!e);$('#del2').classList.toggle('hide',!e);$('#sheet').classList.add('open')}
 const kc=()=>$('#lw').classList.toggle('hide',$('#k').value!=='주유');
@@ -782,13 +783,15 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim();if(!s&&mod!==
   doc={nm,cat:$('#sc').value,co:$('#sw').value.trim(),amt,pd,st:s,en,memo:m,ev:edId&&D[edId].ev||'',evFrom:!!(edId&&D[edId].evFrom)};id=id||'g'+Date.now().toString(36);if(doc.cat==='보험'){const I=readIns();if(Object.keys(I).length)doc.ins=I}
   if(doc.evFrom){const o=D[doc.ev];if(!o){doc.ev='';doc.evFrom=false}else if($('#lk').checked){if(o.type==='once'&&en)persist(doc.ev,{...o,start:en,sub:id})}else{const o2={...o};delete o2.sub;persist(doc.ev,o2);doc.ev='';doc.evFrom=false;toast('일정은 그대로 두고 연결만 풀었어요.')}}
   else if($('#lk').checked&&en){const ei=doc.ev||'e'+Date.now().toString(36)+'g',o=D[ei]||{done:{}};persist(ei,{...o,title:nm+' 만기',type:'once',start:en,key:true,cat:$('#sc').value==='보험'?'보험':$('#sc').value==='통신·인터넷'?'통신':'기타',memo:'가입현황 연동',sub:id});doc.ev=ei}
-  else if(doc.ev){persist(doc.ev,null);doc.ev=''}}
+  else if(doc.ev){persist(doc.ev,null);doc.ev=''}
+  doc.fx=edId&&D[edId]&&D[edId].fx||'';gSyncF(doc,id)}
  else if(mod==='vx'){const nm=$('#fn').value.trim(),a=Math.round(+$('#a').value),d=Math.min(31,Math.max(1,parseInt($('#fd').value)||1));if(!nm){$('#fn').focus();return}if($('#a').value===''||!(a>=0)){$('#a').focus();return}doc={nm,a,d,ym:edId?D[edId].ym:ymd(lmo).slice(0,7),memo:m};id=id||'m'+Date.now().toString(36)}
  else if(mod==='fx'){const nm=$('#fn').value.trim(),a=Math.round(+$('#a').value),d=Math.min(31,Math.max(1,parseInt($('#fd').value)||1)),f=$('#fe').value,z=$('#fz').value;
   if(!nm){$('#fn').focus();return}const gc=$('#fg').value==='card';if(!gc&&($('#a').value===''||!(a>=0))){$('#a').focus();return}if(!f){$('#fe').focus();return}if(z&&z<f){alert('종료월이 시작월보다 빠를 수 없어요.');return}
   if(edId){doc=JSON.parse(JSON.stringify(D[edId]));doc.nm=nm;doc.en=z;const h=doc.h.filter(x=>x.f!==f);doc.h=h;const cv=curV(doc,f);if(!cv||cv.d!==d||cv.a!==a)h.push({f,d,a});doc.h=h.sort((x,y)=>x.f<y.f?-1:1)}
   else{doc={nm,st:f,en:z,h:[{f,d,a}]};id='f'+Date.now().toString(36)}
-  const ym0=ymd(lmo).slice(0,7);doc.g=$('#fg').value;doc.nm0=$('#fr').checked;if(doc.g==='ins'){const I=readIns();if(Object.keys(I).length){doc.ins=I;if(I.r)doc.nm0=I.r==='갱신'}else delete doc.ins}else delete doc.ins;const fo=$('#fo').value.trim();if(gc){doc.mn={...(doc.mn||{})};if(fo)doc.mn[ym0]=fo;else delete doc.mn[ym0]}else doc.nt=fo;if(gc){doc.u={...(doc.u||{})};doc.p={...(doc.p||{})};const fu=$('#fu').value,fp=$('#fp').value;if(fu==='')delete doc.u[ym0];else doc.u[ym0]=Math.round(+fu);if(fp==='')delete doc.p[ym0];else doc.p[ym0]=Math.round(+fp)}}
+  const ym0=ymd(lmo).slice(0,7);doc.g=$('#fg').value;doc.nm0=$('#fr').checked;if(doc.g==='ins'){const I=readIns();if(Object.keys(I).length){doc.ins=I;if(I.r)doc.nm0=I.r==='갱신'}else delete doc.ins}else delete doc.ins;const fo=$('#fo').value.trim();if(gc){doc.mn={...(doc.mn||{})};if(fo)doc.mn[ym0]=fo;else delete doc.mn[ym0]}else doc.nt=fo;if(gc){doc.u={...(doc.u||{})};doc.p={...(doc.p||{})};const fu=$('#fu').value,fp=$('#fp').value;if(fu==='')delete doc.u[ym0];else doc.u[ym0]=Math.round(+fu);if(fp==='')delete doc.p[ym0];else doc.p[ym0]=Math.round(+fp)}
+  fSyncG(doc,id)}
  else if(mod==='car'){const it=[...$$('#tg .on')].map(b=>b.textContent),km=Math.round(+$('#o').value)||0;if(!it.length){alert('정비 항목을 선택해 주세요.');return}doc={veh:$('#v').value,date:s,km,items:it,amt:Math.round(+$('#a').value)||0,memo:m};cvh=doc.veh;id=id||'c'+Date.now().toString(36)}
  else{const amt=Math.round(+$('#a').value);if(!(amt>0)){$('#a').focus();return}
   if(mod==='led'){if(!edId&&!dupOk&&by('t').some(i=>{const x=D[i];return x.amt===amt&&x.date===s&&(x.shop||'')===$('#sp').value.trim()})){dupOk=true;toast('같은 날짜·금액·사용처의 내역이 이미 있어요. 그래도 저장하려면 한 번 더 누르세요.');return}doc={type:lt,amt,cat:$('#c').value,date:s,memo:m,shop:$('#sp').value.trim(),card:lt==='out'&&$('#cdk').checked};id=id||'t'+Date.now().toString(36);lmo=prs(s)}
@@ -798,7 +801,7 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim();if(!s&&mod!==
 let tt=0,dt=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};window.alert=toast;
 function rstDel(){['#del','#del2'].forEach(q=>{const x=$(q);delete x.dataset.arm;x.textContent='삭제';x.style.color=q==='#del2'?'var(--warn)':'';x.style.borderColor=''})}
 const doDel=()=>{if(!$('#del').dataset.arm){['#del','#del2'].forEach(q=>{const x=$(q);x.dataset.arm='1';x.textContent=mod==='fx'?'모든 달에서 삭제?':'정말 삭제?';x.style.color='var(--warn)';x.style.borderColor='var(--warn)'});clearTimeout(dt);dt=setTimeout(rstDel,3500);return}
- clearTimeout(dt);rstDel();{const g0=D[edId];if(mod==='sub'&&g0&&g0.evFrom&&D[g0.ev]){const o2={...D[g0.ev]};delete o2.sub;persist(g0.ev,o2)}else if((mod==='sub'||mod==='cd'||mod==='ln')&&g0&&g0.ev)persist(g0.ev,null);if(mod==='sch'&&g0&&g0.sub&&D[g0.sub])persist(g0.sub,{...D[g0.sub],ev:'',evFrom:false})}persist(edId,null);closeSheet()};
+ clearTimeout(dt);rstDel();{const g0=D[edId];if(mod==='sub'&&g0&&g0.fx&&D[g0.fx]){endFx(g0.fx);toast('가계부 고정비는 지난달까지만 남기고 종료했어요.')}if(mod==='fx'&&g0&&g0.gs&&D[g0.gs]){persist(g0.gs,{...D[g0.gs],fx:''});toast('가입현황의 보험은 그대로 두고 연결만 풀었어요.')}if(mod==='sub'&&g0&&g0.evFrom&&D[g0.ev]){const o2={...D[g0.ev]};delete o2.sub;persist(g0.ev,o2)}else if((mod==='sub'||mod==='cd'||mod==='ln')&&g0&&g0.ev)persist(g0.ev,null);if(mod==='sch'&&g0&&g0.sub&&D[g0.sub])persist(g0.sub,{...D[g0.sub],ev:'',evFrom:false})}persist(edId,null);closeSheet()};
 $('#del').onclick=doDel;$('#del2').onclick=doDel;
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
 $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
@@ -808,7 +811,7 @@ $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});$('#dq').oninput=()=>rDet();
 $('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
-$('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};$('#fg').onchange=fgc;$('#sc').onchange=insVis;$$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};$$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});$$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});$('#cphb').onclick=()=>$('#cpf').click();$('#cpf').onchange=e=>{carPhoto(e.target.files[0]);e.target.value=''};$('#cphx').onclick=()=>{persist('p'+VID[cvh][1],null);toast('기본 그림으로 돌아왔어요.')};$$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
+$('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};$('#fg').onchange=fgc;$('#sc').onchange=insVis;$$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};$$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});$$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});$$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
 $('#pbtn').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
 $('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
@@ -961,6 +964,38 @@ function rCardMk(){const B=$('#cardmk'),ym=ymd(lmo).slice(0,7),X=['관리비','�
  B.onclick=async()=>{if(!cmArm){cmArm=true;rCardMk();setTimeout(()=>{if(cmArm){cmArm=false;rCardMk()}},5000);return}cmArm=false;B.disabled=true;try{await makeBackup('pre');await bulk(L.map(i=>[i,{...D[i],card:true}]),[]);toast(L.length+'건을 카드 사용액에 반영했어요.')}catch(e){toast('실패: '+(e.code||e.message))}B.disabled=false}}
 const SCMAP={'통신':'통신·인터넷','보험':'보험'};
 const subNm=t=>t.replace(/\s*(만기|만료|종료|갱신)\s*$/,'').trim()||t;
+
+const insRen=g=>{const I=g.ins||{};return I.r==='갱신'||(!I.r&&/실손|실비/.test((I.k||'')+(g.nm||'')))};
+function insPe(g){const I=g.ins||{},y=/(\d+)\s*년/.exec(I.pp||''),st=(g.st||'').slice(0,7);return y&&st?ymAdd(st,+y[1]*12-1):''}
+function fxFromG(g,id,old){const ym=TD().slice(0,7),d=Math.min(31,Math.max(1,g.pd||1)),a=g.amt||0,gst=(g.st||'').slice(0,7);
+ const f=old?JSON.parse(JSON.stringify(old)):{st:gst>ym?gst:ym,en:'',h:[]};
+ f.nm=g.nm;f.g='ins';f.gs=id;if(g.ins)f.ins=g.ins;else delete f.ins;const ren=insRen(g);f.nm0=ren;f.en=ren?'':(insPe(g)||f.en||'');
+ const fm=ym<f.st?f.st:ym;f.h=f.h||[];const cv=curV(f,fm);if(!cv||cv.d!==d||cv.a!==a){f.h=f.h.filter(x=>x.f!==fm);f.h.push({f:fm,d,a});f.h.sort((x,y)=>x.f<y.f?-1:1)}return f}
+function gSyncF(g,id){const on=$('#lkx').checked&&g.cat==='보험',fid=g.fx||'';
+ if(!on){if(fid&&D[fid]){const o={...D[fid]};delete o.gs;o.nl=true;persist(fid,o)}g.fx='';return}
+ const has=fid&&D[fid];if(!(g.amt>0)&&!has){g.fx='';toast('월 납부액을 입력하면 가계부에도 자동 반영돼요.');return}
+ const nid=has?fid:'f'+Date.now().toString(36)+'i';persist(nid,fxFromG(g,id,has?D[fid]:null));g.fx=nid;if(!has)toast('가계부 확정 고정비에도 함께 등록했어요.')}
+function fSyncG(f,id){const ym=TD().slice(0,7),v=curV(f,ym)||f.h[0],gid=f.gs||'';
+ if(f.g!=='ins'||!$('#lkx').checked){if(gid&&D[gid])persist(gid,{...D[gid],fx:''});delete f.gs;if(f.g==='ins')f.nl=true;return}delete f.nl;
+ if(gid&&D[gid]){const g={...D[gid]};g.nm=f.nm;g.amt=v.a;g.pd=v.d;g.fx=id;if(f.ins)g.ins=f.ins;else delete g.ins;persist(gid,g);return}
+ const ng='g'+Date.now().toString(36)+'i',g={nm:f.nm,cat:'보험',co:'',amt:v.a,pd:v.d,st:f.st+'-01',en:'',memo:'',ev:'',evFrom:false,fx:id};if(f.ins)g.ins=f.ins;persist(ng,g);f.gs=ng;toast('가입현황(보험)에도 함께 등록했어요.')}
+function endFx(fid){const f=D[fid];if(!f)return;const pm=prevYm(TD().slice(0,7));if(f.st>pm)persist(fid,null);else{const o={...f};o.en=(!o.en||o.en>pm)?pm:o.en;delete o.gs;persist(fid,o)}}
+
+function autoInsLink(){if(!loaded||!col)return;const ym=TD().slice(0,7),RX=/보험|실비|실손|암|종신|운전자|어린이|연금|저축|건강|치아/,nn=t=>(t||'').replace(/\s+/g,'').toLowerCase();
+ by('f').slice().forEach(i=>{const f=D[i];if(!f||f.g!=='ins'||f.nl||(f.gs&&D[f.gs]))return;if(f.en&&f.en<ym)return;if(!(f.ins||RX.test(f.nm||'')))return;
+  const v=curV(f,ym)||f.h[0];if(!v)return;const m=by('g').find(g=>D[g].cat==='보험'&&!(D[g].fx&&D[D[g].fx])&&nn(D[g].nm)===nn(f.nm));
+  if(m){persist(i,{...f,gs:m});persist(m,{...D[m],fx:i,amt:v.a,pd:v.d})}
+  else{const ng='g'+i.slice(1)+'a',g={nm:f.nm,cat:'보험',co:'',amt:v.a,pd:v.d,st:f.st+'-01',en:'',memo:'가계부에서 자동 연동',ev:'',evFrom:false,fx:i};if(f.ins)g.ins=f.ins;persist(i,{...D[i],gs:ng});persist(ng,g)}})}
+function rInsAl(){if(view!=='sub'||sgv!=='a'||!loaded)return;
+ const G=by('g').filter(i=>{const g=D[i];return g.cat==='보험'&&!(g.fx&&D[g.fx])}),F=by('f').filter(i=>{const f=D[i];return f.g==='ins'&&!(f.gs&&D[f.gs])});if(!G.length&&!F.length)return;
+ const nn=t=>(t||'').replace(/\s+/g,'').toLowerCase(),w=mk('div','alert');w.appendChild(mk('b','','🔗 가계부와 아직 연결 안 된 보험'));let n=0;
+ G.forEach(i=>{if(n>=5)return;const g=D[i],m=F.find(f=>nn(D[f].nm)===nn(g.nm)||(nn(g.nm).length>1&&(nn(D[f].nm).includes(nn(g.nm))||nn(g.nm).includes(nn(D[f].nm)))));n++;
+  const r=mk('div','arow'),b=mk('button','',m?'가계부와 연결':(g.amt>0?'가계부에 추가':'금액 먼저 입력'));r.appendChild(mk('span','',g.nm+(m?' ↔ '+D[m].nm:'')));
+  b.onclick=()=>{if(m){const f=D[m],v=curV(f,TD().slice(0,7))||f.h[0];persist(m,{...f,gs:i});persist(i,{...g,fx:m,amt:v?v.a:g.amt,pd:v?v.d:g.pd});toast('연결했어요. 금액·납부일은 가계부 기준으로 맞췄어요.')}else if(g.amt>0){const nid='f'+Date.now().toString(36)+'i';persist(nid,fxFromG(g,i,null));persist(i,{...g,fx:nid});toast('가계부 확정 고정비에 추가했어요.')}else openSheet('sub',i)};r.appendChild(b);w.appendChild(r)});
+ const used=new Set();G.forEach(i=>{const g=D[i],m=F.find(f=>nn(D[f].nm)===nn(g.nm)||(nn(g.nm).length>1&&(nn(D[f].nm).includes(nn(g.nm))||nn(g.nm).includes(nn(D[f].nm)))));if(m)used.add(m)});
+ F.filter(f=>!used.has(f)).slice(0,5).forEach(f=>{const x=D[f],v=curV(x,TD().slice(0,7))||x.h[0],r=mk('div','arow'),b=mk('button','','가입현황에 추가');r.appendChild(mk('span','','가계부: '+x.nm));
+  b.onclick=()=>{const ng='g'+Date.now().toString(36)+'i',g={nm:x.nm,cat:'보험',co:'',amt:v?v.a:0,pd:v?v.d:0,st:x.st+'-01',en:'',memo:'',ev:'',evFrom:false,fx:f};if(x.ins)g.ins=x.ins;persist(ng,g);persist(f,{...x,gs:ng});toast('가입현황에 추가했어요.')};r.appendChild(b);w.appendChild(r)});
+ $('#alerts').appendChild(w)}
 function skVis(){const x=$('#ecat').value==='주요행사';$('#skw').classList.toggle('hide',x);if(x)$('#sk').checked=false}
 function evEn(e){return e.type==='range'?(e.end||e.start):e.type==='repeat'?(nextOcc(e,TD())||e.start):e.start}
 function mkSubFromEv(id,e){const gi='g'+Date.now().toString(36)+'e';persist(gi,{nm:subNm(e.title),cat:SCMAP[e.cat]||'기타',co:'',amt:0,pd:0,st:'',en:evEn(e),memo:'일정에서 등록',ev:id,evFrom:true});return gi}
