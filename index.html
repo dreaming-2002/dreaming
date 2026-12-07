@@ -245,8 +245,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 </div></section>
 <section id="led">
  <div class="hero"><div class="hl"><span id="lm"></span><span><button class="gh" id="lp">‹</button><button class="gh" id="ln">›</button></span></div><div class="big" id="lo"></div><div id="lhb" class="hide"><button class="hb" data-b="pay"><span>💳 결제금액<small>통장에서 빠져나가는 돈</small></span><b id="hbp"></b></button><button class="hb" data-b="use"><span>🧾 사용금액<small>실제로 쓴 돈</small></span><b id="hbu"></b></button><div class="hdf" id="lbd"></div></div><div class="hs" id="lhs"><div><small id="s1">이번 달 수입</small><b id="li"></b></div><div><small id="s2">수입 - 지출</small><b id="lb"></b></div></div></div>
- <div class="seg" id="lv" style="margin-bottom:12px"><button data-lv="s">가계부</button><button data-lv="d">세부내역</button></div>
- <div style="display:flex;gap:8px;margin:-4px 0 12px"><button id="rpm" style="flex:1">📄 월간 보고서</button><button id="rpy" style="flex:1">📑 연간 보고서</button></div>
+ <div style="display:flex;gap:6px;align-items:center;margin-bottom:12px"><div class="seg" id="lv" style="flex:1"><button data-lv="s">가계부</button><button data-lv="d">세부내역</button></div><button id="rpm" style="padding:6px 9px;font-size:12.5px;white-space:nowrap">📄 월간</button><button id="rpy" style="padding:6px 9px;font-size:12.5px;white-space:nowrap">📑 연간</button></div>
  <div id="lsimple"><div class="bnote" id="lbn"></div><div class="card"><h2>고정 항목 · 매달 나가는 내역</h2><div class="seg" id="fv" style="margin-bottom:10px;max-width:240px"><button data-fv="g">타일 보기</button><button data-fv="t">표 보기</button></div><div id="ft"></div></div><div class="hide"><div id="ll"></div><div id="lc"></div></div></div>
  <div id="ldet" class="hide">
   <div class="bnote" style="margin:0 2px 8px">세부내역은 카드를 쓴 날짜 기준(사용금액)이에요. 결제일 기준 금액은 가계부 탭에서 보세요.</div>
@@ -270,13 +269,12 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 </section>
 <section id="set">
 <div class="card"><h2>계정 · 버전 <span class="tg" id="ver"></span></h2><div class="tag" id="acct">로그인 정보 확인 중…</div><div class="tag" id="migi" style="margin-top:4px"></div><div class="row" style="margin-top:10px"><button id="outb">로그아웃</button></div></div>
-<div class="card"><h2>백업</h2>
-<div class="row" style="flex-wrap:wrap;gap:8px"><button id="bknow">지금 백업</button><button id="expb">파일로 저장</button><button id="impb">파일에서 불러오기</button></div>
-<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:var(--ink)"><input id="bkauto" type="checkbox" style="width:18px;height:18px;padding:0">자동 백업</label>
-<div class="row" style="margin-top:6px"><select id="bkhrs" class="hide"><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
+<details class="card" id="bkcard"><summary style="cursor:pointer;font-weight:700;font-size:15px">백업 <span class="tag" style="font-weight:400">자동 하루 1번 · 눌러서 열기</span></summary>
+<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="bknow" style="padding:5px 10px;font-size:13px">지금 백업</button><button id="expb" style="padding:5px 10px;font-size:13px">파일로 저장</button><button id="impb" style="padding:5px 10px;font-size:13px">불러오기</button></div>
+<div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink)"><input id="bkauto" type="checkbox" style="width:17px;height:17px;padding:0">자동 백업</label><select id="bkhrs" class="hide"><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
 <div class="tag" id="bkinfo" style="margin-top:8px"></div>
 <details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
-<input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+<input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></details>
 <div class="card"><h2>휴대폰 캘린더 알림 (.ics 내보내기)</h2>
 <div class="tag">일정을 캘린더 파일로 내려받아 구글 캘린더에 가져오면, 휴대폰 캘린더 앱이 알림을 띄워 줘요. 생일·약정 같은 반복 일정은 반복 규칙까지 함께 들어가요.</div>
 <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="icsk" type="checkbox" checked style="width:18px;height:18px;padding:0">★ 주요 일정만 내보내기</label>
@@ -340,7 +338,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='7.9';
+const APP_VERSION='8.0';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
