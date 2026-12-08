@@ -4,21 +4,32 @@
 사용자는 한국어 사용자이며, 설명은 **쉬운 한국어**로 짧게 해 주세요. (휴대폰 Samsung Galaxy + PC 겸용, 시간대 Asia/Seoul)
 
 ## 1. 한눈에 보기
-- 가정용 일정·가계부·차계부·가입현황·자산/대출 관리 앱. 단일 파일 `index.html` (바닐라 JS + CSS, 외부 프레임워크 없음).
+- 가정용 일정·가계부·차계부·가입현황·자산/대출 관리 앱. 바닐라 JS + CSS, 외부 프레임워크·빌드 없음.
+- v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **9.4** (`APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
-- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192.png`/`icon-512.png`, `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계), `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검).
+- 현재 버전: **9.5** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계).
+- 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(보험·통신·구독 + 카드 자동결제 + 자산·대출) / 설정.
+
+### 1-1. 파일 구성 (v9.5~)
+- `css/` — **불러오는 순서가 곧 덮어쓰기 순서**라서 순서를 바꾸면 화면이 달라짐. 새 스타일은 맨 뒤 파일(또는 해당 파일 끝)에 추가.
+  `base.css`(기본·공통 부품) → `theme.css`(v7 디자인) → `report.css`(보고서) → `misc.css`(빠른 분류·PC 일정·연동 타일) → `sheet.css`(입력창) → `monthpicker.css`(월 선택 달력·반짝임)
+- `js/` — 모두 일반 `<script>`(모듈 아님)라서 `const`/`function`은 파일끼리 그대로 공유됨. 순서:
+  `config`(버전·Firebase 설정) → `core`(`$`, `mk`, `persist`, `render`, `toast`, `setView`, 날짜·금액 도우미) → `schedule`(일정) → `ledger`(가계부·고정/변동·세부내역·카드 문자 해석·빠른 분류) → `car`(차계부) → `sub`(가입현황·보험·카드 자동결제·자산대출·연동 규칙) → `sheet`(입력창 열기/저장/삭제·월 선택·`goTo`) → `settings`(백업·복원·데이터 이전·문자 수신·.ics) → `report`(월간/연간 보고서) → `main`(탭 버튼 연결·Firebase 시작·`init()`, **반드시 마지막**)
+- 주의: 파일을 불러오는 순간 바로 실행되는 코드(예: `$('#x').onchange=함수이름`)는 그 함수가 **앞 파일 또는 같은 파일**에 있어야 함. 헷갈리면 `main.js`에 두기.
+- 새 파일을 추가하면 `index.html`의 `<link>`/`<script>`와 `sw.js`의 사전 캐시 목록(`addAll`)에도 추가.
 
 ## 2. 작업 원칙 (사용자 선호)
 - 쉬운 한국어, 결과 중심으로 짧게. 변경하면 "무엇이 어떻게 바뀌었는지"를 항목별로 설명.
-- 매번 **이전 버전을 백업**(예: `index-v93.html`)하고 수정한 뒤 `APP_VERSION` 올리기. (git을 쓰면 커밋으로 대체 가능)
-- 수정 후 반드시 문법 검사(`<script>` 블록을 `new Function`으로 파싱)와 화면 테스트(아래 §10).
+- 수정한 뒤 `APP_VERSION` 올리기. 이전 버전 백업은 git 커밋으로 대체.
+- 작업이 끝날 때마다 이 파일의 §9 현재 상태/남은 할 일, §11 버전 이력을 같이 업데이트(사용자 요청).
+- 수정 후 반드시 문법 검사(`js/*.js`를 `node --check` 또는 `new Function`으로 파싱)와 화면 테스트(아래 §10).
 - 무한쓰기(runaway write) 방지: Firestore Spark 무료 한도 쓰기 20,000건/일(한국시간 약 17:00 리셋). 렌더 중 `persist`를 반복 호출하는 코드(자동 연동 등)는 재진입 가드(`AUTOK`) 필수. 불필요한 쓰기를 만들지 말 것.
 - 기존 데이터 삭제 금지: 레거시 `items` 컬렉션(59건)은 지우지 말 것.
 - 디자인: 심플하고 정돈된 느낌. 입력칸은 작고 균형 있게, 항목 카드는 짧게(버튼 최소화, 상세는 세부내역 입력창에서).
-- 사용자는 GitHub에 직접 파일 업로드 후 Commit 해 왔음. Claude Code로 옮기면 직접 커밋/푸시 가능.
+- 사용자는 GitHub에 직접 파일 업로드 후 Commit 해 왔음. v9.5부터 파일이 여러 개라 직접 올릴 땐 `css/`·`js/` 폴더도 함께 올려야 함. Claude Code가 브랜치 푸시·PR로 올리는 방식 권장.
 
 ## 3. Firestore 데이터 구조
 컬렉션 `households/main/...`
@@ -37,7 +48,7 @@
 - 가격 이력: 고정비 `f.h = [{f:'YYYY-MM', d:납부일, a:금액}]` (적용 시작월 기준 버전). `curV(f, ym)`이 해당 월의 유효 버전 반환 → 과거 달 금액은 보존됨(실비 인상 등).
 - 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료}`
 
-## 4. 핵심 헬퍼 (index.html)
+## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
 `persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, lnToF, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, linkOn/linkOff, markPaid, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
 - `openSheet` 저장 핸들러는 `mod`별 분기: sub / fx / ln / cd / vx / car / led / sch.
 - `autoInsLink`, `rInsAl`, `fSyncG`는 `f.ls`(대출/적금 연동 고정비)를 보험으로 오인하지 않도록 `!f.ls` 가드가 있음.
@@ -84,7 +95,7 @@
 - 2026-12-08: 한국어 `README.md` + 기본 점검(`tests/smoke.js`, GitHub Actions `.github/workflows/smoke.yml`) 추가(앱 코드 변경 없음).
 - 작업이 끝날 때마다 이 파일의 §9 현재 상태 / §11 버전 이력 / 남은 할 일을 같은 커밋에 갱신할 것(사용자 요청).
 - v9.4: 서비스워커가 버전별로 설치되고 새 버전이면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤). 기존 휴대폰은 첫 업데이트 때만 앱을 껐다 켜야 할 수 있음.
-- 다음 예정: 앱 코드를 기능별 파일로 나누기 → v9.5 (나눈 css/js 파일은 `sw.js` install의 addAll 목록에 추가).
+- v9.5: `index.html`을 `css/`·`js/` 기능별 파일로 분리(동작·화면 변화 없음, 분리 전후 스크린샷 38장 동일 확인). GitHub Pages 반영 후 휴대폰에서 버전 9.5 표시 확인 필요.
 - 사용자가 v8.x~9.3 파일을 GitHub에 올렸는지 확인 필요(과거에 설정에서 5.0으로 보인 적 있음 → 옛 파일/Commit 누락).
 - 카톡/푸시 채널 활성화, 삼성카드 실결제 파싱 확인 필요.
 - 현대카드 등 카드사 앱 푸시 연결(승인·취소 알림 캡처 필요).
@@ -94,8 +105,8 @@
 - 아이디어(미구현, 우선순위 순): ① 아침 푸시 알림(오늘 일정·만기·결제 예정) ② 월 결산·분류별 예산 ③ 자산 현황판(순자산·월별 추이) ④ 카드사 앱 푸시 연결 ⑤ 차계부 집계(연비·월별 비용·소모품 주기) ⑥ 쓰기 폭주 안전장치 + 연동 중복/누락 점검.
 
 ## 10. 테스트 방법 (네트워크 없이)
-- Playwright + `/usr/bin/google-chrome` + Firestore 스텁(`stub.js`)로 `index.html`을 `file://`로 열어 `page.evaluate`로 함수 호출/스크린샷. Firebase CDN 요청은 빈 JS로 대체(route fulfill), `stub.js`를 `add_init_script`로 주입.
-- 문법 검사: `<script>` 블록들을 `new Function(code)`로 파싱.
+- Playwright + 크롬 + Firestore 스텁(`stub.js`)로 `index.html`을 `file://`로 열어(상대 경로 `css/`·`js/` 그대로 읽힘) `page.evaluate`로 함수 호출/스크린샷. Firebase CDN 요청은 빈 JS로 대체(route fulfill), `stub.js`를 `add_init_script`로 주입.
+- 문법 검사: `for f in js/*.js; do node --check $f; done`
 - 테스트 중 나오는 `hasPendingWrites`/`docChanges` 오류는 스텁 한계로 무시 가능.
 - 시나리오 예: 대출/적금/예금 생성 → 일정·가계부 연동 확인; 가계부 고정비 금액 수정 → 대출 월 상환액 역반영; 연동 스위치 해제 → 고정비 종료; 보험 금액 인상(적용 시작월) → 이전 달 금액 보존.
 - Claude Code 환경에서는 가능하면 같은 방식으로 스텁을 만들어 테스트하거나 로컬 서버로 열어 확인.
@@ -109,3 +120,4 @@
 - 9.3 달력형 월 선택 + 연동 타일 클릭 시 해당 화면 이동
 - 9.4 서비스워커 캐시를 앱 버전에 연동(`sw.js?v=버전`), HTTP 캐시 무시 네트워크 우선, 새 버전 자동 새로고침
 - (9.4, 앱 변경 없음) 한국어 README + 기본 점검(탭 열림) 자동화 추가
+- 9.5 `index.html`을 `css/`·`js/` 기능별 파일로 분리, 안 쓰는 `manifest.webmanifest`·`icon-192.png`·`icon-512.png` 삭제

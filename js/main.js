@@ -1,0 +1,66 @@
+/* 버튼 연결·Firebase 시작·앱 실행 (반드시 마지막에 불러오기) */
+$('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
+$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+$('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
+$('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-1,1);render()};
+$('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+1,1);render()};
+$$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
+$$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
+$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});
+$('#dq').oninput=()=>rDet();
+$('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
+$('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};
+$('#fg').onchange=fgc;
+$('#sc').onchange=insVis;
+$('#ir').onchange=insVis;
+['#lk','#lkx','#ipd','#lnev','#lnfx','#cdk','#sk','#kc'].forEach(q=>{const l=$(q)&&$(q).closest('label');if(l)l.classList.add('tg2')});
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('input[data-mp]');if(el)mpOpen(el)});
+$('#mpp').onclick=()=>{mpY--;mpDraw()};
+$('#mpn').onclick=()=>{mpY++;mpDraw()};
+$('#mpc').onclick=()=>{mpEl.value='';mpEl.dispatchEvent(new Event('input',{bubbles:true}));mpEl.dispatchEvent(new Event('change',{bubbles:true}));$('#mpw').classList.remove('open')};
+$('#mpt').onclick=()=>{mpY=+TD().slice(0,4);mpEl.value=TD().slice(0,7);mpEl.dispatchEvent(new Event('input',{bubbles:true}));mpEl.dispatchEvent(new Event('change',{bubbles:true}));$('#mpw').classList.remove('open')};
+$('#mpx').onclick=()=>$('#mpw').classList.remove('open');
+$('#mpw').onclick=e=>{if(e.target.id==='mpw')$('#mpw').classList.remove('open')};
+$('#lkx').onchange=()=>{lkxT=true;insVis()};
+$('#lnev').onchange=lnYN;
+$('#lnfx').onchange=lnYN;
+$('#ipd').onchange=()=>{if(mod==='sub'){$('#lkx').checked=!$('#ipd').checked}insVis()};
+$('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').checked=INS_RX.test($('#fn').value);insVis()}});
+$$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});
+$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};
+$$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});
+$$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});
+$$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
+$('#pbtn').onclick=()=>$('#pf').click();
+$('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
+$('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
+$('#oks').onclick=()=>{const k=Math.round(+$('#ok').value);if($('#ok').value===''&&D[VID[cvh]]){persist(VID[cvh],null);toast('입력한 주행거리를 지웠어요.');return}if(!(k>0)){$('#ok').focus();return}persist(VID[cvh],{veh:cvh,km:k,date:TD()})};
+/* storage: Firebase */
+if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
+firebase.initializeApp(FBCFG);
+const auth=firebase.auth(),fdb=firebase.firestore();
+try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+$('#ver').textContent='v'+APP_VERSION;
+$('#outb').onclick=()=>auth.signOut();
+$('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
+function init(){setView('sch');
+ auth.onAuthStateChanged(async u=>{
+  if(!u){if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
+  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
+  try{await pickCol()}catch(e){col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+') · '+(e.code||e.message));$('#st').textContent='접근 불가';return}
+  $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
+  col=ITEMS();if(unsubData)unsubData();
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+initMoney();
+init();
+if('serviceWorker' in navigator){
+ // 버전별 서비스워커 등록 + 새 버전이 오면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤에)
+ const sw=navigator.serviceWorker,hadCtl=!!sw.controller;let swR=null,swPend=false;
+ const swReload=()=>{if($('#sheet').classList.contains('open')){swPend=true;return}location.reload()};
+ sw.addEventListener('controllerchange',()=>{if(hadCtl&&!swR){swR=1;swReload()}});
+ new MutationObserver(()=>{if(swPend&&!$('#sheet').classList.contains('open')){swPend=false;toast('새 버전으로 업데이트합니다');setTimeout(()=>location.reload(),800)}}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
+ sw.register('sw.js?v='+APP_VERSION,{updateViaCache:'none'}).then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+ }).catch(()=>{});
+}
