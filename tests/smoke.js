@@ -12,17 +12,26 @@ const TABS = [
 // 스텁 한계로 생기는 오류는 무시 (CLAUDE.md §10)
 const IGNORE = /hasPendingWrites|docChanges/;
 
+// 인라인 script 블록과, index.html이 불러오는 로컬 .js 파일(js/*.js 등)을 모두 파싱
 function syntaxCheck() {
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
   let m, n = 0;
-  while ((m = re.exec(html))) { n++; new Function(m[1]); }
+  while ((m = re.exec(html))) {
+    const src = (m[1].match(/\bsrc=["']([^"']+)["']/) || [])[1];
+    if (!src) { new Function(m[2]); n++; continue; }
+    if (/^(https?:)?\/\//.test(src)) continue; // 외부 CDN은 건너뜀
+    const file = path.join(ROOT, src.split(/[?#]/)[0]);
+    try { new Function(fs.readFileSync(file, 'utf8')); }
+    catch (e) { throw new Error(`${src}: ${e.message}`); }
+    n++;
+  }
   return n;
 }
 
 (async () => {
   const fails = [];
-  try { console.log(`✓ 문법 검사: script 블록 ${syntaxCheck()}개 정상`); }
+  try { console.log(`✓ 문법 검사: 스크립트 ${syntaxCheck()}개 정상`); }
   catch (e) { console.error('✗ 문법 오류:', e.message); process.exit(1); }
 
   const browser = await chromium.launch();
