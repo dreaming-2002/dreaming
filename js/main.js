@@ -36,6 +36,10 @@ $('#pbtn').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
 $('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
 $('#oks').onclick=()=>{const k=Math.round(+$('#ok').value);if($('#ok').value===''&&D[VID[cvh]]){persist(VID[cvh],null);toast('입력한 주행거리를 지웠어요.');return}if(!(k>0)){$('#ok').focus();return}persist(VID[cvh],{veh:cvh,km:k,date:TD()})};
+$('#nton').onchange=()=>ntSave({on:$('#nton').checked});
+$('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
+$('#ntdev').onclick=ntReg;
+$('#nttest').onclick=ntTest;
 /* storage: Firebase */
 if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
 firebase.initializeApp(FBCFG);
@@ -51,7 +55,7 @@ function init(){setView('sch');
   try{await pickCol()}catch(e){col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+') · '+(e.code||e.message));$('#st').textContent='접근 불가';return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 initMoney();
 init();
 if('serviceWorker' in navigator){
