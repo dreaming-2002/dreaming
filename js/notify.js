@@ -41,9 +41,12 @@ async function ntReg(){const c=ntCfg(),me=ntDev();
   ntSave({on:true,tk:{...c2.tk,[me]:{t,nm:ntName(),at:TD()}}});st.textContent='✅ 이 기기를 등록했어요. 이제 Apps Script에서 testPush를 실행해 보세요.'}
  catch(e){st.textContent='❌ '+(e.code?'등록 실패: '+e.code+' · '+(e.message||''):e.message)}}
 async function ntTest(){if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('이 브라우저는 알림을 지원하지 않아요.');return}
- const p=await Notification.requestPermission();if(p!=='granted'){toast('알림 권한을 허용해 주세요.');return}
- const reg=await navigator.serviceWorker.ready,L=ntDue(TD(),[...Array(31).keys()]).slice(0,1);
- reg.showNotification('★ 주요 일정 알림 (테스트)',{body:L.length?L[0].e.title+' · '+ntWhen(L[0].d)+' ('+L[0].n+')':'알림이 이렇게 표시돼요.',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:'nt-test',data:{url:'./'}})}
+ // 이미 허용됐으면 권한을 다시 묻지 않음(삼성 인터넷은 다시 물으면 응답이 없을 수 있음)
+ if(Notification.permission!=='granted'){toast('먼저 "이 기기에서 알림 받기"로 알림을 허용해 주세요.');return}
+ try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(new Error('앱 준비가 안 됐어요. 앱을 껐다 켜 주세요.')),10000))]),L=ntDue(TD(),[...Array(31).keys()]).slice(0,1);
+  await reg.showNotification('★ 주요 일정 알림 (테스트)',{body:L.length?L[0].e.title+' · '+ntWhen(L[0].d)+' ('+L[0].n+')':'알림이 이렇게 표시돼요.',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:'nt-test-'+Date.now(),data:{url:'./'}});
+  toast('테스트 알림을 보냈어요. 화면 맨 위를 끌어내려 알림창을 확인해 보세요.')}
+ catch(e){toast('테스트 알림 실패: '+(e.message||e))}}
 // 앱을 열 때 이 기기의 알림 주소(토큰)가 바뀌었으면 조용히 갱신(바뀌었을 때만 1번 저장)
 async function ntRefresh(){try{const c=ntCfg(),me=ntDev();if(!c.tk[me]||!ntOk()||Notification.permission!=='granted')return;
  const reg=await navigator.serviceWorker.ready,t=await firebase.messaging().getToken({serviceWorkerRegistration:reg});
