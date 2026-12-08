@@ -226,6 +226,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 .stk{display:flex;height:11px;border-radius:3px;overflow:hidden;margin:2px 0 4px}.stk i{display:block}.lg2{font-size:10px;color:#4B5563;margin-bottom:6px}.lg2 span{display:inline-block;margin-right:8px}.lg2 i{margin-left:0}
 .rf{margin-top:auto;font-size:9.5px;color:#6B7280;border-top:1px solid #E5E7EB;padding-top:6px}.rf b{color:#374151}
 @media print{body>*{display:none!important}body>#rptw{display:block!important;position:static!important;background:#fff!important;overflow:visible!important}.rpt-bar{display:none!important}.rpt-pg{margin:0!important;box-shadow:none!important;zoom:1!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+#ucw{position:fixed;inset:0;z-index:250;background:rgba(10,16,32,.55);display:none;align-items:center;justify-content:center;padding:16px}#ucw.on{display:flex}.ucb{background:var(--card);border-radius:20px;padding:16px;width:100%;max-width:440px;max-height:80vh;overflow:auto}.ucb h3{margin:0 0 6px}.ucr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.uci small{display:block;color:var(--sub)}.ucr select{max-width:44%}.ucb .pri{width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -338,7 +339,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='8.1';
+const APP_VERSION='8.2';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -643,7 +644,7 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));sub.appendChild(hh);
     L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
   Dl.appendChild(box)});
- $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';
+ $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=dsel==='미분류'?'none':''}
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
@@ -953,7 +954,25 @@ $('#intest').onclick=async()=>{const u=relayUrl('test','test'),st=$('#inkeyi');
  try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'연결 테스트'})}catch(e){st.textContent='❗ 보내지 못했어요: '+e.message+' · 인터넷 연결과 중계 주소를 확인해 주세요.';return}
  clearTimeout(tW);tW=setTimeout(()=>{st.textContent='❌ 테스트가 앱까지 오지 않았어요. ① 중계 주소를 브라우저에서 열어 "relay ready"가 나오는지 ② Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 ③ Apps Script 속성 RELAY_KEY가 있다면 이 앱의 수신 키와 같은지 확인해 주세요.'},15000)};
 function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
- w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=()=>{lvw='d';dsel='미분류';dper='a';setView('led')};r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+ w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=openUncat;r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+/* quick classify modal for auto-entered (미분류) transactions */
+function openUncat(){let ov=$('#ucw');if(!ov){ov=mk('div');ov.id='ucw';document.body.appendChild(ov)}ov.className='on';drawUncat()}
+function closeUncat(){const ov=$('#ucw');if(ov)ov.className=''}
+function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
+ const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1);
+ const bx=mk('div','ucb');bx.appendChild(mk('h3','','📩 분류를 골라 주세요'));
+ if(!L.length){bx.appendChild(mk('div','tag','모두 분류했어요. 👍'))}
+ else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요.'));
+  L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
+   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)));
+   const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
+   LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
+   sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=x.shop||'';
+    by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)))persist(k,{...d,cat:c})});
+    toast((sh||'내역')+' → '+c+' 저장했어요.');drawUncat()};
+   row.append(inf,sl);bx.appendChild(row)})}
+ const cl=mk('button','pri','닫기');cl.onclick=closeUncat;bx.appendChild(cl);
+ ov.onclick=e=>{if(e.target===ov)closeUncat()};ov.appendChild(bx)}
 /* calendar export (.ics) so the phone calendar app can alert */
 function dlFile(str,name,mime){const u=URL.createObjectURL(new Blob([str],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
