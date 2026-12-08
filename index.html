@@ -263,6 +263,18 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 .box .btns #cx{background:transparent;border:1.5px solid var(--line);color:var(--sub)}
 .box .btns #del{background:var(--warnbg);border:0;color:var(--warn)}
 .box .btns .pri{box-shadow:0 8px 20px -8px color-mix(in srgb,var(--acc) 70%,transparent);font-size:16px}
+
+#del2{display:none!important}
+#sheet label{margin:10px 0 4px!important;line-height:1.3}
+#sheet input:not([type=checkbox]),#sheet select{height:42px!important;border-radius:12px!important;font-size:14.5px!important}
+#sheet input[data-money]:not(#o){font-size:17px!important}
+#sheet textarea{padding:9px 12px!important;font-size:14.5px!important}
+#sheet .row{align-items:end}
+#sheet .row>div>label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{margin:18px 0 0!important}
+#sheet .tg2{margin:8px 0 0!important;padding:10px 14px!important}
+#sheet .seg button{padding:7px 6px!important}
+.box .btns{margin-top:14px!important}.box .btns button{height:46px!important}
 </style>
 </head>
 <body>
@@ -351,6 +363,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
  <div id="g-fx3" class="hide"><label for="fg">구분</label><select id="fg"><option value="">기타 고정 항목</option><option value="card">카드 (전월 사용분이 이번 달 결제)</option><option value="ins">확정 고정비 (보험 · 대출 등, 음영)</option></select><div id="cdw" class="hide"><label for="fu">이번 달 카드 사용액 — 직접 입력분 (문자로 인식된 내역은 자동으로 더해져요 · 다음 달 결제로 이월)</label><input id="fu" type="text" inputmode="numeric" data-money="1" autocomplete="off"><label for="fp">이번 달 결제액 (비우면 전월 사용액 자동)</label><input id="fp" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div><label for="fo" id="fol">비고 (선택)</label><input id="fo" maxlength="60" placeholder="예: 80세 만기, 무해지"><label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="fr" type="checkbox" style="width:18px;height:18px;padding:0">만기 없음 (갱신형 · 실비 등)</label></div>
  <div id="g-fx2" class="hide"><div class="row"><div><label for="fd" id="fdl">납부일(매월)</label><input id="fd" type="number" min="1" max="31" inputmode="numeric" placeholder="일"></div><div id="few"><label for="fe" id="fl">시작월</label><input id="fe" type="month"></div></div><div id="fzw"><label for="fz">납부 종료월 (완납 연월, 선택)</label><input id="fz" type="month"></div></div>
  <div class="row" id="dr"><div><label for="s" id="sdl">날짜</label><input type="date" id="s"></div><div id="ew" class="hide"><label for="e">종료일</label><input type="date" id="e"></div></div>
+ <div id="dh" class="hide" style="font-size:11.5px;color:var(--sub);margin:6px 2px 0;line-height:1.5">가입일·만기일은 몰라도 괜찮아요. 만기일은 자동차보험처럼 매년 갱신할 때 확인용으로만 쓰고, 80세·90세 같은 만기는 아래 '보장 만기 나이'에 적어 주세요.</div>
  <div id="rw" class="hide"><label>반복 주기</label>
   <div class="row"><input type="number" id="n" min="1" max="99" value="1"><select id="u"><option value="day">일마다</option><option value="week">주마다</option><option value="month">개월마다</option><option value="year">년마다</option></select></div>
   <div class="pre" id="pre"><button data-n="1" data-u="year">매년 (생일)</button><button data-n="2" data-u="year">2년마다 (약정)</button><button data-n="1" data-u="month">매월</button><button data-n="1" data-u="week">매주</button></div></div>
@@ -377,7 +390,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='9.1';
+const APP_VERSION='9.2';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -622,7 +635,7 @@ function insVis(){const fxI=mod==='fx'&&$('#fg').value==='ins',sbI=mod==='sub'&&
  $('#g-lkx').classList.toggle('hide',!(fxI||sbI));$('#g-ins').classList.toggle('hide',!(sbI||(fxI&&$('#lkx').checked)));
  $('#ipew').classList.toggle('hide',r==='갱신');$('#ipdw').classList.toggle('hide',r==='갱신');$('#iy').classList.toggle('hide',!(r==='갱신'||r==='mix'));
  {const on=$('#lkx').checked;$('#lkxt').textContent=mod==='fx'?'보험이에요 · 가입현황에도 함께 등록(연동) '+(on?'Y':'N'):'가계부 연동 '+(on?'Y · 금액·납부일을 고치면 가계부도 바뀌어요':'N · 가계부와 따로 관리해요 (납입 끝난 보험 등)');const gl=mod==='sub'&&edId&&D[edId]&&D[edId].fx&&D[D[edId].fx];$('#gfmw').classList.toggle('hide',!(gl&&on&&sbI&&!$('#ipd').checked))}
- if(mod==='sub')$('#ew label').textContent=sbI?'만기일 (선택 · 자동차보험처럼 매년 만기가 있을 때만)':'만기일'}
+ if(mod==='sub')$('#ew label').textContent='만기일 (선택)';const dh=$('#dh');if(dh)dh.classList.toggle('hide',!sbI);hintify()}
 function fgc(){const c=$('#fg').value==='card';$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
 function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.toggle('hide',s);$('#lhs').classList.toggle('hide',s);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
@@ -810,7 +823,7 @@ function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dat
 function markPre(){$$('#pre button').forEach(b=>b.classList.toggle('on',b.dataset.n===$('#n').value&&b.dataset.u===$('#u').value))}
 function hintify(){$$('#sheet label').forEach(l=>{if(l.children.length||l.childNodes.length!==1||l.firstChild.nodeType!==3)return;const t=l.textContent,i=t.search(/[(（]/);if(i>0){l.textContent='';l.append(t.slice(0,i));const h=document.createElement('span');h.className='hint';h.textContent=t.slice(i);l.appendChild(h)}})}
 function openSheet(m,id){dupOk=false;mod=m;edId=id||null;$('#sheet .box').dataset.m=m;const e=id?D[id]:null;$('#sh').textContent=V[m]+(e?' 수정':' 추가');
- $('#g-sch').classList.toggle('hide',m!=='sch');$('#g-led').classList.toggle('hide',m!=='led');$('#g-car').classList.toggle('hide',m!=='car');const fv=m==='fx'||m==='vx'||m==='sub';$('#g-fx').classList.toggle('hide',!fv);$('#g-fx2').classList.toggle('hide',!fv);$('#few').classList.toggle('hide',m!=='fx');$('#fzw').classList.toggle('hide',m!=='fx');$('#dr').classList.toggle('hide',m==='fx'||m==='vx');$('#g-sub').classList.toggle('hide',m!=='sub');$('#g-sub2').classList.toggle('hide',m!=='sub');$('#g-fx3').classList.toggle('hide',m!=='fx');$('#ew').classList.toggle('hide',m!=='sub');$('#ew label').textContent=m==='sub'?'만기일':'종료일';$('#g-fx label').textContent=m==='sub'?'상품명 · 서비스명':'항목명';
+ $('#g-sch').classList.toggle('hide',m!=='sch');$('#g-led').classList.toggle('hide',m!=='led');$('#g-car').classList.toggle('hide',m!=='car');const fv=m==='fx'||m==='vx'||m==='sub';$('#g-fx').classList.toggle('hide',!fv);$('#g-fx2').classList.toggle('hide',!fv);$('#few').classList.toggle('hide',m!=='fx');$('#fzw').classList.toggle('hide',m!=='fx');$('#dr').classList.toggle('hide',m==='fx'||m==='vx');$('#g-sub').classList.toggle('hide',m!=='sub');$('#g-sub2').classList.toggle('hide',m!=='sub');$('#g-fx3').classList.toggle('hide',m!=='fx');$('#ew').classList.toggle('hide',m!=='sub');$('#ew label').textContent=m==='sub'?'만기일 (선택)':'종료일';$('#g-fx label').textContent=m==='sub'?'상품명 · 서비스명':'항목명';
  $('#aw').classList.toggle('hide',m==='sch');$('#aw label').textContent=m==='car'?'비용(원, 선택)':m==='sub'?'월 납부액(원, 없으면 0)':'금액(원)';$('#cw').classList.toggle('hide',m!=='car');
  const dv=m==='led'?ymd(lmo).slice(0,7)===TD().slice(0,7)?TD():ymd(lmo):m==='car'?TD():sel;
  $('#s').value=e?(e.start||e.date):dv;memoKeep=e&&AUTOM.includes(e.memo)?e.memo:'';$('#m').value=mShow(e&&e.memo);$('#sdl').textContent='날짜';lkRender(m,id);
@@ -820,7 +833,7 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;$('#sheet .box').datase
   if(m==='fx'){const ym=ymd(lmo).slice(0,7),v=e?(curV(e,ym)||e.h[0]):null;$('#fn').value=e?e.nm:'';$('#a').value=v?v.a:'';$('#fd').value=v?v.d:'';$('#fe').value=ym;$('#fz').value=e&&e.en||'';$('#fl').textContent=e?'변경 적용 시작월 (이 달부터 적용)':'시작월';$('#fg').value=e&&e.g||'';$('#fo').value=e?(e.g==='card'?(e.mn||{})[ym]||'':e.nt||''):'';$('#fu').value=e&&e.u&&e.u[ym]!=null?e.u[ym]:'';$('#fp').value=e&&e.p&&e.p[ym]!=null?e.p[ym]:'';$('#fr').checked=!!(e&&e.nm0);fgc()}
   $('#fdl').textContent=m==='vx'?'날짜(일, 말일은 31)':'납부일(매월)';
  if(m==='vx'){$('#fn').value=e?e.nm:'';$('#a').value=e?e.a:'';$('#fd').value=e?e.d:'';const nl=$('#fnl');nl.innerHTML='';[...new Set(['관리비','현금 사용','청주페이',...by('m').map(i=>D[i].nm)])].forEach(s=>{const o=document.createElement('option');o.value=s;nl.appendChild(o)})}
-  if(m==='sub'){$('#sc').innerHTML=SC.map(c=>'<option>'+c+'</option>').join('');$('#sc').value=e?e.cat:SC[0];$('#sw').value=e&&e.co||'';$('#fn').value=e?e.nm:'';$('#a').value=e?gAmt(e):'';$('#fd').value=e&&e.pd||'';$('#s').value=e?e.st||'':TD();$('#e').value=e&&e.en||'';$('#sdl').textContent='가입일 (처음 가입한 날 · 몰라도 돼요)';$('#lk').checked=e?!!e.ev:true}
+  if(m==='sub'){$('#sc').innerHTML=SC.map(c=>'<option>'+c+'</option>').join('');$('#sc').value=e?e.cat:SC[0];$('#sw').value=e&&e.co||'';$('#fn').value=e?e.nm:'';$('#a').value=e?gAmt(e):'';$('#fd').value=e&&e.pd||'';$('#s').value=e?e.st||'':'';$('#e').value=e&&e.en||'';$('#sdl').textContent='가입일 (선택)';$('#lk').checked=e?!!e.ev:true}
  $('#g-cd').classList.toggle('hide',m!=='cd');
  if(m==='cd'){$('#g-fx').classList.remove('hide');$('#g-fx label').textContent='카드 이름 (예: 가족카드, 생활비카드)';$('#aw').classList.add('hide');$('#dr').classList.add('hide');$('#g-sub2').classList.remove('hide');$('#fn').value=e?e.nm:'';$('#cdx').value=e?e.exp:'';$('#cdi').value=e?(e.items||[]).join('\n'):'';$('#lk').checked=e?!!e.ev:true}
  {const I=(e&&e.ins)||{};$('#ik').value=I.k||'';$('#ir').value=I.r||'';$('#iy').value=I.ry||'';$('#ipe').value=peFb(e,m);$('#iage').value=I.age||'';$('#ipd').checked=!!I.done;$('#gfm').value=TD().slice(0,7)}lkxT=false;$('#lkx').checked=e?(m==='fx'?(!e.ls&&!!((e.gs&&D[e.gs])||e.ins||(!e.nl&&INS_RX.test(e.nm||'')))):!!(e.fx&&D[e.fx])):m==='sub';insVis();$('#pbl').innerHTML='';
