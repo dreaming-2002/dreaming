@@ -339,7 +339,7 @@ table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const APP_VERSION='8.2';
+const APP_VERSION='8.3';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 </script>
 <script>
@@ -514,12 +514,13 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
  const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
- const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/);
+ const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)(\d{4})\s*(?=승인|취소)/);
  const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
  const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
  const skip=/Web발신|국외발신|확인된|카드\s*\d{4}|^(승인|취소|승인취소)$|\d\s*원|고객명|승인시각|누적|한 달|님$|^\d{1,2}\/\d{1,2}/;
  let shop=(lines.filter(x=>!skip.test(x))[0])||'';
- if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/누적/g,'').replace(/\s+/g,' ').trim()}
+ if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/누적/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
+ {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
  let date='';if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
  return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
 const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
