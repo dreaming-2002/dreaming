@@ -7,8 +7,8 @@
 - 가정용 일정·가계부·차계부·가입현황·자산/대출 관리 앱. 단일 파일 `index.html` (바닐라 JS + CSS, 외부 프레임워크 없음).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **9.3** (`APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
-- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커), 아이콘 `icon-192.png`/`icon-512.png`, `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계), `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검).
+- 현재 버전: **9.4** (`APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192.png`/`icon-512.png`, `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계), `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검).
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(보험·통신·구독 + 카드 자동결제 + 자산·대출) / 설정.
 
 ## 2. 작업 원칙 (사용자 선호)
@@ -81,9 +81,11 @@
 - 라벨의 괄호 부분은 `hintify()`가 작은 회색 글씨(`.hint`)로 변환.
 
 ## 9. 현재 상태 / 미완료
-- 저장소 main 기준 `APP_VERSION` = 9.3 확인(2026-12-08). 배포된 사이트 설정 탭에서도 9.3으로 보이는지는 사용자 확인 필요.
-- 2026-12-08: 한국어 `README.md` + 기본 점검(`tests/smoke.js`, GitHub Actions `.github/workflows/smoke.yml`) 추가. 앱 코드(`index.html`)는 변경 없음 → 버전 그대로 9.3.
+- 2026-12-08: 한국어 `README.md` + 기본 점검(`tests/smoke.js`, GitHub Actions `.github/workflows/smoke.yml`) 추가(앱 코드 변경 없음).
 - 작업이 끝날 때마다 이 파일의 §9 현재 상태 / §11 버전 이력 / 남은 할 일을 같은 커밋에 갱신할 것(사용자 요청).
+- v9.4: 서비스워커가 버전별로 설치되고 새 버전이면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤). 기존 휴대폰은 첫 업데이트 때만 앱을 껐다 켜야 할 수 있음.
+- 다음 예정: 앱 코드를 기능별 파일로 나누기 → v9.5 (나눈 css/js 파일은 `sw.js` install의 addAll 목록에 추가).
+- 사용자가 v8.x~9.3 파일을 GitHub에 올렸는지 확인 필요(과거에 설정에서 5.0으로 보인 적 있음 → 옛 파일/Commit 누락).
 - 카톡/푸시 채널 활성화, 삼성카드 실결제 파싱 확인 필요.
 - 현대카드 등 카드사 앱 푸시 연결(승인·취소 알림 캡처 필요).
 - 데이터 중복 점검(데이터 89건 vs 과거 66/79건) — 사용자 백업 .json로 분석 예정.
@@ -105,4 +107,5 @@
 - 8.8 자산·대출 ↔ 일정 ↔ 가계부 연동 / 8.9 금액 이력 표시·연동 타일
 - 9.0 목록 버튼 제거 + 스위치 UI / 9.1 입력창 리디자인 / 9.2 칸 축소·가입일/만기일 정렬·상단 삭제 제거
 - 9.3 달력형 월 선택 + 연동 타일 클릭 시 해당 화면 이동
-- (9.3, 앱 변경 없음) 한국어 README + 기본 점검(탭 열림) 자동화 추가
+- 9.4 서비스워커 캐시를 앱 버전에 연동(`sw.js?v=버전`), HTTP 캐시 무시 네트워크 우선, 새 버전 자동 새로고침
+- (9.4, 앱 변경 없음) 한국어 README + 기본 점검(탭 열림) 자동화 추가
