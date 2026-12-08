@@ -8,8 +8,8 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **9.5** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
-- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계).
+- 현재 버전: **9.6** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지), `sms-relay.gs.txt`(Apps Script 중계).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(보험·통신·구독 + 카드 자동결제 + 자산·대출) / 설정.
 
@@ -17,7 +17,7 @@
 - `css/` — **불러오는 순서가 곧 덮어쓰기 순서**라서 순서를 바꾸면 화면이 달라짐. 새 스타일은 맨 뒤 파일(또는 해당 파일 끝)에 추가.
   `base.css`(기본·공통 부품) → `theme.css`(v7 디자인) → `report.css`(보고서) → `misc.css`(빠른 분류·PC 일정·연동 타일) → `sheet.css`(입력창) → `monthpicker.css`(월 선택 달력·반짝임)
 - `js/` — 모두 일반 `<script>`(모듈 아님)라서 `const`/`function`은 파일끼리 그대로 공유됨. 순서:
-  `config`(버전·Firebase 설정) → `core`(`$`, `mk`, `persist`, `render`, `toast`, `setView`, 날짜·금액 도우미) → `schedule`(일정) → `ledger`(가계부·고정/변동·세부내역·카드 문자 해석·빠른 분류) → `car`(차계부) → `sub`(가입현황·보험·카드 자동결제·자산대출·연동 규칙) → `sheet`(입력창 열기/저장/삭제·월 선택·`goTo`) → `settings`(백업·복원·데이터 이전·문자 수신·.ics) → `report`(월간/연간 보고서) → `main`(탭 버튼 연결·Firebase 시작·`init()`, **반드시 마지막**)
+  `config`(버전·Firebase 설정) → `core`(`$`, `mk`, `persist`, `render`, `toast`, `setView`, 날짜·금액 도우미) → `schedule`(일정) → `ledger`(가계부·고정/변동·세부내역·카드 문자 해석·빠른 분류) → `car`(차계부) → `sub`(가입현황·보험·카드 자동결제·자산대출·연동 규칙) → `sheet`(입력창 열기/저장/삭제·월 선택·`goTo`) → `settings`(백업·복원·데이터 이전·문자 수신·.ics) → `notify`(★주요 일정 알림 설정·기기 등록, v9.6~) → `report`(월간/연간 보고서) → `main`(탭 버튼 연결·Firebase 시작·`init()`, **반드시 마지막**)
 - 주의: 파일을 불러오는 순간 바로 실행되는 코드(예: `$('#x').onchange=함수이름`)는 그 함수가 **앞 파일 또는 같은 파일**에 있어야 함. 헷갈리면 `main.js`에 두기.
 - 새 파일을 추가하면 `index.html`의 `<link>`/`<script>`와 `sw.js`의 사전 캐시 목록(`addAll`)에도 추가.
 
@@ -34,7 +34,7 @@
 ## 3. Firestore 데이터 구조
 컬렉션 `households/main/...`
 - `data/{id}` — 모든 앱 데이터. id 첫 글자가 종류:
-  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정
+  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zNtf` 주요 일정 알림 설정(`{on, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}}`)
 - `backups` — 자동/수동 백업, `meta/*`, `inbox`(카드 알림 수신함)
 - 레거시 `items` (읽기 호환 유지)
 - 앱 상태 `D`(id→doc), `by(prefix)`로 id 목록, `persist(id, doc|null)`로 저장/삭제(로컬 `D` 즉시 갱신 + Firestore).
@@ -84,6 +84,17 @@
 - 승인/취소 파싱: `parseCard`(삼성카드 알림톡 형식 포함). 미분류는 "분류 확인이 필요한 내역" 알림 → 빠른 분류 팝업(`openUncat`)에서 바로 수정.
 - 설정 매뉴얼 문서: https://claude.ai/artifact/Q1LfPmFZb2idfJ9v3tbyCy ("카드 문자·알림 자동 입력 설정 매뉴얼")
 
+## 7-1. ★주요 일정 알림 (v9.6~)
+```
+앱 설정 탭(언제·몇 시·기기 등록) → data/zNtf 저장 → Apps Script(push-alarm.gs) 매시간 확인
+  → 알림 시각이 지나면 하루 1번, key:true 일정 중 남은 날이 days에 맞는 것 → FCM v1 → sw.js 'push' → 휴대폰 알림창
+```
+- 앱: `firebase-messaging-compat.js`(10.12.2) + `getToken({serviceWorkerRegistration})`(기본 VAPID 키 사용, 콘솔 설정 불필요). 별도 `firebase-messaging-sw.js` 없이 `sw.js`가 직접 push/notificationclick 처리.
+- 기기 id는 localStorage `ntdev`. 앱을 열 때 토큰이 바뀌었으면 1번만 갱신(`ntRefresh`). "테스트 알림" 버튼은 서버 없이 이 기기에서만 표시.
+- Apps Script: 서비스 계정 키(.json)를 스크립트 속성 `SA_JSON`에 저장 → JWT로 토큰 발급(datastore + firebase.messaging). `setup`(매시간 트리거) / `hourly` / `testPush`. 하루 1번 보냈는지 스크립트 속성 `LAST`로 기억. 없는 기기(UNREGISTERED)는 `zNtf.tk`에서 자동 삭제.
+- 쓰기량: 앱은 설정을 바꿀 때만 저장. Apps Script 읽기 하루 약 25건.
+- 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서만 가능. 사용자는 갤럭시.
+
 ## 8. UI 메모
 - 입력창(`#sheet .box`)은 v9.1~9.2에서 리디자인: 구역 제목(`.sec`), 스위치(`.tg2`), 작은 입력칸(높이 42px), 하단 고정 버튼(취소/저장/삭제). 상단 삭제 버튼 없음(`#del2` 숨김, 하단 `#del`만 사용 → 실수 방지).
 - 월 선택은 네이티브 `type=month` 대신 커스텀 달력(`#mpw`, `input[data-mp]` 클릭 시 열림, 값 형식 `YYYY-MM`).
@@ -102,7 +113,8 @@
 - 데이터 중복 점검(데이터 89건 vs 과거 66/79건) — 사용자 백업 .json로 분석 예정.
 - 테스트 데이터 정리: "확인이 필요한 문자"의 `test message`, 가계부의 스타벅스/테스트 3,000원, 청주도시공사 1,500원 등.
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**.
-- 아이디어(미구현, 우선순위 순): ① 아침 푸시 알림(오늘 일정·만기·결제 예정) ② 월 결산·분류별 예산 ③ 자산 현황판(순자산·월별 추이) ④ 카드사 앱 푸시 연결 ⑤ 차계부 집계(연비·월별 비용·소모품 주기) ⑥ 쓰기 폭주 안전장치 + 연동 중복/누락 점검.
+- v9.6: ★주요 일정 알림 추가(설정 탭에서 당일/1일/3일/1주/2주/1달 전 + 알림 시각 선택, 기기 등록). **사용자가 할 일**: Apps Script 설정(push-alarm.gs.txt 맨 위 1~5단계) → 휴대폰에서 "이 기기에서 알림 받기" → testPush로 확인. 실제 휴대폰 알림 수신은 아직 확인 전.
+- 아이디어(미구현, 우선순위 순): ① 아침 푸시 알림 확장(주요 일정 외 만기·결제 예정까지, v9.6 알림 구조 재사용) ② 월 결산·분류별 예산 ③ 자산 현황판(순자산·월별 추이) ④ 카드사 앱 푸시 연결 ⑤ 차계부 집계(연비·월별 비용·소모품 주기) ⑥ 쓰기 폭주 안전장치 + 연동 중복/누락 점검.
 
 ## 10. 테스트 방법 (네트워크 없이)
 - Playwright + 크롬 + Firestore 스텁(`stub.js`)로 `index.html`을 `file://`로 열어(상대 경로 `css/`·`js/` 그대로 읽힘) `page.evaluate`로 함수 호출/스크린샷. Firebase CDN 요청은 빈 JS로 대체(route fulfill), `stub.js`를 `add_init_script`로 주입.
@@ -121,3 +133,4 @@
 - 9.4 서비스워커 캐시를 앱 버전에 연동(`sw.js?v=버전`), HTTP 캐시 무시 네트워크 우선, 새 버전 자동 새로고침
 - (9.4, 앱 변경 없음) 한국어 README + 기본 점검(탭 열림) 자동화 추가
 - 9.5 `index.html`을 `css/`·`js/` 기능별 파일로 분리, 안 쓰는 `manifest.webmanifest`·`icon-192.png`·`icon-512.png` 삭제
+- 9.6 ★주요 일정 알림(설정에서 며칠 전·시각 선택, 앱이 꺼져 있어도 FCM 푸시) + `push-alarm.gs.txt`

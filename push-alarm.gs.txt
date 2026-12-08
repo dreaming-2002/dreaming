@@ -1,0 +1,174 @@
+/* 우리집 관리 — ★주요 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~
+ *
+ * 하는 일: 매시간 깨어나서, 앱 설정(주요 일정 알림)의 "알림 시각"이 되면 하루 한 번
+ *          ★ 주요 일정 중 "1주 전·1일 전…"에 해당하는 일정을 찾아 등록된 휴대폰으로 알림(FCM)을 보냅니다.
+ *          앱이 꺼져 있어도 휴대폰 알림창에 떠요. 비용 없음(Firebase 무료 요금제 그대로).
+ *
+ * ── 처음 한 번 설정 ──────────────────────────────────────────
+ * 1) Firebase 콘솔(console.firebase.google.com) → dreaming-2002 → ⚙ 프로젝트 설정 → "서비스 계정" 탭
+ *    → "새 비공개 키 생성" → .json 파일이 내려받아짐 (비밀번호 같은 파일이니 남에게 보내지 마세요)
+ * 2) script.google.com → 새 프로젝트 → 이름 "우리집 알림" → 이 파일 내용 전체를 붙여넣고 저장
+ *    (문자 중계 프로젝트와 따로 만드는 걸 권장)
+ * 3) 왼쪽 ⚙ 프로젝트 설정 → 맨 아래 "스크립트 속성" → 속성 추가
+ *      속성: SA_JSON   값: 1)에서 받은 .json 파일을 메모장으로 열어 내용 전체 복사·붙여넣기
+ * 4) 위쪽 함수 목록에서 setup 선택 → 실행 → 권한 허용 (처음 한 번 "확인되지 않은 앱" 경고 → 고급 → 이동)
+ *    → 실행 로그에 "설정 완료"가 나오면 끝. 이제 매시간 자동으로 확인합니다.
+ * 5) 앱 설정 탭 → 주요 일정 알림 → "이 기기에서 알림 받기"를 휴대폰에서 누른 뒤,
+ *    여기서 testPush 실행 → 휴대폰에 테스트 알림이 오면 성공.
+ *
+ * 문제가 생기면: 실행 로그(왼쪽 "실행")의 오류 메시지를 확인하세요.
+ */
+const PROJECT = 'dreaming-2002';
+const TZ = 'Asia/Seoul';
+const ROOT = 'projects/' + PROJECT + '/databases/(default)/documents';
+const BASE = 'https://firestore.googleapis.com/v1/' + ROOT + '/households/main';
+
+/* 처음 한 번 실행: 매시간 자동 확인 예약 */
+function setup() {
+  ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'hourly') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('hourly').timeBased().everyHours(1).create();
+  const c = loadCfg();
+  Logger.log('설정 완료: 매시간 확인합니다. 알림 ' + (c.cfg.on ? '켜짐' : '꺼짐(앱 설정에서 켜 주세요)') +
+    ' · 시각 ' + c.cfg.hr + '시 · 등록 기기 ' + Object.keys(c.cfg.tk).length + '대');
+}
+
+/* 매시간 자동 실행: 알림 시각이 지났고 오늘 아직 안 보냈으면 보냄 */
+function hourly() {
+  const now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), hour = +Utilities.formatDate(now, TZ, 'H');
+  const P = PropertiesService.getScriptProperties();
+  if (P.getProperty('LAST') === today) return;
+  const c = loadCfg();
+  if (!c.cfg.on || hour < c.cfg.hr) return;
+  P.setProperty('LAST', today);
+  const due = dueEvents(c.col, today, c.cfg.days);
+  due.forEach(x => sendAll(c, '★ ' + x.title, whenTxt(x.d) + ' · ' + x.date.slice(5).replace('-', '/') + (x.cat ? ' · ' + x.cat : ''), 'nt-' + x.id + '-' + x.date));
+  Logger.log(today + ' 알림 ' + due.length + '건 보냄');
+}
+
+/* 손으로 실행: 등록된 모든 기기로 테스트 알림 */
+function testPush() {
+  const c = loadCfg(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  if (!Object.keys(c.cfg.tk).length) { Logger.log('등록된 기기가 없어요. 앱 설정 → 주요 일정 알림 → "이 기기에서 알림 받기"를 먼저 눌러 주세요.'); return; }
+  const next = dueEvents(c.col, today, Array.from({ length: 366 }, (_, i) => i))[0];
+  const r = sendAll(c, '★ 주요 일정 알림 (테스트)', next ? '다음 주요 일정: ' + next.title + ' · ' + whenTxt(next.d) : '알림이 이렇게 표시돼요.', 'nt-test');
+  Logger.log('테스트 알림: 성공 ' + r.ok + '대, 실패 ' + r.fail + '대');
+}
+
+/* ── 이하 내부 동작 ── */
+function whenTxt(d) { return d === 0 ? '오늘' : d === 1 ? '내일' : d === 7 ? '1주 뒤' : d === 14 ? '2주 뒤' : d + '일 뒤'; }
+
+function accessToken() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('AT');
+  if (hit) return hit;
+  const raw = PropertiesService.getScriptProperties().getProperty('SA_JSON');
+  if (!raw) throw new Error('스크립트 속성 SA_JSON이 없어요 (설정 3번).');
+  const sa = JSON.parse(raw), now = Math.floor(Date.now() / 1000);
+  const b64 = o => Utilities.base64EncodeWebSafe(typeof o === 'string' ? o : JSON.stringify(o)).replace(/=+$/, '');
+  const head = b64({ alg: 'RS256', typ: 'JWT' }), claim = b64({
+    iss: sa.client_email, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600,
+    scope: 'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging'
+  });
+  const sig = Utilities.base64EncodeWebSafe(Utilities.computeRsaSha256Signature(head + '.' + claim, sa.private_key)).replace(/=+$/, '');
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + sig }
+  });
+  const j = JSON.parse(res.getContentText());
+  if (!j.access_token) throw new Error('구글 인증 실패: ' + res.getContentText());
+  cache.put('AT', j.access_token, 3000);
+  return j.access_token;
+}
+
+function api(url, opt) {
+  const o = Object.assign({ muteHttpExceptions: true, contentType: 'application/json', headers: { Authorization: 'Bearer ' + accessToken() } }, opt || {});
+  if (o.payload && typeof o.payload !== 'string') o.payload = JSON.stringify(o.payload);
+  const r = UrlFetchApp.fetch(url, o);
+  return { code: r.getResponseCode(), body: r.getContentText() ? JSON.parse(r.getContentText()) : {} };
+}
+
+// Firestore 값 → 일반 값
+function val(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue;
+  if ('integerValue' in v) return +v.integerValue;
+  if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('nullValue' in v) return null;
+  if ('timestampValue' in v) return v.timestampValue;
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+  if ('mapValue' in v) return obj(v.mapValue.fields);
+  return null;
+}
+function obj(f) { const o = {}; Object.keys(f || {}).forEach(k => o[k] = val(f[k])); return o; }
+
+// 앱 설정 문서 zNtf 읽기 (데이터 컬렉션은 data, 예전 방식이면 items)
+function loadCfg() {
+  for (const col of ['data', 'items']) {
+    const r = api(BASE + '/' + col + '/zNtf');
+    if (r.code === 200) {
+      const c = obj(r.body.fields);
+      return { col, cfg: { on: !!c.on, days: (c.days && c.days.length) ? c.days : [7, 1], hr: c.hr == null ? 8 : +c.hr, tk: c.tk || {} } };
+    }
+    if (r.code !== 404) throw new Error('Firestore 읽기 실패(' + r.code + '): ' + JSON.stringify(r.body));
+  }
+  return { col: 'data', cfg: { on: false, days: [7, 1], hr: 8, tk: {} } };
+}
+
+// 날짜 도우미 (앱 js/schedule.js의 step/nextOcc와 같은 규칙)
+const prs = s => { const a = s.split('-').map(Number); return new Date(Date.UTC(a[0], a[1] - 1, a[2])); };
+const ymd = d => d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
+const dd = (a, b) => Math.round((prs(a) - prs(b)) / 864e5);
+const dim = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+function step(s, k, u, n) {
+  const d = prs(s);
+  if (u === 'day' || u === 'week') { d.setUTCDate(d.getUTCDate() + k * n * (u === 'week' ? 7 : 1)); return ymd(d); }
+  const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k * n * (u === 'year' ? 12 : 1), 1));
+  t.setUTCDate(Math.min(d.getUTCDate(), dim(t.getUTCFullYear(), t.getUTCMonth()))); return ymd(t);
+}
+function nextOcc(e, t) {
+  const dn = e.done || {};
+  if (e.type === 'once') return e.start >= t && !dn[e.start] ? e.start : null;
+  if (e.type === 'range') { const z = e.end || e.start; return z >= t && !dn[e.start] ? (e.start >= t ? e.start : t) : null; }
+  for (let k = 0; k < 3000; k++) { const x = step(e.start, k, e.unit, e.n || 1); if (x >= t) return x; }
+  return null;
+}
+
+// ★ 주요 일정 중 남은 날이 days에 들어가는 것
+function dueEvents(col, today, days) {
+  const r = api('https://firestore.googleapis.com/v1/' + ROOT + '/households/main:runQuery', {
+    method: 'post',
+    payload: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: 'key' }, op: 'EQUAL', value: { booleanValue: true } } } } }
+  });
+  if (r.code !== 200) throw new Error('일정 읽기 실패(' + r.code + '): ' + JSON.stringify(r.body));
+  const L = [];
+  (r.body || []).forEach(x => {
+    if (!x.document) return;
+    const id = x.document.name.split('/').pop(); if (id[0] !== 'e') return;
+    const e = obj(x.document.fields); if (!e.start) return;
+    const n = nextOcc(e, today); if (!n) return;
+    const d = dd(n, today);
+    if (days.indexOf(d) >= 0) L.push({ id, title: e.title || '(제목 없음)', cat: e.cat || '', date: n, d });
+  });
+  return L.sort((a, b) => a.d - b.d);
+}
+
+// 등록된 모든 기기로 보내기. 더 이상 없는 기기(앱 삭제 등)는 목록에서 자동 정리
+function sendAll(c, title, body, tag) {
+  let ok = 0, fail = 0;
+  Object.keys(c.cfg.tk).forEach(dev => {
+    const t = c.cfg.tk[dev] && c.cfg.tk[dev].t; if (!t) return;
+    const r = api('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
+      method: 'post',
+      payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: './' } } } }
+    });
+    if (r.code === 200) { ok++; return; }
+    fail++;
+    const why = JSON.stringify(r.body);
+    Logger.log('보내기 실패(' + (c.cfg.tk[dev].nm || dev) + '): ' + why);
+    if (r.code === 404 || /UNREGISTERED/.test(why)) {
+      api(BASE + '/' + c.col + '/zNtf?updateMask.fieldPaths=tk.' + dev, { method: 'patch', payload: { fields: {} } });
+      Logger.log('→ 더 이상 쓰지 않는 기기라서 목록에서 뺐어요.');
+    }
+  });
+  return { ok, fail };
+}

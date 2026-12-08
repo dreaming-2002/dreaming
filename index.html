@@ -63,6 +63,16 @@
 <div class="tag" id="bkinfo" style="margin-top:8px"></div>
 <details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
 <input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></details>
+<div class="card" id="ntcard"><h2>주요 일정 알림 <span class="tg" id="ntst"></span></h2>
+<div class="tag">★ 주요 일정이 다가오면 휴대폰 알림으로 알려줘요. 앱이 꺼져 있어도 와요.</div>
+<label class="ntsw"><input id="nton" type="checkbox"><span>알림 켜기</span></label>
+<div id="ntbody"><div class="nth">언제 알릴까요? <small>(여러 개 고를 수 있어요)</small></div><div class="seg ntd" id="ntd"></div>
+<div class="nth">알림 시각</div><select id="nthr" class="ntsel"></select>
+<div class="tag" id="ntpv" style="margin-top:8px"></div>
+<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="ntdev" style="padding:5px 10px;font-size:13px">이 기기에서 알림 받기</button><button id="nttest" style="padding:5px 10px;font-size:13px">테스트 알림</button></div>
+<div class="tag" id="ntinfo" style="margin-top:6px"></div>
+<div class="nth">알림 받는 기기</div><div class="tag" id="ntdl" style="margin:0;white-space:pre-line"></div>
+<details style="margin-top:10px"><summary>처음 한 번 설정 (Apps Script)</summary><div class="tag" style="line-height:1.7;margin-top:6px">알림은 매일 정해진 시각에 Google Apps Script가 보내요. 저장소의 <b>push-alarm.gs.txt</b> 맨 위 설명대로 한 번만 설정하면 돼요.<br>1. Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성(.json 파일)<br>2. script.google.com에서 새 프로젝트 → push-alarm.gs.txt 내용 붙여넣기<br>3. 프로젝트 설정 → 스크립트 속성에 SA_JSON = .json 파일 내용 전체<br>4. setup 함수를 한 번 실행(권한 허용) → 매시간 자동 확인 시작<br>5. testPush 함수를 실행하면 등록된 기기로 바로 테스트 알림이 와요</div></details></div></div>
 <div class="card"><h2>휴대폰 캘린더 알림 (.ics 내보내기)</h2>
 <div class="tag">일정을 캘린더 파일로 내려받아 구글 캘린더에 가져오면, 휴대폰 캘린더 앱이 알림을 띄워 줘요. 생일·약정 같은 반복 일정은 반복 규칙까지 함께 들어가요.</div>
 <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="icsk" type="checkbox" checked style="width:18px;height:18px;padding:0">★ 주요 일정만 내보내기</label>
@@ -129,6 +139,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/schedule.js"></script>
@@ -137,6 +148,7 @@
 <script src="js/sub.js"></script>
 <script src="js/sheet.js"></script>
 <script src="js/settings.js"></script>
+<script src="js/notify.js"></script>
 <script src="js/report.js"></script>
 <script src="js/main.js"></script>
 </body>
