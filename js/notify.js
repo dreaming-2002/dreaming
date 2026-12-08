@@ -23,13 +23,23 @@ function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me]
 async function ntReg(){const c=ntCfg(),me=ntDev();
  if(c.tk[me]){const tk={...c.tk};delete tk[me];ntSave({tk});try{if(ntOk())await firebase.messaging().deleteToken()}catch(e){}toast('이 기기는 알림을 받지 않아요.');return}
  if(!ntOk()){toast('이 브라우저는 앱 알림을 지원하지 않아요. 휴대폰 크롬에서 홈 화면에 추가한 앱으로 열어 주세요.');return}
- const st=$('#ntinfo');st.textContent='⏳ 알림 권한을 요청하는 중…';
- try{const p=await Notification.requestPermission();if(p!=='granted'){st.textContent='❌ 알림 권한이 꺼져 있어요. 휴대폰 설정 → 애플리케이션 → (크롬 또는 우리집 관리) → 알림을 허용한 뒤 다시 눌러 주세요.';return}
-  const reg=await navigator.serviceWorker.ready;
-  const t=await firebase.messaging().getToken({serviceWorkerRegistration:reg});
-  if(!t)throw new Error('토큰을 받지 못했어요');
-  ntSave({on:true,tk:{...c.tk,[me]:{t,nm:ntName(),at:TD()}}});st.textContent='✅ 이 기기를 등록했어요. Apps Script 설정이 되어 있으면 정해진 시각에 알림이 와요.'}
- catch(e){st.textContent='❌ 등록 실패: '+(e.code||e.message)}}
+ const st=$('#ntinfo'),c2=ntCfg();
+ // 단계마다 안내문을 바꾸고, 20초 넘게 응답이 없으면 멈추지 않고 어느 단계에서 막혔는지 알려줌
+ const lim=(pr,ms,msg)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r(new Error(msg)),ms))]);
+ const DENY='❌ 알림이 차단돼 있어요. 휴대폰 설정 → 애플리케이션 → "우리집 관리"(없으면 "Chrome") → 알림 → 허용으로 바꾼 뒤 다시 눌러 주세요. 크롬에서 열었다면 주소창 왼쪽 자물쇠(또는 ⓘ) → 권한 → 알림 → 허용도 확인해 주세요.';
+ try{
+  if(Notification.permission==='denied'){st.textContent=DENY;return}
+  let p=Notification.permission;
+  if(p!=='granted'){st.textContent='⏳ 1/3 알림 권한을 요청하는 중… 화면 아래나 주소창에 "알림 허용" 창(또는 🔔 아이콘)이 보이면 "허용"을 눌러 주세요.';
+   p=await lim(Notification.requestPermission(),30000,'권한 창이 뜨지 않았어요(1단계).')}
+  if(p!=='granted'){st.textContent=p==='denied'?DENY:'❌ 권한 창에서 "허용"을 누르지 않았어요. 다시 눌러 주세요.';return}
+  st.textContent='⏳ 2/3 앱 준비 확인 중…';
+  const reg=await lim(navigator.serviceWorker.ready,20000,'앱(서비스워커) 준비가 안 됐어요(2단계). 앱을 완전히 껐다 켠 뒤 다시 눌러 주세요.');
+  st.textContent='⏳ 3/3 이 기기를 알림 서버에 등록하는 중…';
+  const t=await lim(firebase.messaging().getToken({serviceWorkerRegistration:reg}),30000,'알림 서버 등록이 응답하지 않아요(3단계). 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  if(!t)throw new Error('토큰을 받지 못했어요(3단계)');
+  ntSave({on:true,tk:{...c2.tk,[me]:{t,nm:ntName(),at:TD()}}});st.textContent='✅ 이 기기를 등록했어요. 이제 Apps Script에서 testPush를 실행해 보세요.'}
+ catch(e){st.textContent='❌ '+(e.code?'등록 실패: '+e.code+' · '+(e.message||''):e.message)}}
 async function ntTest(){if(!('Notification' in window)||!('serviceWorker' in navigator)){toast('이 브라우저는 알림을 지원하지 않아요.');return}
  const p=await Notification.requestPermission();if(p!=='granted'){toast('알림 권한을 허용해 주세요.');return}
  const reg=await navigator.serviceWorker.ready,L=ntDue(TD(),[...Array(31).keys()]).slice(0,1);
