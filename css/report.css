@@ -1,0 +1,18 @@
+/* 월간/연간 보고서(A4 인쇄) — 원래 index.html <style>의 3번째 묶음. 파일 순서를 바꾸면 화면이 달라질 수 있어요. */
+@page{size:A4;margin:0}
+#rptw{position:fixed;inset:0;z-index:300;background:#2B3040;overflow:auto;display:none}#rptw.on{display:block}
+.rpt-bar{position:sticky;top:0;z-index:2;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#14204F;color:#fff}
+.rpt-bar button{background:#fff;color:#14204F;border:0;padding:6px 10px;font-size:13px;font-weight:600}.rpt-bar button.on{background:#FFD43B}.rpt-bar b{flex:1;text-align:center;font-size:14px;min-width:80px}
+.rpt-pg{margin:12px auto;background:#fff;color:#1F2937;width:794px;height:1123px;box-sizing:border-box;padding:30px 38px 26px;overflow:hidden;font:11.5px/1.45 "Pretendard Variable",Pretendard,"IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;zoom:var(--z,1);box-shadow:0 4px 24px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:9px;letter-spacing:0}
+.rpt-pg *{box-sizing:border-box}.rh{display:flex;justify-content:space-between;align-items:flex-end;background:#14204F;color:#fff;margin:-30px -38px 0;padding:22px 38px 16px}.rh small{display:block;font-size:9.5px;letter-spacing:.14em;opacity:.7}.rh h1{margin:3px 0 0;font-size:23px;font-weight:800;letter-spacing:-.02em}
+.rr{text-align:right}.rr small{letter-spacing:0;margin-top:5px}.chip{display:inline-block;color:#fff;font-weight:700;font-size:12px;padding:3px 11px;border-radius:99px}
+.rkr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.rk{border:1px solid #E5E7EB;border-top:3px solid #2F4FD8;border-radius:6px;padding:8px 10px}.rk small{display:block;color:#6B7280;font-size:10px}.rk b{display:block;font-size:15.5px;margin:2px 0;color:#14204F}.rk em{font-style:normal;font-size:10px;color:#6B7280}
+.rs{border:1px solid #E5E7EB;border-radius:6px;padding:8px 11px;min-width:0}.rs h3{margin:0 0 6px;font-size:11.5px;color:#14204F;border-left:3px solid #2F4FD8;padding-left:7px;font-weight:700}
+.rs.sum{background:#F5F7FF;border-color:#D7DEFA}.rs ul{margin:0;padding-left:15px}.rs li{margin:2px 0}
+.rg2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.no{color:#9CA3AF;padding:14px 0;text-align:center}
+.lg{font-size:10px;color:#6B7280;margin-bottom:2px}.lg i,.lg2 i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 8px}.lg i:first-child{margin-left:0}
+table.rt{width:100%;border-collapse:collapse;font-size:10px}.rt th{background:#F3F4F6;color:#374151;font-weight:600;padding:3px 6px;border-bottom:1px solid #D1D5DB}.rt td{padding:2.5px 6px;border-bottom:1px solid #F0F1F4}.rt tfoot td{font-weight:700;background:#F9FAFB;border-top:1px solid #9CA3AF}
+.rs.tb .rt td,.rs.tb .rt th{padding:.5px 6px;font-size:10px}.rpt-pg svg{fill:#6B7280;stroke:none;display:block;width:100%!important;height:auto!important;max-width:none!important}.rt td,.rt th{white-space:nowrap}.rpt-pg svg text,.rpt-pg svg rect{stroke:none}.rpt-pg svg line{stroke-width:1}.rs.sum li{font-size:12px}
+.stk{display:flex;height:11px;border-radius:3px;overflow:hidden;margin:2px 0 4px}.stk i{display:block}.lg2{font-size:10px;color:#4B5563;margin-bottom:6px}.lg2 span{display:inline-block;margin-right:8px}.lg2 i{margin-left:0}
+.rf{margin-top:auto;font-size:9.5px;color:#6B7280;border-top:1px solid #E5E7EB;padding-top:6px}.rf b{color:#374151}
+@media print{body>*{display:none!important}body>#rptw{display:block!important;position:static!important;background:#fff!important;overflow:visible!important}.rpt-bar{display:none!important}.rpt-pg{margin:0!important;box-shadow:none!important;zoom:1!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

@@ -1,0 +1,8 @@
+/* 월 선택 달력·반짝임 효과 — 원래 index.html <style>의 6번째 묶음. 파일 순서를 바꾸면 화면이 달라질 수 있어요. */
+#mpw{position:fixed;inset:0;background:rgba(5,10,25,.45);display:none;align-items:center;justify-content:center;z-index:60}#mpw.open{display:flex}
+.mpb{background:var(--card);border-radius:22px;padding:16px;width:min(320px,92vw);box-shadow:0 24px 60px -16px rgba(0,0,0,.5)}
+.mph{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.mph b{font-size:17px}.mph button{width:38px;height:38px;border-radius:12px;font-size:20px;padding:0}
+#mpg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#mpg button{padding:12px 0;border-radius:12px;font-size:14px;font-weight:600}#mpg button.td{border-color:var(--acc);color:var(--acc)}#mpg button.on{background:var(--acc)!important;color:#fff;border-color:var(--acc)}
+.mpf{display:flex;gap:8px;margin-top:12px}.mpf button{flex:1;padding:10px 0;border-radius:12px;font-size:13px}
+input[data-mp]{cursor:pointer}
+.flash{animation:flh 2.2s ease-out}@keyframes flh{0%,40%{box-shadow:0 0 0 3px var(--acc),0 0 24px var(--acc);background:var(--accbg)}100%{box-shadow:0 0 0 0 transparent}}

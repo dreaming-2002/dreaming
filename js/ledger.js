@@ -1,0 +1,185 @@
+/* 가계부 탭(가계부·고정/변동 항목·세부내역·카드 문자 해석·빠른 분류) */
+/* ledger */
+function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv===lvw));$('#lsimple').classList.toggle('hide',lvw!=='s');$('#ldet').classList.toggle('hide',lvw!=='d');if(lvw==='d'){rDet();rCardMk()}const ym=ymd(lmo).slice(0,7);$('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 지출';
+ const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ let o=0,n=0;const cs={};L.forEach(x=>{if(x.type==='in')n+=x.amt;else{o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
+ $('#lo').textContent=won(o);$('#li').textContent=won(n);$('#lb').textContent=(n-o<0?'-':'')+won(Math.abs(n-o));
+ const Lc=$('#lc');Lc.innerHTML='';const mx=Math.max(1,...Object.values(cs));
+ Object.entries(cs).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const b=mk('div','bar'),t=mk('div','tr'),i=mk('i');i.style.width=(v/mx*100)+'%';t.appendChild(i);b.append(mk('span','',k),t,mk('span','',won(v)));Lc.appendChild(b)});
+ if(!Object.keys(cs).length)Lc.appendChild(mk('div','empty','이번 달 지출이 없어요.'));
+ const Ll=$('#ll');Ll.innerHTML='';if(!L.length)Ll.appendChild(mk('div','empty','+ 가계부 추가로 첫 내역을 입력해 보세요.'));let pd='';
+ L.forEach(x=>{if(x.date!==pd){pd=x.date;const q=prs(x.date);Ll.appendChild(mk('div','dh',(q.getMonth()+1)+'월 '+q.getDate()+'일 ('+'일월화수목금토'[q.getDay()]+')'))}
+  const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.shop||x.cat));{const tg=[x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ');if(tg)w.appendChild(mk('div','tag',tg))}w.onclick=()=>openSheet('led',x.id);
+  r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'-')+won(x.amt)));Ll.appendChild(r)})}
+const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'카페·간식'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차/,'주유·차량'],[/주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통']];
+const AMB=/쿠팡|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
+function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null;
+ const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
+ const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
+ const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+ const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)(\d{4})\s*(?=승인|취소)/);
+ const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
+ const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
+ const skip=/Web발신|국외발신|확인된|카드\s*\d{4}|^(승인|취소|승인취소)$|\d\s*원|고객명|승인시각|누적|한 달|님$|^\d{1,2}\/\d{1,2}/;
+ let shop=(lines.filter(x=>!skip.test(x))[0])||'';
+ if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/누적/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
+ {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
+ let date='';if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
+ return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
+const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
+const guessCat=shop=>{let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
+let pbRows=[];
+function renderBatch(rows){const B=$('#pbl');B.innerHTML='';pbRows=rows;
+ rows.forEach(r=>{const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===r.date&&(x.shop||'')===r.shop});r.on=!dup;
+  const el=mk('div','tx2'),ck=document.createElement('input'),sh=document.createElement('input'),sc=document.createElement('select');
+  ck.type='checkbox';ck.checked=r.on;ck.onchange=()=>{r.on=ck.checked};sh.value=r.shop;sh.oninput=()=>{r.shop=sh.value};
+  sc.innerHTML='<option value="">분류 선택</option>'+LC.out.map(c=>'<option>'+c+'</option>').join('');sc.value=r.cat||'';sc.onchange=()=>{r.cat=sc.value};
+  el.append(ck,sh,sc,mk('small','',r.date.slice(5).replace('-','/')+' · '+won(r.amt)+(dup?' · 이미 있는 내역이라 체크 해제됨':'')));B.appendChild(el)});
+ const sv=mk('button','pri','선택한 내역 모두 저장');sv.style.marginTop='10px';sv.onclick=saveBatch;B.appendChild(sv)}
+function saveBatch(){const ok=pbRows.filter(r=>r.on&&r.cat),miss=pbRows.filter(r=>r.on&&!r.cat).length;if(!ok.length){toast('분류를 고른 내역이 없어요.');return}
+ ok.forEach((r,i)=>persist('t'+Date.now().toString(36)+i,{type:'out',amt:r.amt,cat:r.cat,date:r.date,memo:'',shop:r.shop.trim(),card:true}));
+ pbRows=pbRows.filter(r=>!(r.on&&r.cat));toast(ok.length+'건을 저장했어요.'+(miss?' 분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''));
+ if(pbRows.length)renderBatch(pbRows);else{$('#pbl').innerHTML='';closeSheet()}}
+$('#prs').onclick=()=>{const t=$('#pt').value,segs=splitMsgs(t);
+ if(segs.length>1){const rows=segs.map(parseCard).filter(r=>r&&!r.cancel).map(r=>({amt:r.amt,shop:r.shop,date:r.date||TD(),cat:guessCat(r.shop)}));if(!rows.length){toast('금액을 찾지 못했어요.');return}renderBatch(rows);toast(rows.length+'건을 인식했어요. 분류를 확인하고 저장하세요.');return}
+ $('#pbl').innerHTML='';const r=parseCard(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
+ setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';
+ toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':'인식했어요. 분류를 직접 골라 주세요.')};
+/* fixed items */
+const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
+const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
+function fxList(ym){return by('f').map(i=>({id:i,...D[i]})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
+const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
+const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
+const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g==='card'&&ym>=x.st&&(!x.en||ym<=x.en)).sort((a,b)=>a.id<b.id?-1:1);return L.length>0&&L[0].id===it.id};
+const payOf=(it,v,ym)=>{if(it.g!=='card')return v.a;const p=it.p||{};return p[ym]!=null?p[ym]:(((it.u||{})[prevYm(ym)]||0)+(cardLead(it,ym)?cardSum(prevYm(ym)):0))};
+const useOf=(it,v,ym)=>it.g==='card'?(((it.u||{})[ym]||0)+(cardLead(it,ym)?cardSum(ym):0)):v.a;
+function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt');
+ [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['ins','확정 고정비 · 보험 · 대출 등','#D97706'],['','기타 고정 항목','#16A34A']].forEach(([g,nm,col])=>{const L=c.L.filter(x=>(x.it.g||'')===g);if(!L.length)return;
+  const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0))));
+  t.appendChild(mk('small','',L.length+'건'+(g==='card'?(lbasis==='use'?' · '+mmOf(ym)+'월 결제 ':' · '+mmOf(ym)+'월 사용 ')+won(L.reduce((s,x)=>s+(lbasis==='use'?payOf(x.it,x.v,ym):useOf(x.it,x.v,ym)),0)):'')));
+  if(g==='card'){const m=lbasis==='use'?ym:prevYm(ym),n=cardTx(m).length;if(n)t.appendChild(mk('small','','📩 '+mmOf(m)+'월 문자로 인식한 '+n+'건 · '+won(cardSum(m))+' 포함'))}
+  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+it.nm);r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
+ const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
+ const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
+ const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);T.appendChild(grid)}
+const mmOf=ym=>+ym.split('-')[1];
+const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
+function fgc(){const c=$('#fg').value==='card';$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
+function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.toggle('hide',s);$('#lhs').classList.toggle('hide',s);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
+ if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
+ $$('#lhb .hb').forEach(b=>b.classList.toggle('on',b.dataset.b===lbasis));$('#lbn').textContent=lbasis==='use'?mmOf(ym)+'월에 실제로 쓴 돈이에요. 카드는 '+mmOf(ymAdd(ym,1))+'월에 결제돼요.':mmOf(ym)+'월에 통장에서 실제로 빠져나가는 돈이에요. 카드는 '+mmOf(prevYm(ym))+'월 사용분이에요.';
+ const calc=m=>{const L=fxList(m),VL=vxList(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,pay:p+vt,use:u+vt}};
+ const c=calc(ym),pc=calc(prevYm(ym)),df=lbasis==='use'?c.use-pc.use:c.pay-pc.pay;
+ {const u=lbasis==='use';$('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 · 눌러서 아래 내역 바꾸기';$('#hbp').textContent=won(c.pay);$('#hbu').textContent=won(c.use);const dfp=c.pay-pc.pay,dfu=c.use-pc.use;$('#lbd').textContent='전월 대비 · 결제 '+(dfp>=0?'+':'-')+won(Math.abs(dfp))+' · 사용 '+(dfu>=0?'+':'-')+won(Math.abs(dfu));$('#lo').textContent=won(u?c.use:c.pay);$('#s1').textContent=u?'결제금액':'사용금액';$('#li').textContent=won(u?c.pay:c.use);$('#s2').textContent=u?'전월 사용 대비':'전월 결제 대비'}$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
+ $('#ft').classList.toggle('tv',fview==='g');$$('#fv button').forEach(b=>b.classList.toggle('on',b.dataset.fv===fview));if(fview==='g'){rFxTiles(c,ym);return}
+ const T=$('#ft');T.innerHTML='';const hd=mk('div','trow th');['일','항목',lbasis==='use'?'사용 금액':'결제 금액'].forEach(x=>hd.appendChild(mk('span','',x)));T.appendChild(hd);
+ const sub=(t,v,cl)=>{const f=mk('div','trow '+(cl||'ts'));f.append(mk('span',''),mk('span','',t),mk('span','amt',won(v)));return f};
+ if(!c.L.length)T.appendChild(mk('div','empty','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
+ const GN={card:lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',ins:'확정 고정비 · 보험 · 대출 등','':'기타 고정 항목'},SN={card:lbasis==='use'?'카드 사용 소계':'카드 결제 소계',ins:'확정 고정비 소계'};
+ ['card','ins',''].forEach(g=>{const G=c.L.filter(x=>(x.it.g||'')===g);if(!G.length)return;T.appendChild(mk('div','grp',GN[g]));let pd=0,st=0;
+  G.forEach(({it,v})=>{const pay=amtOf(it,v,ym);st+=pay;const r=mk('div','trow'+(g==='ins'?' ins':'')),n=mk('span','',it.nm);
+   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));if(it.gs&&D[it.gs])n.appendChild(mk('small','tg','🔗 가입현황'));
+   const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');if(nt)n.appendChild(mk('small','nt',nt));
+   const a=mk('span','amt',won(pay));if(g==='card')a.appendChild(mk('small','nt',lbasis==='use'?'결제 '+won(payOf(it,v,ym)):'사용 '+won(useOf(it,v,ym))));
+   r.append(mk('span','',v.d!==pd?v.d+'일':''),n,a);pd=v.d;r.onclick=()=>openSheet('fx',it.id);T.appendChild(r)});
+  if(g!=='')T.appendChild(sub(SN[g],st))});
+ const sc=mk('div','sec');sc.appendChild(mk('span','','관리비 · 현금 사용 등 (별도 관리)'));const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');sc.appendChild(ab);T.appendChild(sc);
+ if(!c.VL.length)T.appendChild(mk('div','empty','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
+ c.VL.forEach(x=>{const r=mk('div','trow'),n=mk('span','',x.nm);if(x.memo)n.appendChild(mk('small','nt',x.memo));r.append(mk('span','',x.d>=31?'말일':x.d+'일'),n,mk('span','amt',won(x.a)));r.onclick=()=>openSheet('vx',x.id);T.appendChild(r)});
+ if(c.VL.length)T.appendChild(sub('별도 소계',c.vt));
+ const sp=sub('결제금액 (이번 달 실제 결제)',c.pay,'tf'),su=sub('사용금액 (이번 달 실제 사용)',c.use,'tf');if(lbasis==='use'){T.appendChild(su);T.appendChild(sp)}else{T.appendChild(sp);T.appendChild(su)}}
+function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
+ if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
+ const L=fxList(ym),pm=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),ft=L.reduce((a,x)=>a+x.v.a,0),VL=vxList(ym),vt=VL.reduce((a,x)=>a+x.a,0),tot=ft+vt,df=tot-fxList(pm).reduce((a,x)=>a+x.v.a,0)-vxList(pm).reduce((a,x)=>a+x.a,0);
+ $('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 고정 지출';$('#lo').textContent=won(tot);$('#s1').textContent='항목 수';$('#li').textContent=(L.length+VL.length)+'개';$('#s2').textContent='지난달 대비';$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
+ const T=$('#ft');T.innerHTML='';const h=mk('div','trow th');['일','항목','금액'].forEach(x=>h.appendChild(mk('span','',x)));T.appendChild(h);
+ if(!L.length)T.appendChild(mk('div','empty','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
+ L.forEach(({it,v})=>{const r=mk('div','trow'),n=mk('span','',it.nm);if(it.en===ym)n.appendChild(mk('small','tg',' 마지막 달'));else if(v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg',' 변경'));
+  r.append(mk('span','',v.d+'일'),n,mk('span','amt',won(v.a)));r.onclick=()=>openSheet('fx',it.id);T.appendChild(r)});
+ const sub=(t,v)=>{const f=mk('div','trow ts');f.append(mk('span',''),mk('span','',t),mk('span','amt',won(v)));return f};
+ if(L.length)T.appendChild(sub('고정 소계',ft));
+ const sc=mk('div','sec');sc.appendChild(mk('span','','관리비 · 현금 사용 등 (별도 관리)'));const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');sc.appendChild(ab);T.appendChild(sc);
+ if(!VL.length)T.appendChild(mk('div','empty','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
+ VL.forEach(x=>{const r=mk('div','trow'),n=mk('span','',x.nm);if(x.memo)n.appendChild(mk('small','tg',' '+x.memo));r.append(mk('span','',x.d+'일'),n,mk('span','amt',won(x.a)));r.onclick=()=>openSheet('vx',x.id);T.appendChild(r)});
+ if(VL.length)T.appendChild(sub('별도 소계',vt));
+ const f=mk('div','trow tf');f.append(mk('span',''),mk('span','','총 합계'),mk('span','amt',won(tot)));T.appendChild(f)}
+/* ledger detail */
+const shN=x=>x.shop||'(사용처 미입력)';
+function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[x.shop]={cat:x.cat,type:x.type}});return M}
+function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
+ const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
+ const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
+ const match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat).toLowerCase().includes(q);
+ const P1=A.filter(x=>(dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true)&&match(x));
+ const pym=prevYm(ym),PS={};if(dper==='m')A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
+ const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
+ const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
+ $('#dt').textContent='분류별 지출 · '+won(tot)+' ('+rows.length+'개 분류)';
+ const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
+ rows.forEach(([k,v,sum])=>{const open=dsel===k,box=mk('div','cat'+(open?' open':'')),r=mk('div','item'),w=mk('div','it');
+  w.appendChild(mk('b','',(open?'▾ ':'▸ ')+k));
+  let t=v.length+'건 · '+Math.round(sum/tot*100)+'%';if(dper==='m'&&PS[k]!=null){const df=sum-PS[k];t+=' · 전월 대비 '+(df>=0?'+':'-')+fm(Math.abs(df))}
+  w.appendChild(mk('div','tag',t));const bar=mk('div'),i=mk('i');bar.style.cssText='height:5px;border-radius:3px;margin-top:5px;background:var(--accbg)';i.style.cssText='display:block;height:5px;border-radius:3px;background:var(--acc);width:'+(sum/mx*100)+'%';bar.appendChild(i);w.appendChild(bar);
+  w.onclick=()=>{dsel=open?'':k;rDet()};r.append(w,mk('div','amt',won(sum)));box.appendChild(r);
+  if(open){const sub=mk('div','dsub'),SH={};v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
+   Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));sub.appendChild(hh);
+    L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
+  Dl.appendChild(box)});
+ $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=dsel==='미분류'?'none':''}
+ const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
+ const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
+ ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
+function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
+ const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
+ const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
+ const match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat).toLowerCase().includes(q);
+ const P1=A.filter(x=>(dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true)&&match(x));
+ const S={};P1.forEach(x=>{const k=shN(x),s=S[k]||(S[k]={n:0,v:0,c:{}});s.n++;s.v+=x.amt;s.c[x.cat]=(s.c[x.cat]||0)+1});
+ const pym=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),PS={};
+ if(dper==='m')A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[shN(x)]=(PS[shN(x)]||0)+x.amt});
+ const rows=Object.entries(S).sort((a,b)=>b[1].v-a[1].v),mx=rows.length?rows[0][1].v:1,tot=P1.reduce((s,x)=>s+x.amt,0);
+ $('#dt').textContent='사용처별 지출 · '+won(tot)+' ('+rows.length+'곳)';
+ const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
+ rows.forEach(([k,s])=>{const r=mk('div','item'),w=mk('div','it'),cat=Object.entries(s.c).sort((a,b)=>b[1]-a[1])[0][0];w.appendChild(mk('b','',k));
+  let t=s.n+'회 · '+cat+' · 평균 '+won(s.v/s.n);if(dper==='m'&&PS[k]!=null){const df=s.v-PS[k];t+=' · 전월 대비 '+(df>=0?'+':'-')+fm(Math.abs(df))}
+  w.appendChild(mk('div','tag',t));const bar=mk('div'),i=mk('i');bar.style.cssText='height:5px;border-radius:3px;margin-top:5px;background:var(--accbg)';i.style.cssText='display:block;height:5px;border-radius:3px;background:var(--acc);width:'+(s.v/mx*100)+'%';bar.appendChild(i);w.appendChild(bar);
+  w.onclick=()=>{dsel=dsel===k?'':k;rDet()};if(dsel===k)r.style.background='var(--accbg)';r.append(w,mk('div','amt',won(s.v)));Dl.appendChild(r)});
+ $('#dh2').textContent=dsel?dsel+' 내역 (같은 사용처를 다시 누르면 해제)':'거래 내역';
+ const mt=x=>(!dsel||shN(x)===dsel)&&match(x);
+ const Dx=$('#dx');Dx.innerHTML='';const X=P1.filter(mt).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,100);if(!X.length)Dx.appendChild(mk('div','empty','내역이 없어요.'));
+ X.forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',shN(x)));w.appendChild(mk('div','tag',[x.date.slice(5).replace('-','/'),x.cat,x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt',won(x.amt)));Dx.appendChild(r)});
+ const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
+ const mv=ms.map(m=>A.filter(x=>x.date.startsWith(m)&&mt(x)).reduce((s,x)=>s+x.amt,0)),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
+ ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
+function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
+ w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=openUncat;r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
+/* quick classify modal for auto-entered (미분류) transactions */
+function openUncat(){let ov=$('#ucw');if(!ov){ov=mk('div');ov.id='ucw';document.body.appendChild(ov)}ov.className='on';drawUncat()}
+function closeUncat(){const ov=$('#ucw');if(ov)ov.className=''}
+function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
+ const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1);
+ const bx=mk('div','ucb');bx.appendChild(mk('h3','','📩 분류를 골라 주세요'));
+ if(!L.length){bx.appendChild(mk('div','tag','모두 분류했어요. 👍'))}
+ else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요.'));
+  L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
+   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)));
+   const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
+   LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
+   sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=x.shop||'';
+    by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)))persist(k,{...d,cat:c})});
+    toast((sh||'내역')+' → '+c+' 저장했어요.');drawUncat()};
+   row.append(inf,sl);bx.appendChild(row)})}
+ const cl=mk('button','pri','닫기');cl.onclick=closeUncat;bx.appendChild(cl);
+ ov.onclick=e=>{if(e.target===ov)closeUncat()};ov.appendChild(bx)}
+function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=localStorage.getItem('acadNo')||''}catch(e){}if(no)return;if(by('f').some(i=>/학원/.test(D[i].nm||'')))return;
+ const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','학원비 추가'),x=mk('button','','닫기');
+ w.appendChild(mk('b','','🎓 확정 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
+ b.onclick=()=>{openSheet('fx');$('#fn').value='학원비';$('#fg').value='ins';$('#fd').value=1;$('#fo').value='청주페이';fgc();setTimeout(()=>$('#a').focus(),80)};
+ x.onclick=()=>{try{localStorage.setItem('acadNo','1')}catch(e){}w.remove()};r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}
+let cmArm=false;
+function rCardMk(){const B=$('#cardmk'),ym=ymd(lmo).slice(0,7),X=['관리비','보험','대출','현금'];
+ const L=by('t').filter(i=>{const x=D[i];return x.type==='out'&&!x.card&&x.date&&x.date.startsWith(ym)&&(x.shop||'').trim()&&!X.includes(x.cat)});
+ if(!L.length){B.classList.add('hide');return}B.classList.remove('hide');const sum=L.reduce((a,i)=>a+D[i].amt,0);
+ B.textContent=cmArm?'정말 반영할까요? 한 번 더 누르세요 ('+L.length+'건)':'📩 '+mmOf(ym)+'월 사용처 있는 내역 '+L.length+'건 ('+won(sum)+')을 카드 사용액에 반영';
+ B.onclick=async()=>{if(!cmArm){cmArm=true;rCardMk();setTimeout(()=>{if(cmArm){cmArm=false;rCardMk()}},5000);return}cmArm=false;B.disabled=true;try{await makeBackup('pre');await bulk(L.map(i=>[i,{...D[i],card:true}]),[]);toast(L.length+'건을 카드 사용액에 반영했어요.')}catch(e){toast('실패: '+(e.code||e.message))}B.disabled=false}}
