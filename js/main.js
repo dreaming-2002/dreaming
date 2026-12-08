@@ -54,4 +54,13 @@ function init(){setView('sch');
   unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 initMoney();
 init();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+ // 버전별 서비스워커 등록 + 새 버전이 오면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤에)
+ const sw=navigator.serviceWorker,hadCtl=!!sw.controller;let swR=null,swPend=false;
+ const swReload=()=>{if($('#sheet').classList.contains('open')){swPend=true;return}location.reload()};
+ sw.addEventListener('controllerchange',()=>{if(hadCtl&&!swR){swR=1;swReload()}});
+ new MutationObserver(()=>{if(swPend&&!$('#sheet').classList.contains('open')){swPend=false;toast('새 버전으로 업데이트합니다');setTimeout(()=>location.reload(),800)}}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
+ sw.register('sw.js?v='+APP_VERSION,{updateViaCache:'none'}).then(reg=>{
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+ }).catch(()=>{});
+}
