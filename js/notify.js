@@ -59,7 +59,7 @@ async function ntRefresh(){try{const c=ntCfg(),me=ntDev();if(!c.tk[me]||!ntOk()|
 async function ntDiag(){const O=$('#ntdg'),L=[],add=(k,v)=>{L.push(k+': '+v);O.textContent=L.join('\n')};O.classList.remove('hide');O.textContent='진단 중…';
  const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('응답 없음')),ms))]);
  const ua=navigator.userAgent,br=(ua.match(/SamsungBrowser\/[\d.]+/)||ua.match(/Chrome\/[\d.]+/)||['기타'])[0];
- add('브라우저',br);add('앱 모드',matchMedia('(display-mode: standalone)').matches?'홈 화면 앱':'브라우저 탭');add('앱 버전',APP_VERSION);
+ add('브라우저',br);add('앱 모드',matchMedia('(display-mode: standalone)').matches?'홈 화면 앱(standalone)':matchMedia('(display-mode: minimal-ui)').matches?'홈 화면 앱(minimal-ui)':'브라우저 탭');add('앱 버전',APP_VERSION);
  add('알림 권한','Notification' in window?Notification.permission:'지원 안 함');
  if(!('serviceWorker' in navigator)){add('서비스워커','지원 안 함');return}
  let reg;try{reg=await to(navigator.serviceWorker.ready,8000);const w=reg.active;add('서비스워커',(w?w.state:'없음')+' · '+(w?w.scriptURL.split('/').pop():'')+' · 범위 '+reg.scope.replace(location.origin,''))}catch(e){add('서비스워커','오류 '+e.message);return}
