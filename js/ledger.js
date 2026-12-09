@@ -12,7 +12,7 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
   const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.shop||x.cat));{const tg=[x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ');if(tg)w.appendChild(mk('div','tag',tg))}w.onclick=()=>openSheet('led',x.id);
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'-')+won(x.amt)));Ll.appendChild(r)})}
 const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'카페·간식'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차/,'주유·차량'],[/주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통']];
-const AMB=/쿠팡|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
+const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
 function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null;
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
@@ -27,7 +27,11 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
  let date='';if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
  return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
 const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
-const guessCat=shop=>{let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
+/* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
+const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
+const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
+const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
+const guessCat=shop=>{if(askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
 function renderBatch(rows){const B=$('#pbl');B.innerHTML='';pbRows=rows;
  rows.forEach(r=>{const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===r.date&&(x.shop||'')===r.shop});r.on=!dup;
@@ -44,7 +48,7 @@ $('#prs').onclick=()=>{const t=$('#pt').value,segs=splitMsgs(t);
  if(segs.length>1){const rows=segs.map(parseCard).filter(r=>r&&!r.cancel).map(r=>({amt:r.amt,shop:r.shop,date:r.date||TD(),cat:guessCat(r.shop)}));if(!rows.length){toast('금액을 찾지 못했어요.');return}renderBatch(rows);toast(rows.length+'건을 인식했어요. 분류를 확인하고 저장하세요.');return}
  $('#pbl').innerHTML='';const r=parseCard(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
  setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';
- toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':'인식했어요. 분류를 직접 골라 주세요.')};
+ toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
 const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
@@ -161,14 +165,14 @@ function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
  const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1);
  const bx=mk('div','ucb');bx.appendChild(mk('h3','','📩 분류를 골라 주세요'));
  if(!L.length){bx.appendChild(mk('div','tag','모두 분류했어요. 👍'))}
- else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요.'));
+ else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요. (쇼핑몰은 매번 물어봐요)'));
   L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
-   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)));
+   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')));
    const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
    LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
-   sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=x.shop||'';
+   sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=askShop(x.shop)?'':(x.shop||'');
     by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)))persist(k,{...d,cat:c})});
-    toast((sh||'내역')+' → '+c+' 저장했어요.');drawUncat()};
+    toast((x.shop||'내역')+' → '+c+' 저장했어요.');drawUncat()};
    row.append(inf,sl);bx.appendChild(row)})}
  const cl=mk('button','pri','닫기');cl.onclick=closeUncat;bx.appendChild(cl);
  ov.onclick=e=>{if(e.target===ov)closeUncat()};ov.appendChild(bx)}

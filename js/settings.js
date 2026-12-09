@@ -141,3 +141,11 @@ $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';con
  L.push('앱이 지금 쓰는 데이터 위치: households/main/'+dataCol+' ('+Object.keys(D).length+'건 불러옴)');
  L.push('→ 수신 키가 "없음"이면 Firestore 규칙(firestore-rules.txt)을 게시한 뒤 "수신 키 만들기"를 다시 누르세요.');
  R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
+
+/* 매번 분류를 확인할 사용처 (v10.0) — 바꿀 때만 저장 */
+function askSave(a){persist('zCfg',{...(D['zCfg']||{}),ask:a})}
+function rAsk(){const L=$('#askl');if(!L)return;L.innerHTML='';const a=askList();
+ if(!a.length)L.appendChild(mk('span','tag','없음 — 모든 사용처의 분류를 기억해요.'));
+ a.forEach(w=>{const b=mk('button','',w+' ✕');b.title='목록에서 빼기';b.onclick=()=>{askSave(askList().filter(x=>x!==w));toast(w+' → 이제 고른 분류를 기억해요.')};L.appendChild(b)});
+ const ad=$('#aska');if(ad)ad.onclick=()=>{const v=$('#askn').value.trim();if(!v){$('#askn').focus();return}const cur=askList();if(cur.some(x=>x.toUpperCase()===v.toUpperCase())){toast('이미 있어요.');return}askSave([...cur,v]);$('#askn').value='';toast(v+' → 매번 분류를 확인해요.')};
+ const rs=$('#askr');if(rs)rs.onclick=()=>{askSave(ASK_DEF.slice());toast('기본 목록으로 돌렸어요.')}}
