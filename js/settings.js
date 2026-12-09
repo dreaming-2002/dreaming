@@ -149,3 +149,8 @@ function rAsk(){const L=$('#askl');if(!L)return;L.innerHTML='';const a=askList()
  a.forEach(w=>{const b=mk('button','',w+' ✕');b.title='목록에서 빼기';b.onclick=()=>{askSave(askList().filter(x=>x!==w));toast(w+' → 이제 고른 분류를 기억해요.')};L.appendChild(b)});
  const ad=$('#aska');if(ad)ad.onclick=()=>{const v=$('#askn').value.trim();if(!v){$('#askn').focus();return}const cur=askList();if(cur.some(x=>x.toUpperCase()===v.toUpperCase())){toast('이미 있어요.');return}askSave([...cur,v]);$('#askn').value='';toast(v+' → 매번 분류를 확인해요.')};
  const rs=$('#askr');if(rs)rs.onclick=()=>{askSave(ASK_DEF.slice());toast('기본 목록으로 돌렸어요.')}}
+
+// 설정 타일 메뉴 (v10.4): 타일을 누르면 해당 메뉴만 펼침, 다시 누르면 접힘
+$$('#stg [data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,open=!b.classList.contains('on');
+ $$('#stg [data-p]').forEach(x=>x.classList.toggle('on',open&&x===b));$$('#set .stp').forEach(p=>p.classList.toggle('hide',!(open&&p.id===k)));
+ if(open){const p=$('#'+k);setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}});
