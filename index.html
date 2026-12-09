@@ -69,9 +69,10 @@
 <div id="ntbody"><div class="nth">언제 알릴까요? <small>(여러 개 고를 수 있어요)</small></div><div class="seg ntd" id="ntd"></div>
 <div class="nth">알림 시각</div><select id="nthr" class="ntsel"></select>
 <div class="tag" id="ntpv" style="margin-top:8px"></div>
-<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="ntdev" style="padding:5px 10px;font-size:13px">이 기기에서 알림 받기</button><button id="nttest" style="padding:5px 10px;font-size:13px">테스트 알림</button></div>
+<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="ntdev" style="padding:5px 10px;font-size:13px">이 기기에서 알림 받기</button><button id="nttest" style="padding:5px 10px;font-size:13px">테스트 알림</button><button id="ntdiag" style="padding:5px 10px;font-size:13px">알림 진단</button></div>
 <div class="ntsam hide" id="ntsam">삼성 인터넷에서는 휴대폰 설정에 따라 알림이 화면에 안 뜰 수 있어요(확인된 문제). 크롬에서 한 번 등록해 두면, 평소엔 이 앱을 그대로 써도 알림은 크롬으로 와요.<button id="ntchrome">크롬에서 열어 등록하기</button></div>
 <div class="tag" id="ntinfo" style="margin-top:6px"></div>
+<div class="pre hide" id="ntdg" style="display:block;margin-top:8px;padding:10px;border-radius:10px;background:var(--accbg);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></div>
 <div class="nth">알림 받는 기기</div><div class="tag" id="ntdl" style="margin:0;white-space:pre-line"></div>
 <details style="margin-top:10px"><summary>처음 한 번 설정 (Apps Script)</summary><div class="tag" style="line-height:1.7;margin-top:6px">알림은 매일 정해진 시각에 Google Apps Script가 보내요. 저장소의 <b>push-alarm.gs.txt</b> 맨 위 설명대로 한 번만 설정하면 돼요.<br>1. Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성(.json 파일)<br>2. script.google.com에서 새 프로젝트 → push-alarm.gs.txt 내용 붙여넣기<br>3. 프로젝트 설정 → 스크립트 속성에 SA_JSON = .json 파일 내용 전체<br>4. setup 함수를 한 번 실행(권한 허용) → 매시간 자동 확인 시작<br>5. testPush 함수를 실행하면 등록된 기기로 바로 테스트 알림이 와요</div></details></div></div>
 <div class="card"><h2>휴대폰 캘린더 알림 (.ics 내보내기)</h2>

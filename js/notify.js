@@ -54,3 +54,22 @@ async function ntTest(){if(!('Notification' in window)||!('serviceWorker' in nav
 async function ntRefresh(){try{const c=ntCfg(),me=ntDev();if(!c.tk[me]||!ntOk()||Notification.permission!=='granted')return;
  const reg=await navigator.serviceWorker.ready,t=await firebase.messaging().getToken({serviceWorkerRegistration:reg});
  if(t&&t!==c.tk[me].t){const n=ntCfg();ntSave({tk:{...n.tk,[me]:{...n.tk[me],t}}})}}catch(e){}}
+/* 알림 진단(v10.1): 브라우저마다 어디서 알림이 멈추는지 한 화면에 보여줌. 쓰기 없음.
+   A=앱 화면에서 아이콘 포함, B=앱 화면에서 제목만, C=서비스워커 안에서 직접(실제 푸시와 같은 길), D=페이지 Notification */
+async function ntDiag(){const O=$('#ntdg'),L=[],add=(k,v)=>{L.push(k+': '+v);O.textContent=L.join('\n')};O.classList.remove('hide');O.textContent='진단 중…';
+ const to=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('응답 없음')),ms))]);
+ const ua=navigator.userAgent,br=(ua.match(/SamsungBrowser\/[\d.]+/)||ua.match(/Chrome\/[\d.]+/)||['기타'])[0];
+ add('브라우저',br);add('앱 모드',matchMedia('(display-mode: standalone)').matches?'홈 화면 앱':'브라우저 탭');add('앱 버전',APP_VERSION);
+ add('알림 권한','Notification' in window?Notification.permission:'지원 안 함');
+ if(!('serviceWorker' in navigator)){add('서비스워커','지원 안 함');return}
+ let reg;try{reg=await to(navigator.serviceWorker.ready,8000);const w=reg.active;add('서비스워커',(w?w.state:'없음')+' · '+(w?w.scriptURL.split('/').pop():'')+' · 범위 '+reg.scope.replace(location.origin,''))}catch(e){add('서비스워커','오류 '+e.message);return}
+ try{add('푸시 권한',await reg.pushManager.permissionState({userVisibleOnly:true}))}catch(e){add('푸시 권한','확인 불가 '+e.message)}
+ try{const sb=await reg.pushManager.getSubscription();add('푸시 구독',sb?'있음 ('+new URL(sb.endpoint).host+')':'없음')}catch(e){add('푸시 구독','오류 '+e.message)}
+ add('이 기기 등록',ntCfg().tk[ntDev()]?'됨':'안 됨');
+ const cnt=async tag=>{try{await new Promise(r=>setTimeout(r,700));const n=await reg.getNotifications({tag});return n.length?'브라우저에 생김':'브라우저에 없음'}catch(e){return '확인 불가'}};
+ const T=Date.now();
+ try{await to(reg.showNotification('진단 A · 아이콘 있음',{body:'이 알림이 보이면 A 성공',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:'dgA'+T}),8000);add('A 아이콘 포함','요청 성공 · '+await cnt('dgA'+T))}catch(e){add('A 아이콘 포함','실패 '+(e.name||'')+' '+e.message)}
+ try{await to(reg.showNotification('진단 B · 제목만',{tag:'dgB'+T}),8000);add('B 제목만','요청 성공 · '+await cnt('dgB'+T))}catch(e){add('B 제목만','실패 '+(e.name||'')+' '+e.message)}
+ try{const w=reg.active;const r=await to(new Promise(res=>{const ch=new MessageChannel();ch.port1.onmessage=e=>res(e.data);w.postMessage({t:'ntdiag',tag:'dgC'+T},[ch.port2])}),8000);add('C 서비스워커 직접',r)}catch(e){add('C 서비스워커 직접','실패 '+e.message+(String(e.message).includes('응답')?' (새 버전 서비스워커가 아직 안 들어옴: 앱을 껐다 켜고 다시)':''))}
+ try{const n=new Notification('진단 D · 화면 알림');add('D 페이지 알림','요청 성공');setTimeout(()=>n.close&&n.close(),8000)}catch(e){add('D 페이지 알림','지원 안 함('+(e.name||'')+')')}
+ add('→ 확인','지금 알림창에 "진단 A/B/C/D" 중 무엇이 보이는지 이 화면과 함께 캡처해 주세요')}
