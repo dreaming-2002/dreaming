@@ -14,3 +14,16 @@ input[data-mp]{cursor:pointer}
 .ntd{flex-wrap:wrap}.ntd button{flex:1 0 30%;padding:6px 4px;font-size:13px}
 .ntsel{width:auto;min-width:120px;height:38px;padding:4px 10px;font-size:14px}
 .ntsam{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--warnbg,#FEF2F2);color:var(--ink);font-size:12.5px;line-height:1.55}.ntsam button{display:block;margin-top:8px;padding:5px 10px;font-size:13px}
+
+/* 설정 타일 메뉴 (v10.4) */
+.stg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stg button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:96px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:left;box-shadow:0 1px 1px rgba(20,30,70,.04),0 10px 26px -18px rgba(30,45,110,.25)}
+.stg button:last-child:nth-child(odd){grid-column:span 2;min-height:0;flex-direction:row;align-items:center;gap:10px}
+.stg svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:5px}
+.stg button:last-child:nth-child(odd) svg{margin:0}
+.stg b{font-size:14.5px;color:var(--ink)}
+.stg span{font-size:12px;color:var(--sub);font-weight:400}
+.stg span:empty{display:none}
+.stg button.on{border-color:var(--acc);background:var(--accbg)}
+.stp h2{margin-top:0}
+@media(min-width:860px){.stg{grid-template-columns:repeat(5,1fr)}.stg button:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:flex-start;min-height:96px;gap:3px}.stg button:last-child:nth-child(odd) svg{margin-bottom:5px}}
