@@ -63,7 +63,7 @@ const digits=t=>String(t||'').replace(/\D/g,'');
 const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|Pay|페이/.test(t||'');
 const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
 function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';
- $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 휴대폰에 넣은 주소도 바꿔야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
+ $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY와 MacroDroid 주소도 바꿔야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
  $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
  const B=$('#inchan');B.innerHTML='';
  CHANNELS.forEach(c=>{const r=mk('div','chn'),h=mk('div','chh'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
@@ -98,8 +98,10 @@ function startInbox(){
  INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,...(m.on||{})}};rInbCfg();if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&!c.doc.data().st))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
-$('#inkey').onclick=()=>{const b=$('#inkey');if(inbCfg.key&&!b.dataset.arm){b.dataset.arm='1';b.textContent='정말 새로 만들까요?';setTimeout(()=>{delete b.dataset.arm;b.textContent='수신 키 만들기'},4000);return}
- delete b.dataset.arm;b.textContent='수신 키 만들기';const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true}).then(()=>toast('수신 키를 만들었어요.')).catch(inkErr)};
+// 키를 바꾸면 Apps Script RELAY_KEY·MacroDroid 주소도 같이 바꿔야 함 → 바꾸기 전에 경고 (v10.7)
+const KEY_WARN='수신 키를 새로 만들까요?\n\n새 키는 아래 두 곳에도 똑같이 넣어야 해요.\n① Apps Script 문자 중계 → 스크립트 속성 RELAY_KEY\n② MacroDroid 두 매크로의 주소 ("주소 복사"로 새 주소 복사)\n\n하나라도 다르면 카드 문자가 들어오지 않아요.';
+$('#inkey').onclick=()=>{const had=!!inbCfg.key;if(had&&!confirm(KEY_WARN))return;
+ const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true}).then(()=>{toast(had?'새 수신 키를 만들었어요. RELAY_KEY와 MacroDroid 주소도 바꿔 주세요.':'수신 키를 만들었어요.')}).catch(inkErr)};
 let tW=0;
 $('#intest').onclick=async()=>{const u=relayUrl('test','test'),st=$('#inkeyi');
  if(!u){st.textContent='❗ 중계 주소를 입력하고 "저장"을 누른 뒤, 수신 키가 있는지 확인해 주세요. (위쪽 상태가 "연결 준비됨"이 되어야 해요)';toast('중계 주소와 수신 키를 먼저 저장해 주세요.');return}

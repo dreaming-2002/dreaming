@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.6** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.7** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(보험·통신·구독 + 카드 자동결제 + 자산·대출) / 설정.
@@ -135,6 +135,7 @@
 - 2026-12-10 점검(앱 변경 없음): 밤사이 KB 결제가 '안 들어왔다' → 실제로는 정상 수신, 배우자 폰의 옛 버전(10.0 미만) 앱이 처리해서 쿠팡이 '의료'로 분류됨. 해결: 배우자 폰 앱을 열어 최신으로 업데이트. '확인이 필요한 문자'의 `{sms_message}` 항목은 예전 테스트 자료(삭제 가능). 배우자 폰 MacroDroid 설치는 필요 없음(문자 전달은 사용자 폰만).
 - 2026-12-10 보안 점검(앱 변경 없음, 문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm): 우리 집용 '괜찮은 편', 여러 집 공개용 '아직 안 됨'. 로그인 없이 data·items·inbox·backups·meta/inbox 읽기는 모두 403(확인). 저장소는 public. **남은 할 일(위험 순)**: ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사가 있는지 확인하고 사본을 저장소에 보관 ② ~~문자 중계 RELAY_KEY~~ → 2026-12-10 해결: 중계 코드(handle_)에 키 검사는 원래 있었지만 스크립트 속성 RELAY_KEY가 비어 있어 검사를 건너뛰던 상태 → 사용자가 RELAY_KEY(앱 수신 키와 같은 값) 추가, MacroDroid 주소(key= 포함)·연결 테스트 성공 확인. 앱에서 수신 키를 새로 만들면 RELAY_KEY와 MacroDroid 주소도 같이 바꿔야 함. (남은 선택: 하루 건수 제한) ③ SA_JSON(관리자 키) 보호: 구글 2단계 인증, Apps Script 공유 금지 ④ ~~차계부 정비 항목 이름이 innerHTML로 들어감~~ → v10.6에서 수정 ⑤ API 키 사용처 제한(github.io)·Auth 로그인 방법 Google만. 공개하려면 집별 데이터 분리·규칙 재작성·Cloud Functions·App Check·CSP·개인정보 처리방침/삭제 기능 필요.
 - v10.6: 차계부 입력창의 정비 항목 버튼을 글자로만 만들도록 수정(`js/sheet.js`, `mk('button','',t)`). 이름에 `<img onerror=…>` 같은 코드를 넣어도 실행되지 않고 글자 그대로 보임을 확인(수정 전에는 버튼이 그림 태그로 바뀜). 화면·저장 동작은 그대로. 새 목록을 만들 때 사용자 입력은 innerHTML 대신 `mk`/textContent 사용.
+- v10.7: 설정 → 문자 자동수신 → "수신 키 만들기"를 키가 이미 있을 때 누르면 확인 창(`confirm`, `KEY_WARN`)으로 경고: 새 키는 Apps Script RELAY_KEY와 MacroDroid 두 매크로 주소에도 똑같이 넣어야 하고, 하나라도 다르면 카드 문자가 안 들어옴. 취소하면 아무것도 안 바뀜(예전 '정말 새로 만들까요?' 두 번 누르기 방식 대신). 처음 만들 때는 경고 없음.
 - 아이디어(미구현, 우선순위 순): ① 아침 푸시 알림 확장(주요 일정 외 만기·결제 예정까지, v9.6 알림 구조 재사용) ② 월 결산·분류별 예산 ③ 자산 현황판(순자산·월별 추이) ④ 카드사 앱 푸시 연결 ⑤ 차계부 집계(연비·월별 비용·소모품 주기) ⑥ 쓰기 폭주 안전장치 + 연동 중복/누락 점검.
 
 ## 10. 테스트 방법 (네트워크 없이)
@@ -163,4 +164,5 @@
 - 10.4 설정 탭을 타일 메뉴로 정리(눌러서 펼치기, 한 번에 하나)
 - 10.5 설정 펼친 카드 안쪽 정렬 정리 + 긴 중계 주소 한 줄 줄임 표시
 - 10.6 차계부 정비 항목 이름을 글자로만 표시(보안 점검 후속)
+- 10.7 수신 키를 새로 만들 때 RELAY_KEY·MacroDroid 주소도 바꾸라는 확인 창
 - 10.1 삼성 인터넷이면 알림 칸에 안내 + 크롬에서 열어 등록하기 버튼 (PR 7, 원래 9.9) + 설정에 "알림 진단" 버튼
