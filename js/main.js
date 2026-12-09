@@ -34,7 +34,7 @@ $$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});
 $$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
 $('#pbtn').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
-$('#sp').onchange=()=>{const m=shopMap()[$('#sp').value.trim()];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
+$('#sp').onchange=()=>{const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
 $('#oks').onclick=()=>{const k=Math.round(+$('#ok').value);if($('#ok').value===''&&D[VID[cvh]]){persist(VID[cvh],null);toast('입력한 주행거리를 지웠어요.');return}if(!(k>0)){$('#ok').focus();return}persist(VID[cvh],{veh:cvh,km:k,date:TD()})};
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});

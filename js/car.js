@@ -25,7 +25,7 @@ function applyCfg(){const c=D['zCfg']||{},it=c.items||[],ov=c.ov||{};
  TAGS=TAGS0.filter(t=>t!=='기타').concat(it.map(x=>x.n).filter(n=>!TAGS0.includes(n)),['기타']);
  TC={...TC0};REF={...REF0};MO={...MO0};it.forEach(x=>{TC[x.n]=x.c;REF[x.n]=x.km||0;MO[x.n]=x.mo||0});
  Object.keys(ov).forEach(t=>{if(ov[t].km!=null)REF[t]=ov[t].km;if(ov[t].mo!=null)MO[t]=ov[t].mo});HID=c.hid||[]}
-const cfgGet=()=>{const c=D['zCfg']||{};return{items:(c.items||[]).slice(),ov:{...(c.ov||{})},hid:(c.hid||[]).slice()}};
+const cfgGet=()=>{const c=D['zCfg']||{};return{...c,items:(c.items||[]).slice(),ov:{...(c.ov||{})},hid:(c.hid||[]).slice()}};
 function tgSave(c){persist('zCfg',c)}
 function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),all=TAGS.filter(t=>t!=='기타');
  L.appendChild(mk('div','tag','주기를 바꾸거나 항목을 추가·숨길 수 있어요. 주행거리(km)와 기간(개월)이 둘 다 있으면 먼저 오는 쪽으로 알려줘요. 0이면 그 기준은 쓰지 않아요.'));
