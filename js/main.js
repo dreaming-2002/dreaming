@@ -40,6 +40,8 @@ $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
 $('#ntdev').onclick=ntReg;
 $('#nttest').onclick=ntTest;
+$('#ntdiag').onclick=ntDiag;
+$('#ntchrome').onclick=ntChrome;
 /* storage: Firebase */
 if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
 firebase.initializeApp(FBCFG);

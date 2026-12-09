@@ -12,3 +12,9 @@ self.addEventListener('push',e=>{let p={};try{p=e.data?e.data.json():{}}catch(x)
  e.waitUntil(self.registration.showNotification(d.title||'우리집 관리',{body:d.body||'',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:d.tag||undefined,data:{url:d.url||'./'}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const u=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(L=>{for(const c of L){if(c.url.startsWith(self.registration.scope)&&'focus' in c)return c.focus()}return clients.openWindow(u)}))});
+// 알림 진단(v10.1): 앱의 "알림 진단" 버튼이 보내는 요청 → 서비스워커 안에서 직접 알림(실제 푸시와 같은 경로)
+self.addEventListener('message',e=>{const d=e.data||{};if(d.t!=='ntdiag')return;const port=e.ports&&e.ports[0];
+ e.waitUntil(self.registration.showNotification('진단 C · 서비스워커',{body:'이 알림이 보이면 C 성공',tag:d.tag})
+  .then(()=>new Promise(r=>setTimeout(r,700))).then(()=>self.registration.getNotifications({tag:d.tag}))
+  .then(n=>port&&port.postMessage('요청 성공 · '+(n.length?'브라우저에 생김':'브라우저에 없음')))
+  .catch(x=>port&&port.postMessage('실패 '+(x.name||'')+' '+x.message)))});
