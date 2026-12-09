@@ -3,7 +3,7 @@
  "short_name": "우리집",
  "start_url": ".",
  "scope": ".",
- "display": "standalone",
+ "display": "minimal-ui",
  "background_color": "#EEF1FB",
  "theme_color": "#1A2358",
  "lang": "ko",
