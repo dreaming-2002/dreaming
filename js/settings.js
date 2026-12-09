@@ -66,12 +66,15 @@ function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inb
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 휴대폰에 넣은 주소도 바꿔야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
  $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
  const B=$('#inchan');B.innerHTML='';
- CHANNELS.forEach(c=>{const r=mk('div','item'),w=mk('div','it'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
-  w.appendChild(mk('b','',c.name));w.appendChild(mk('div','tag',c.hint));
-  if(u){const q=mk('div','tag',u);q.style.wordBreak='break-all';q.style.marginTop='4px';w.appendChild(q)}
-  const tg=mk('button','',on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
+ CHANNELS.forEach(c=>{const r=mk('div','chn'),h=mk('div','chh'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
+  const tg=mk('button','chs'+(on?' on':''),on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
+  h.append(mk('b','',c.name),tg);r.append(h,mk('div','tag',c.hint));
+  // 긴 주소는 한 줄로 줄여 보여 주고(끝은 …), 전체 주소는 복사 버튼으로 (v10.5)
+  const ub=mk('div','chu'+(u?'':' off')),cd=mk('code','',u?shortUrl(u):'중계 주소·수신 키를 먼저 넣어 주세요');if(u)cd.title=u;
   const cp=mk('button','','주소 복사');cp.disabled=!u;cp.onclick=()=>{navigator.clipboard.writeText(u).then(()=>toast('주소를 복사했어요.'))};
-  r.append(w,tg,cp);B.appendChild(r)})}
+  ub.append(cd,cp);r.appendChild(ub);B.appendChild(r)})}
+// 'https://script.google.com/macros/s/긴ID/exec?key=..&src=sms' → 'script.google.com/…/exec · sms'
+function shortUrl(u){try{const x=new URL(u),seg=x.pathname.split('/').filter(Boolean);return x.host+(seg.length>1?'/…/':'/')+(seg.pop()||'')+' · '+(x.searchParams.get('src')||'')}catch(e){return u}}
 function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
  L.forEach(d=>{const m=d.data(),r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(m.text||'').replace(/\s+/g,' ').slice(0,60)));w.appendChild(mk('div','tag',(m.why||'')+' · '+(m.src||'')));
   const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>{setView('led');lvw='d';openSheet('led');$('#pt').value=m.text||'';$('#prs').click()};del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}

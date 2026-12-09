@@ -27,3 +27,37 @@ input[data-mp]{cursor:pointer}
 .stg button.on{border-color:var(--acc);background:var(--accbg)}
 .stp h2{margin-top:0}
 @media(min-width:860px){.stg{grid-template-columns:repeat(5,1fr)}.stg button:last-child:nth-child(odd){grid-column:auto;flex-direction:column;align-items:flex-start;min-height:96px;gap:3px}.stg button:last-child:nth-child(odd) svg{margin-bottom:5px}}
+/* 설정 펼친 카드 안쪽 정리 (v10.5) */
+.stp>.tag:first-of-type{line-height:1.6}
+.sbt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:12px}
+.sbt button{height:42px;padding:0 8px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbt button.wide{grid-column:1/-1;background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--acc)}
+.sbt:has(.wide){grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.ssw{display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 6px 6px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 6%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 14%,transparent)}
+.ssw label{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
+.ssw input{width:18px;height:18px;padding:0;margin:0}
+.ssw select{width:auto;height:36px;padding:4px 10px;font-size:13px;background:var(--card)}
+.sinf{margin-top:8px;line-height:1.55}.sinf:empty{display:none}
+.sinp{display:flex;gap:8px;margin-top:8px}.sinp input{flex:1;min-width:0;height:42px;padding:0 12px;font-size:13.5px;text-overflow:ellipsis}.sinp button{flex:none;height:42px;padding:0 16px;font-size:13.5px;font-weight:600}
+.sbox{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12.5px;color:var(--sub);line-height:1.6;white-space:pre-line}
+.sdg{display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--accbg);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
+.sdt{margin-top:14px;border-top:1px solid var(--line)}
+.sdt>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 2px 4px;font-size:13.5px;color:var(--ink)}
+.sdt>summary::-webkit-details-marker{display:none}
+.sdt>summary::after{content:'';width:7px;height:7px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);margin:0 4px 4px 0}
+.sdt[open]>summary::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+.sdt>.tag{margin-top:6px;line-height:1.6}
+.sol{margin:8px 0 2px;padding-left:20px;font-size:12.5px;color:var(--sub);line-height:1.6}.sol li{margin-bottom:5px}.sol li::marker{color:var(--acc);font-weight:700}
+.sr{display:flex;justify-content:flex-end;margin-top:4px}
+.slnk{border:0!important;background:none!important;padding:6px 2px;font-size:12.5px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+.stp .item button{padding:6px 12px;font-size:12.5px}
+#ntbody .ntsel{width:100%}
+/* 수신 채널 카드 */
+.chn{padding:12px;border-radius:14px;background:color-mix(in srgb,var(--ink) 3%,var(--card));border:1px solid var(--line);margin-top:8px}
+.chh{display:flex;align-items:center;gap:8px}.chh b{flex:1;font-size:14px;color:var(--ink)}
+.chs{flex:none;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sub);background:var(--card)}
+.chs.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chn>.tag{margin-top:3px}
+.chu{display:flex;align-items:center;gap:6px;margin-top:8px}
+.chu code{flex:1;min-width:0;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-family:inherit;font-size:12px;line-height:1.2;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chu button{flex:none;height:32px;padding:0 12px;font-size:12.5px;font-weight:600}

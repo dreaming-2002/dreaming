@@ -59,37 +59,38 @@
 <div class="card"><h2>계정 · 버전 <span class="tg" id="ver"></span></h2><div class="tag" id="acct">로그인 정보 확인 중…</div><div class="tag" id="migi" style="margin-top:4px"></div><div class="row" style="margin-top:10px"><button id="outb">로그아웃</button></div></div>
 <div class="stg" id="stg"><button data-p="stp-bk"><svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>백업 · 복원</b><span id="bkst">자동 하루 1번</span></button><button data-p="ntcard"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b>주요 일정 알림</b><span id="ntst"></span></button><button data-p="stp-inb"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><b>문자 자동수신</b><span id="inbst"></span></button><button data-p="stp-ics"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><b>캘린더 내보내기</b><span>.ics 파일</span></button><button data-p="stp-db"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><b>데이터 점검</b><span>읽기만 해요</span></button></div>
 <div class="card stp hide" id="stp-bk"><h2>백업 · 복원</h2><div class="tag">자동 백업은 하루 1번. 파일로 저장해 두거나, 저장한 파일을 불러올 수 있어요.</div>
-<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="bknow" style="padding:5px 10px;font-size:13px">지금 백업</button><button id="expb" style="padding:5px 10px;font-size:13px">파일로 저장</button><button id="impb" style="padding:5px 10px;font-size:13px">불러오기</button></div>
-<div class="row" style="margin-top:8px;align-items:center;gap:10px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink)"><input id="bkauto" type="checkbox" style="width:17px;height:17px;padding:0">자동 백업</label><select id="bkhrs" class="hide"><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
-<div class="tag" id="bkinfo" style="margin-top:8px"></div>
-<details style="margin-top:10px"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
-<input type="file" id="impf" accept=".json" class="hide"><div class="tag" id="setm" style="margin-top:8px"></div></div>
+<div class="sbt"><button id="bknow">지금 백업</button><button id="expb">파일로 저장</button><button id="impb">불러오기</button></div>
+<div class="ssw"><label><input id="bkauto" type="checkbox">자동 백업</label><select id="bkhrs" class="hide"><option value="24">하루 1번</option></select><select id="bkkeep"><option value="30">최근 30개 보관</option><option value="60">최근 60개 보관</option><option value="120">최근 120개 보관</option></select></div>
+<div class="tag sinf" id="bkinfo"></div>
+<details class="sdt"><summary>백업 목록 (최근 15개)</summary><div id="bklist"></div></details>
+<input type="file" id="impf" accept=".json" class="hide"><div class="tag sinf" id="setm"></div></div>
 <div class="card stp hide" id="ntcard"><h2>주요 일정 알림</h2>
 <div class="tag">★ 주요 일정이 다가오면 휴대폰 알림으로 알려줘요. 앱이 꺼져 있어도 와요.</div>
 <label class="ntsw"><input id="nton" type="checkbox"><span>알림 켜기</span></label>
 <div id="ntbody"><div class="nth">언제 알릴까요? <small>(여러 개 고를 수 있어요)</small></div><div class="seg ntd" id="ntd"></div>
 <div class="nth">알림 시각</div><select id="nthr" class="ntsel"></select>
-<div class="tag" id="ntpv" style="margin-top:8px"></div>
-<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px"><button id="ntdev" style="padding:5px 10px;font-size:13px">이 기기에서 알림 받기</button><button id="nttest" style="padding:5px 10px;font-size:13px">테스트 알림</button><button id="ntdiag" style="padding:5px 10px;font-size:13px">알림 진단</button></div>
+<div class="tag sinf" id="ntpv"></div>
+<div class="nth">이 기기</div>
+<div class="sbt"><button id="ntdev" class="wide">이 기기에서 알림 받기</button><button id="nttest">테스트 알림</button><button id="ntdiag">알림 진단</button></div>
 <div class="ntsam hide" id="ntsam">삼성 인터넷에서는 휴대폰 설정에 따라 알림이 화면에 안 뜰 수 있어요(확인된 문제). 크롬에서 한 번 등록해 두면, 평소엔 이 앱을 그대로 써도 알림은 크롬으로 와요.<button id="ntchrome">크롬에서 열어 등록하기</button></div>
-<div class="tag" id="ntinfo" style="margin-top:6px"></div>
-<div class="pre hide" id="ntdg" style="display:block;margin-top:8px;padding:10px;border-radius:10px;background:var(--accbg);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all"></div>
-<div class="nth">알림 받는 기기</div><div class="tag" id="ntdl" style="margin:0;white-space:pre-line"></div>
-<details style="margin-top:10px"><summary>처음 한 번 설정 (Apps Script)</summary><div class="tag" style="line-height:1.7;margin-top:6px">알림은 매일 정해진 시각에 Google Apps Script가 보내요. 저장소의 <b>push-alarm.gs.txt</b> 맨 위 설명대로 한 번만 설정하면 돼요.<br>1. Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성(.json 파일)<br>2. script.google.com에서 새 프로젝트 → push-alarm.gs.txt 내용 붙여넣기<br>3. 프로젝트 설정 → 스크립트 속성에 SA_JSON = .json 파일 내용 전체<br>4. setup 함수를 한 번 실행(권한 허용) → 매시간 자동 확인 시작<br>5. testPush 함수를 실행하면 등록된 기기로 바로 테스트 알림이 와요</div></details></div></div>
-<div class="card stp hide" id="stp-ics"><h2>휴대폰 캘린더 알림 (.ics 내보내기)</h2>
+<div class="tag sinf" id="ntinfo"></div>
+<div class="pre hide sdg" id="ntdg"></div>
+<div class="nth">알림 받는 기기</div><div class="sbox" id="ntdl"></div>
+<details class="sdt"><summary>처음 한 번 설정 (Apps Script)</summary><div class="tag">알림은 매일 정해진 시각에 Google Apps Script가 보내요. 저장소의 <b>push-alarm.gs.txt</b> 맨 위 설명대로 한 번만 설정하면 돼요.</div><ol class="sol"><li>Firebase 콘솔 → 프로젝트 설정 → 서비스 계정 → 새 비공개 키 생성(.json 파일)</li><li>script.google.com에서 새 프로젝트 → push-alarm.gs.txt 내용 붙여넣기</li><li>프로젝트 설정 → 스크립트 속성에 SA_JSON = .json 파일 내용 전체</li><li>setup 함수를 한 번 실행(권한 허용) → 매시간 자동 확인 시작</li><li>testPush 함수를 실행하면 등록된 기기로 바로 테스트 알림이 와요</li></ol></details></div></div>
+<div class="card stp hide" id="stp-ics"><h2>캘린더 내보내기 (.ics)</h2>
 <div class="tag">일정을 캘린더 파일로 내려받아 구글 캘린더에 가져오면, 휴대폰 캘린더 앱이 알림을 띄워 줘요. 생일·약정 같은 반복 일정은 반복 규칙까지 함께 들어가요.</div>
-<label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)"><input id="icsk" type="checkbox" checked style="width:18px;height:18px;padding:0">★ 주요 일정만 내보내기</label>
-<div class="row" style="margin-top:8px"><button id="icsb">캘린더 파일 내려받기</button></div>
-<details style="margin-top:10px"><summary>가져오는 방법</summary><div class="tag" style="line-height:1.7;margin-top:6px">1. PC에서 calendar.google.com 접속 → 오른쪽 위 톱니바퀴 → 설정 → 가져오기 및 내보내기<br>2. 내려받은 .ics 파일 선택 → 가져올 캘린더 선택 → 가져오기<br>3. 휴대폰 구글 캘린더 앱에서 그 캘린더가 켜져 있는지 확인<br>4. 일정이 바뀌면 다시 내려받아 같은 방법으로 가져오기 (같은 일정은 보통 덮어써져요)<br>5. 알림 시각은 구글 캘린더의 종일 일정 기본 알림 설정을 따라요</div></details></div>
+<label class="ntsw"><input id="icsk" type="checkbox" checked><span>★ 주요 일정만 내보내기</span></label>
+<div class="sbt"><button id="icsb">캘린더 파일 내려받기</button></div>
+<details class="sdt"><summary>가져오는 방법</summary><ol class="sol"><li>PC에서 calendar.google.com 접속 → 오른쪽 위 톱니바퀴 → 설정 → 가져오기 및 내보내기</li><li>내려받은 .ics 파일 선택 → 가져올 캘린더 선택 → 가져오기</li><li>휴대폰 구글 캘린더 앱에서 그 캘린더가 켜져 있는지 확인</li><li>일정이 바뀌면 다시 내려받아 같은 방법으로 가져오기 (같은 일정은 보통 덮어써져요)</li><li>알림 시각은 구글 캘린더의 종일 일정 기본 알림 설정을 따라요</li></ol></details></div>
 <div class="card stp hide" id="stp-inb"><h2>문자 자동수신</h2>
 <div class="tag">휴대폰이 카드 문자를 받으면 자동으로 세부내역에 들어와요. 카드번호·이름은 저장하지 않아요.</div>
-<label for="inurl">중계 주소 (Apps Script 웹 앱 주소)</label><div class="row"><input id="inurl" placeholder="https://script.google.com/macros/s/…/exec"><button id="insv" style="flex:none">저장</button></div>
-<div class="row" style="margin-top:8px"><button id="inkey">수신 키 만들기</button><button id="intest">연결 테스트</button></div>
-<div class="tag" id="inkeyi" style="margin-top:6px"></div>
-<h2 style="margin-top:14px">수신 채널 (휴대폰에 넣을 주소)</h2><div id="inchan"></div>
-<details style="margin-top:10px"><summary>확인이 필요한 문자</summary><div id="inbrev"></div></details>
-<details style="margin-top:10px"><summary>매번 분류를 확인할 사용처 (쇼핑몰 등)</summary><div class="tag" style="margin-top:6px">여기 있는 이름이 들어간 결제는 분류를 기억하지 않고 매번 "분류 확인"으로 들어와요. 쿠팡처럼 식비·생필품·의류가 섞이는 곳에 써요.</div><div class="pre" id="askl"></div><div class="row" style="margin-top:8px"><input id="askn" placeholder="사용처 이름 (예: 무신사)"><button id="aska" style="flex:none">추가</button></div><div class="row" style="margin-top:6px"><button id="askr" style="flex:none">기본 목록으로</button></div></details></div>
-<div class="card stp hide" id="stp-db"><h2>데이터 위치 점검</h2><div class="tag">저장 위치와 설정 문서가 맞게 있는지 읽어서 보여줘요. 아무것도 지우거나 바꾸지 않아요.</div><div class="row" style="margin-top:8px"><button id="dbck">점검하기</button></div><div id="dbres" class="tag" style="margin-top:8px;line-height:1.7"></div></div>
+<div class="nth">중계 주소 <small>(Apps Script 웹 앱 주소)</small></div><div class="sinp"><input id="inurl" placeholder="https://script.google.com/macros/s/…/exec"><button id="insv">저장</button></div>
+<div class="sbt"><button id="inkey">수신 키 만들기</button><button id="intest">연결 테스트</button></div>
+<div class="tag sinf" id="inkeyi"></div>
+<div class="nth">수신 채널 <small>(휴대폰에 넣을 주소)</small></div><div id="inchan"></div>
+<details class="sdt"><summary>확인이 필요한 문자</summary><div id="inbrev"></div></details>
+<details class="sdt"><summary>매번 분류를 확인할 사용처 (쇼핑몰 등)</summary><div class="tag">여기 있는 이름이 들어간 결제는 분류를 기억하지 않고 매번 "분류 확인"으로 들어와요. 쿠팡처럼 식비·생필품·의류가 섞이는 곳에 써요.</div><div class="pre" id="askl"></div><div class="sinp"><input id="askn" placeholder="사용처 이름 (예: 무신사)"><button id="aska">추가</button></div><div class="sr"><button id="askr" class="slnk">기본 목록으로 되돌리기</button></div></details></div>
+<div class="card stp hide" id="stp-db"><h2>데이터 위치 점검</h2><div class="tag">저장 위치와 설정 문서가 맞게 있는지 읽어서 보여줘요. 아무것도 지우거나 바꾸지 않아요.</div><div class="sbt"><button id="dbck">점검하기</button></div><div id="dbres" class="tag sinf" style="line-height:1.7"></div></div>
 </section>
 </main></div>
 <div id="login"><div class="lbox"><h1>우리집 관리</h1><p>허용된 구글 계정으로 로그인해 주세요.</p><button id="gbtn" class="pri">Google로 로그인</button><div id="lmsg" class="tag" style="margin-top:12px;color:var(--warn)"></div></div></div>
