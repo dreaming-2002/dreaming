@@ -18,7 +18,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
  if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
  else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set')rNtf()}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rOldAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk()}}
 const tile=(c,f)=>{const t=mk('div','tile');t.style.setProperty('--c',c);if(f)t.onclick=f;return t};
 const prevYm=ym=>{const[y,m]=ym.split('-').map(Number);return ymd(new Date(y,m-2,1)).slice(0,7)};
 const ymAdd=(ym,n)=>{const[a,b]=ym.split('-').map(Number),t=a*12+(b-1)+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
