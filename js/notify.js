@@ -6,12 +6,15 @@ const ntCfg=()=>{const c=D['zNtf']||{};return{on:!!c.on,days:Array.isArray(c.day
 function ntSave(p){const c={...(D['zNtf']||{}),...ntCfg(),...p};persist('zNtf',c)}
 const ntDev=()=>{try{let d=localStorage.getItem('ntdev');if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem('ntdev',d)}return d}catch(e){return 'd0'}};
 const ntName=()=>{const u=navigator.userAgent;return /SM-|Galaxy|Samsung/i.test(u)?'갤럭시':/Android/i.test(u)?'안드로이드':/iPhone|iPad/i.test(u)?'아이폰':/Windows/i.test(u)?'윈도우 PC':/Mac/i.test(u)?'맥':'기기'};
+const ntSam=()=>/SamsungBrowser/i.test(navigator.userAgent);
+// 크롬으로 같은 주소 열기(안드로이드 intent 주소)
+function ntChrome(){const u=location.href.split('#')[0].replace(/^https?:\/\//,'');location.href='intent://'+u+'#Intent;scheme=https;package=com.android.chrome;end'}
 const ntOk=()=>'Notification' in window&&'serviceWorker' in navigator&&typeof firebase!=='undefined'&&typeof firebase.messaging==='function';
 // 오늘(t) 기준으로 알림 대상인 주요 일정: 다음 날짜까지 남은 날이 고른 날(days) 중 하나
 function ntDue(t,days){const L=[];by('e').forEach(id=>{const e=D[id];if(!e.key)return;const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d)}
 const ntWhen=d=>d===0?'오늘':d===1?'내일':d===7?'1주 뒤':d===14?'2주 뒤':d+'일 뒤';
 function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me];
- $('#nton').checked=c.on;$('#ntbody').classList.toggle('dim',!c.on);
+ $('#ntsam').classList.toggle('hide',!ntSam()); $('#nton').checked=c.on;$('#ntbody').classList.toggle('dim',!c.on);
  const W=$('#ntd');W.innerHTML='';NT_DAYS.forEach(([v,l])=>{const b=mk('button',c.days.includes(v)?'on':'',l);b.onclick=()=>{const s=new Set(ntCfg().days);s.has(v)?s.delete(v):s.add(v);if(!s.size){toast('하나 이상은 골라 주세요.');return}ntSave({days:[...s].sort((a,b)=>b-a)})};W.appendChild(b)});
  const H=$('#nthr');if(!H.options.length){for(let h=6;h<=22;h++){const o=mk('option','',(h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시');o.value=h;H.appendChild(o)}}H.value=c.hr;
  const n=Object.keys(c.tk).length;$('#ntst').textContent=!c.on?'꺼짐':mine?'이 기기 받는 중':n?'기기 '+n+'대':'기기 등록 필요';
