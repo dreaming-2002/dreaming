@@ -29,6 +29,7 @@ $('#ipd').onchange=()=>{if(mod==='sub'){$('#lkx').checked=!$('#ipd').checked}ins
 $('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').checked=INS_RX.test($('#fn').value);insVis()}});
 $$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});
 $('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};
+$$('#cv button').forEach(b=>b.onclick=()=>{calv=b.dataset.c;try{localStorage.setItem('calv',calv)}catch(e){}render()});
 $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});
 $$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});
 $$('#lhb .hb').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});
