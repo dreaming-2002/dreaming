@@ -126,7 +126,7 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
  const pym=prevYm(ym),PS={};if(dper==='m')A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
  const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
  const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
- if(q||a1||a2)rDetFind(ym,yr,match);else{
+ if(q||a1||a2)rDetFind(ym,yr,match);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
  $('#dt').textContent='분류별 지출 · '+won(tot)+' ('+rows.length+'개 분류)';
  const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
  rows.forEach(([k,v,sum])=>{const open=dsel===k,box=mk('div','cat'+(open?' open':'')),r=mk('div','item'),w=mk('div','it');
@@ -139,10 +139,30 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
     L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
   Dl.appendChild(box)});
  }
- $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=dsel==='미분류'?'none':''}
+ $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=(dsel==='미분류'||dper==='m')?'none':''}
+ if(dper==='m')return;
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
+/* v10.9 '선택한 달' 세부내역: 분류별 타일 (한 줄 비율 막대 + 타일, 누르면 아래에 사용처별 내역) */
+const CATC={'식비':'#F97316','카페·간식':'#B45309','교통':'#0EA5E9','주유·차량':'#2563EB','관리비':'#7C3AED','주거·통신':'#6366F1','보험':'#D97706','대출':'#64748B','의료':'#E11D48','쇼핑':'#DB2777','생활용품':'#0D9488','문화·여가':'#16A34A','교육':'#4F46E5','경조사':'#C026D3','현금':'#65A30D','기타':'#78716C','미분류':'#9CA3AF'};
+const catC=k=>CATC[k]||'#78716C';
+function rDetTiles(ym,rows,tot,PS,sm){const Dl=$('#dl');Dl.innerHTML='';
+ $('#dt').textContent=mmOf(ym)+'월 분류별 지출';
+ if(!rows.length){Dl.appendChild(mk('div','empty','이 달에 지출 내역이 없어요.'));return}
+ const pt=Object.values(PS).reduce((a,b)=>a+b,0),hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(tot)),mk('span','',rows.length+'개 분류 · '+rows.reduce((a,r)=>a+r[1].length,0)+'건'));hd.appendChild(hl);
+ if(pt){const df=tot-pt;hd.appendChild(mk('span','ctd '+(df>0?'up':df<0?'dn':''),'지난달보다 '+(df?(df>0?'▲ ':'▼ ')+won(Math.abs(df)):'같음')))}Dl.appendChild(hd);
+ const bar=mk('div','ctbar');rows.forEach(([k,,sum])=>{const i=mk('i');i.style.cssText='flex:'+sum+' 1 0;background:'+catC(k);i.title=k;bar.appendChild(i)});Dl.appendChild(bar);
+ const g=mk('div','ctg');rows.forEach(([k,v,sum])=>{const t=mk('button','ct'+(dsel===k?' on':''));t.style.setProperty('--c',catC(k));
+  const top=mk('div','ctt');top.append(mk('span','ctn',k),mk('span','ctp',Math.round(sum/tot*100)+'%'));t.append(top,mk('div','cta',won(sum)));
+  const ft=mk('div','ctf');ft.appendChild(mk('span','',v.length+'건'));if(PS[k]!=null){const df=sum-PS[k];if(df)ft.appendChild(mk('span','ctd '+(df>0?'up':'dn'),(df>0?'▲':'▼')+fm(Math.abs(df))))}t.appendChild(ft);
+  t.onclick=()=>{dsel=dsel===k?'':k;rDet();if(dsel){const o=$('#dl .ctx');if(o)o.scrollIntoView({behavior:'smooth',block:'nearest'})}};g.appendChild(t)});Dl.appendChild(g);
+ const sel=rows.find(r=>r[0]===dsel);if(!sel)return;
+ const box=mk('div','ctx');box.style.setProperty('--c',catC(dsel));const h=mk('div','cxh');h.append(mk('b','',dsel+' · '+won(sel[2])));const x=mk('button','','닫기');x.onclick=()=>{dsel='';rDet()};h.appendChild(x);box.appendChild(h);
+ const SH={};sel[1].forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
+ Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));box.appendChild(hh);
+  L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);box.appendChild(d)})});
+ Dl.appendChild(box)}
 /* v10.8 세부내역 검색: 검색어·금액이 있으면 분류별 묶음 대신 찾은 내역을 날짜순으로 바로 보여줌 (수입 포함) */
 function rDetFind(ym,yr,match){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
  const R=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date&&pf(x)&&match(x)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
