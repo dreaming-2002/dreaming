@@ -35,7 +35,7 @@ function rKey(){$$('#km button').forEach(b=>b.classList.toggle('on',b.dataset.k=
   const tg=tagOf(x.e);if(tg)LB.appendChild(mk('small','',tg));
   g.appendChild(k)});C.appendChild(g)});kBar(C,K.length)}
 const EC=['통신','카드','보험','주요행사','차량','주거·관리','기타'],ECC={'통신':'#16A34A','카드':'#2563EB','보험':'#7C3AED','주요행사':'#DB2777','차량':'#D97706','주거·관리':'#0891B2','기타':'#64748B'};
-/* 달력 보기 3가지(v10.9~): 일정 / 결제금액(통장에서 빠져나가는 날) / 사용금액(실제로 쓴 날). 금액 기준은 가계부 '결제금액·사용금액'과 같음 */
+/* 달력 보기 3가지(v10.10~): 일정 / 결제금액(통장에서 빠져나가는 날) / 사용금액(실제로 쓴 날). 금액 기준은 가계부 '결제금액·사용금액'과 같음 */
 let calv=(()=>{try{const v=localStorage.getItem('calv');return ['ev','pay','use'].includes(v)?v:'ev'}catch(e){return 'ev'}})();
 const CVC={pay:'#4361EE',use:'#E8590C'},CVN={pay:'결제',use:'사용'};
 const swon=n=>n>=1e8?(n/1e8).toFixed(1).replace(/\.0$/,'')+'억':n>=1e6?Math.round(n/1e4)+'만':n>=1e4?(n/1e4).toFixed(1).replace(/\.0$/,'')+'만':fm(n);
