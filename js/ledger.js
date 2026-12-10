@@ -75,8 +75,15 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
  const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);T.appendChild(grid)}
 const mmOf=ym=>+ym.split('-')[1];
+/* 고정비 납부 방법(v10.11~): f.pc = 카드 고정 항목 id → 결제금액 달력에서 다음 달 그 카드 납입일에 합산 */
+const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
+const cAct=(c,m)=>m>=c.st&&(!c.en||m<=c.en)&&curV(c,m);
+const pcOf=it=>it.g!=='card'&&it.pc&&D[it.pc]&&D[it.pc].g==='card'?it.pc:'';
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','통장·현금 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);
+ cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
+ S.value=e&&e.pc&&D[e.pc]?e.pc:''}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
-function fgc(){const c=$('#fg').value==='card';$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
+function fgc(){const c=$('#fg').value==='card';$('#pcw').classList.toggle('hide',c||$('#fpc').options.length<2);$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
 function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.toggle('hide',s);$('#lhs').classList.toggle('hide',s);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  $$('#lhb .hb').forEach(b=>b.classList.toggle('on',b.dataset.b===lbasis));$('#lbn').textContent=lbasis==='use'?mmOf(ym)+'월에 실제로 쓴 돈이에요. 카드는 '+mmOf(ymAdd(ym,1))+'월에 결제돼요.':mmOf(ym)+'월에 통장에서 실제로 빠져나가는 돈이에요. 카드는 '+mmOf(prevYm(ym))+'월 사용분이에요.';
