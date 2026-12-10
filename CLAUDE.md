@@ -151,7 +151,7 @@
 - 테스트 중 나오는 `hasPendingWrites`/`docChanges` 오류는 스텁 한계로 무시 가능.
 - 시나리오 예: 대출/적금/예금 생성 → 일정·가계부 연동 확인; 가계부 고정비 금액 수정 → 대출 월 상환액 역반영; 연동 스위치 해제 → 고정비 종료; 보험 금액 인상(적용 시작월) → 이전 달 금액 보존.
 - Claude Code 환경에서는 가능하면 같은 방식으로 스텁을 만들어 테스트하거나 로컬 서버로 열어 확인.
-- **기본 점검 스크립트**: `node tests/smoke.js` → 문법 검사 + 휴대폰(390px)/PC(1280px)에서 5개 탭(sch/led/car/sub/set)이 열리는지, JS 오류가 없는지 확인. `stub.js` 사용, 외부 요청 차단. GitHub에 푸시/PR 때마다 Actions "기본 점검"이 자동 실행. 탭·섹션 id를 바꾸면 `tests/smoke.js`의 `TABS`도 같이 고칠 것.
+- **기본 점검 스크립트**: `node tests/smoke.js` → 문법 검사 + 휴대폰(390px)/PC(1280px)에서 5개 탭(sch/led/car/sub/set)이 열리는지, JS 오류가 없는지 확인. `stub.js` 사용, 외부 요청 차단. GitHub에 푸시/PR 때마다 Actions "기본 점검"이 자동 실행. 실행 환경은 `ubuntu-24.04`로 고정(2026-12-10 ubuntu-latest가 26.04로 바뀌며 `playwright install --with-deps` 글꼴 패키지가 없어 실패). 탭·섹션 id를 바꾸면 `tests/smoke.js`의 `TABS`도 같이 고칠 것.
 
 ## 11. 버전 이력 (요약)
 - 8.2 빠른 분류 팝업 / 8.3 삼성카드 알림톡 파싱 / 8.4 "다가오는 일정" 제거 / 8.5 PC 일정 레이아웃
