@@ -43,7 +43,10 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  const add=(d,o)=>{d=Math.min(Math.max(1,+d||1),last);(R[d]||(R[d]=[])).push(o);tot+=o.a};const FL=fxList(ym);
  FL.forEach(({it,v})=>{const cd=it.g==='card';
   if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}return}
-  const a=mode==='use'?useOf(it,v,ym):payOf(it,v,ym);if(a>0)add(v.d,{nm:it.nm,a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분':it.g==='ins'?'고정비':'고정 항목'})});
+  if(mode==='pay'&&pcOf(it)&&cAct(D[it.pc],ymAdd(ym,1)))return;
+  const a=mode==='use'?useOf(it,v,ym):payOf(it,v,ym);if(a>0)add(v.d,{nm:it.nm,a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분':(pcOf(it)?'카드 · '+D[it.pc].nm+' · ':'')+(it.g==='ins'?'고정비':'고정 항목')})});
+ if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcOf(it);if(!ci||!(v.a>0))return;const c=D[ci],cv=cAct(c,ym);
+  if(cv)add(cv.d,{nm:it.nm,a:v.a,ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분'})})}
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:'별도 관리'})});
  if(mode==='use'&&FL.some(({it})=>it.g==='card'&&cardLead(it,ym)))cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
