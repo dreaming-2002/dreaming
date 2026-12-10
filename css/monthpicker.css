@@ -84,3 +84,10 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .ctf{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--sub)}.ctf .ctd{font-size:11.5px}
 .ctx{margin-top:12px;padding:4px 12px 8px;border-radius:14px;background:var(--bg);border-top:3px solid var(--c)}
 .cxh{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px}.cxh b{font-size:14.5px}.cxh button{height:28px;padding:0 10px;font-size:12px}
+/* 일정 달력 3가지 보기(v10.10~): 일정 / 결제금액 / 사용금액 */
+#cv{margin:0 0 8px}#cv button{padding:7px 6px;font-size:13px}
+.cvs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;margin:2px 4px 8px;font-size:12.5px;color:var(--sub)}.cvs b{font-size:16px;color:var(--mc);letter-spacing:-.3px}.cvs small{font-size:11px}
+.cal.money .day.has{background:color-mix(in srgb,var(--mc) var(--h,8%),transparent)}.cal.money .day.has.sel{box-shadow:inset 0 0 0 1.5px var(--mc)}
+.cal.money .day .mo{display:block;margin-top:8px;text-align:right;font-size:11.5px;font-weight:700;color:var(--mc);letter-spacing:-.4px;white-space:nowrap;overflow:hidden}
+.cal.money .day .mn{display:block;text-align:right;font-size:9.5px;color:var(--sub);line-height:1.2}
+.cal.money .day{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}.cal.money .day .n{align-self:flex-start}.cal.money .day .mo{margin-top:auto}.cal.money .day .mn{order:2}
