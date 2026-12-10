@@ -57,7 +57,7 @@ function mkSubFromEv(id,e){const gi='g'+Date.now().toString(36)+'e';persist(gi,{
 function linkSub(doc,id,oldId){const want=$('#sk').checked&&doc.cat!=='주요행사',old=oldId&&D[oldId]&&D[oldId].sub&&D[D[oldId].sub]?D[oldId].sub:'';
  if(want){if(old){persist(old,{...D[old],en:evEn(doc)||D[old].en,ev:id});doc.sub=old}else{doc.sub=mkSubFromEv(id,doc);toast('가입현황에도 등록했어요. 금액·업체는 가입현황에서 채워 주세요.')}}
  else if(old){persist(old,{...D[old],ev:'',evFrom:false});toast('가입현황에는 그대로 남겨 뒀어요.')}}
-function rLinkAl(){if(view!=='sch'||!loaded)return;const L=by('e').filter(i=>{const e=D[i];return ['통신','보험'].includes(e.cat)&&!e.nx&&!(e.sub&&D[e.sub])&&!by('g').some(g=>D[g].ev===i)});if(!L.length)return;
+function rLinkAl(){if(view!=='sch'||!loaded)return;const L=by('e').filter(i=>{const e=D[i];return ['통신','보험'].includes(e.cat)&&!e.nx&&!(e.sub&&D[e.sub])&&!by('g').some(g=>D[g].ev===i||D[g].rv===i)});if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','📋 가입현황에 아직 없는 일정 '+L.length+'건'));
  L.slice(0,4).forEach(i=>{const e=D[i],r=mk('div','arow'),b=mk('button','','가입현황에 추가'),x=mk('button','','제외');r.appendChild(mk('span','',e.title));
   b.onclick=()=>{const gi=mkSubFromEv(i,e);persist(i,{...D[i],sub:gi});toast('가입현황에 추가했어요.')};x.onclick=()=>persist(i,{...D[i],nx:true});r.append(b,x);w.appendChild(r)});

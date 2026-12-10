@@ -26,6 +26,13 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
  {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
  let date='';if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
  return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
+/* v10.8 카드 할부: 총액을 n개월로 나눠 매달 같은 날짜로 1건씩(첫 달에 남는 원 단위). hb={g:묶음id,i,n,t:총액,d:원래 날짜} */
+const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
+function hbSplit(doc,n,base){const t=doc.amt,each=Math.floor(t/n),L=[];for(let i=0;i<n;i++)L.push([base+'h'+(i+1),{...doc,amt:each+(i===0?t-each*n:0),date:step(doc.date,i,'month',1),hb:{g:base,i:i+1,n,t,d:doc.date},memo:[doc.memo,(i+1)+'/'+n+'회 할부'].filter(Boolean).join(' · ')}]);return L}
+const hbOf=id=>{const h=D[id]&&D[id].hb;return h?by('t').filter(k=>D[k].hb&&D[k].hb.g===h.g):[]};
+function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId||lt!=='out'||!$('#cdk').checked);hbInfo()}
+function hbInfo(){const n=+$('#hbn').value||1,a=Math.round(+$('#a').value)||0;$('#hbi').textContent=n>1?'총액을 '+n+'개월로 나눠 이 날짜부터 매달 1건씩 넣어요'+(a?' (월 약 '+won(Math.floor(a/n))+')':'')+'. 카드 결제금액도 달마다 나뉘어 잡혀요.':''}
+function setHb(n){const S=$('#hbn');if(![...S.options].some(o=>+o.value===n)){const o=mk('option','',n+'개월');o.value=n;S.appendChild(o)}S.value=String(n);hbVis()}
 const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
 /* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
 const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
@@ -47,7 +54,7 @@ function saveBatch(){const ok=pbRows.filter(r=>r.on&&r.cat),miss=pbRows.filter(r
 $('#prs').onclick=()=>{const t=$('#pt').value,segs=splitMsgs(t);
  if(segs.length>1){const rows=segs.map(parseCard).filter(r=>r&&!r.cancel).map(r=>({amt:r.amt,shop:r.shop,date:r.date||TD(),cat:guessCat(r.shop)}));if(!rows.length){toast('금액을 찾지 못했어요.');return}renderBatch(rows);toast(rows.length+'건을 인식했어요. 분류를 확인하고 저장하세요.');return}
  $('#pbl').innerHTML='';const r=parseCard(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
- setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';
+ setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));
  toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
 const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
@@ -114,11 +121,12 @@ function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop).sort((a,b)=
 function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
- const match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat).toLowerCase().includes(q);
+ const a1=Math.max(0,+$('#dq1').value||0),a2=Math.max(0,+$('#dq2').value||0),match=x=>(!q||(shN(x)+' '+(x.memo||'')+' '+x.cat).toLowerCase().includes(q))&&(!a1||x.amt>=a1)&&(!a2||x.amt<=a2);
  const P1=A.filter(x=>(dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true)&&match(x));
  const pym=prevYm(ym),PS={};if(dper==='m')A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
  const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
  const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
+ if(q||a1||a2)rDetFind(ym,yr,match);else{
  $('#dt').textContent='분류별 지출 · '+won(tot)+' ('+rows.length+'개 분류)';
  const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
  rows.forEach(([k,v,sum])=>{const open=dsel===k,box=mk('div','cat'+(open?' open':'')),r=mk('div','item'),w=mk('div','it');
@@ -130,10 +138,24 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));sub.appendChild(hh);
     L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);sub.appendChild(d)})});box.appendChild(sub)}
   Dl.appendChild(box)});
+ }
  $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=dsel==='미분류'?'none':''}
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
+/* v10.8 세부내역 검색: 검색어·금액이 있으면 분류별 묶음 대신 찾은 내역을 날짜순으로 바로 보여줌 (수입 포함) */
+function rDetFind(ym,yr,match){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
+ const R=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date&&pf(x)&&match(x)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const so=R.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amt,0),si=R.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0);
+ $('#dt').textContent='검색 결과 '+R.length+'건 · 지출 '+won(so)+(si?' · 수입 '+won(si):'');
+ const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','dqh'),cl=mk('button','','검색 지우기');
+ hd.appendChild(mk('span','',(dper==='m'?mmOf(ym)+'월':dper==='y'?yr+'년':'전체 기간')+'에서 찾았어요'+(dper!=='a'?' · 더 찾으려면 위에서 "전체"':'')));
+ cl.onclick=()=>{['#dq','#dq1','#dq2'].forEach(k=>$(k).value='');rDet()};hd.appendChild(cl);Dl.appendChild(hd);
+ if(!R.length)Dl.appendChild(mk('div','empty','찾는 내역이 없어요.'));
+ R.slice(0,300).forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(x.auto?'📩 ':'')+(x.shop||x.cat)));
+  w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('led',x.id);
+  r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'')+won(x.amt)));Dl.appendChild(r)});
+ if(R.length>300)Dl.appendChild(mk('div','empty','최근 300건만 보여요. 검색어나 금액을 더 좁혀 보세요.'))}
 function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
@@ -162,16 +184,16 @@ function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(
 function openUncat(){let ov=$('#ucw');if(!ov){ov=mk('div');ov.id='ucw';document.body.appendChild(ov)}ov.className='on';drawUncat()}
 function closeUncat(){const ov=$('#ucw');if(ov)ov.className=''}
 function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
- const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1);
+ const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1).filter((x,_,A)=>!(x.hb&&A.some(y=>y.hb&&y.hb.g===x.hb.g&&y.hb.i<x.hb.i)));
  const bx=mk('div','ucb');bx.appendChild(mk('h3','','📩 분류를 골라 주세요'));
  if(!L.length){bx.appendChild(mk('div','tag','모두 분류했어요. 👍'))}
  else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요. (쇼핑몰은 매번 물어봐요)'));
   L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
-   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')));
+   inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')+(x.hb?' · '+x.hb.n+'개월 할부 (총 '+won(x.hb.t)+')':'')));
    const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
    LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
    sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=askShop(x.shop)?'':(x.shop||'');
-    by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)))persist(k,{...d,cat:c})});
+    by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)||(x.hb&&d.hb&&d.hb.g===x.hb.g)))persist(k,{...d,cat:c})});
     toast((x.shop||'내역')+' → '+c+' 저장했어요.');drawUncat()};
    row.append(inf,sl);bx.appendChild(row)})}
  const cl=mk('button','pri','닫기');cl.onclick=closeUncat;bx.appendChild(cl);

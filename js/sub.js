@@ -113,7 +113,7 @@ const wonS=n=>n>=10000&&n%10000===0?(n/10000)+'만원':won(n);
 function lkList(m,id){const o=D[id],L=[];if(!o)return L;const ok=i=>i&&D[i];
  if(m==='sub'||m==='ln'){if(ok(o.fx)){const f=D[o.fx],v=curV(f,TD().slice(0,7))||(f.h||[])[0];L.push({ic:'🔗',lb:'가계부',sb:v?(v.d>=31?'말일':v.d+'일')+' '+wonS(v.a):'',m:'fx',id:o.fx})}if(ok(o.ev))L.push({ic:'📅',lb:'일정',sb:o.ev&&D[o.ev].start?D[o.ev].start.slice(2).replace(/-/g,'.')+' 만기':'',m:'sch',id:o.ev})}
  else if(m==='fx'){if(ok(o.gs))L.push({ic:'📋',lb:'가입현황',sb:'',m:'sub',id:o.gs});if(ok(o.ls))L.push({ic:'🏦',lb:'자산·대출',sb:'',m:'ln',id:o.ls})}
- else if(m==='sch'){const g=o.sub&&D[o.sub]?o.sub:by('g').find(i=>D[i].ev===id),l=by('l').find(i=>D[i].ev===id);if(g){L.push({ic:'📋',lb:'가입현황',sb:'',m:'sub',id:g});if(ok(D[g].fx))L.push({ic:'🔗',lb:'가계부',sb:'',m:'fx',id:D[g].fx})}if(l){L.push({ic:'🏦',lb:'자산·대출',sb:'',m:'ln',id:l});if(ok(D[l].fx))L.push({ic:'🔗',lb:'가계부',sb:'',m:'fx',id:D[l].fx})}}
+ else if(m==='sch'){const g=o.sub&&D[o.sub]?o.sub:by('g').find(i=>D[i].ev===id||D[i].rv===id),l=by('l').find(i=>D[i].ev===id);if(g){L.push({ic:'📋',lb:'가입현황',sb:'',m:'sub',id:g});if(ok(D[g].fx))L.push({ic:'🔗',lb:'가계부',sb:'',m:'fx',id:D[g].fx})}if(l){L.push({ic:'🏦',lb:'자산·대출',sb:'',m:'ln',id:l});if(ok(D[l].fx))L.push({ic:'🔗',lb:'가계부',sb:'',m:'fx',id:D[l].fx})}}
  return L}
 function lkPills(m,id,na){const w=mk('div','');lkList(m,id).forEach(t=>{const b=mk('button','lkp',t.ic+' '+t.lb+(t.sb?' · '+t.sb:''));b.onclick=ev=>{ev.stopPropagation();closeSheet();setTimeout(()=>goTo(t.m,t.id),30)};w.appendChild(b)});(na||[]).forEach(x=>w.appendChild(mk('span','lkp n',x)));return w}
 function lkHist(f){const h=(f&&f.h||[]).slice();if(h.length<2)return null;return mk('div','lkhist','💰 금액 이력: '+h.map(v=>v.f.replace('-','.')+'부터 '+wonS(v.a)).join(' → '))}
@@ -155,3 +155,14 @@ function rInsAl(){if(view!=='sub'||sgv!=='a'||!loaded)return;
  F.filter(f=>!used.has(f)).slice(0,5).forEach(f=>{const x=D[f],v=curV(x,TD().slice(0,7))||x.h[0],r=mk('div','arow'),b=mk('button','','가입현황에 추가');r.appendChild(mk('span','','가계부: '+x.nm));
   b.onclick=()=>{const ng='g'+Date.now().toString(36)+'i',g={nm:x.nm,cat:'보험',co:'',amt:v?v.a:0,pd:v?v.d:0,st:x.st+'-01',en:'',memo:'',ev:'',evFrom:false,fx:f};if(x.ins)g.ins=x.ins;persist(ng,g);persist(f,{...x,gs:ng});toast('가입현황에 추가했어요.')};r.appendChild(b);w.appendChild(r)});
  $('#alerts').appendChild(w)}
+
+/* v10.8 갱신형 보험 → 갱신일 반복 일정(★ 주요, '가입현황 연동'). 가입일 + 갱신 주기(년)마다. 알림은 ★ 주요 일정 알림이 그대로 보냄 */
+let rvSeq=0;
+const rvWant=g=>{const I=g&&g.ins||{};return g&&g.cat==='보험'&&(I.r==='갱신'||I.r==='mix')&&I.ry>0&&!!g.st};
+function subRv(g,rv){const I=g.ins,ex=rv&&D[rv],ei=ex?rv:'e'+Date.now().toString(36)+'r'+(rvSeq++),o=ex?D[rv]:{done:{}};
+ const ev={...o,title:g.nm+' 갱신',type:'repeat',unit:'year',n:I.ry,start:step(g.st,1,'year',I.ry),key:ex?o.key!==false:true,cat:'보험',memo:'가입현황 연동'};
+ if(!ex||['title','unit','n','start','memo','cat'].some(k=>o[k]!==ev[k]))persist(ei,ev);return ei}
+/* 알림 대상 요약: ★ 일정 중 가입현황·카드·자산대출에서 연결된 것, 빠진 갱신일 */
+function ntSrc(){const t=TD(),E=by('e').filter(i=>D[i].key),lk=E.filter(i=>AUTOM.includes(D[i].memo)),miss=by('g').filter(i=>rvWant(D[i])&&!(D[i].rv&&D[D[i].rv]));
+ const cnt=re=>lk.filter(i=>re.test(D[i].title||'')).length,ren=cnt(/갱신$/),exp=lk.length-ren;
+ return{all:E.length,exp,ren,miss}}

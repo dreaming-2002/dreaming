@@ -17,6 +17,9 @@ function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me]
  $('#ntsam').classList.toggle('hide',!ntSam()); $('#nton').checked=c.on;$('#ntbody').classList.toggle('dim',!c.on);
  const W=$('#ntd');W.innerHTML='';NT_DAYS.forEach(([v,l])=>{const b=mk('button',c.days.includes(v)?'on':'',l);b.onclick=()=>{const s=new Set(ntCfg().days);s.has(v)?s.delete(v):s.add(v);if(!s.size){toast('하나 이상은 골라 주세요.');return}ntSave({days:[...s].sort((a,b)=>b-a)})};W.appendChild(b)});
  const H=$('#nthr');if(!H.options.length){for(let h=6;h<=22;h++){const o=mk('option','',(h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시');o.value=h;H.appendChild(o)}}H.value=c.hr;
+ {const S=ntSrc();$('#ntsrc').textContent='★ 주요 일정 '+S.all+'건이 알림 대상이에요 (가입현황·카드·자산대출에서 연결된 만기 '+S.exp+'건 · 보험 갱신 '+S.ren+'건 포함). 가입현황에서 \'일정 연동\'을 켜 두면 만기일·갱신일도 자동으로 같이 알려줘요.';
+  $('#ntfixw').classList.toggle('hide',!S.miss.length);$('#ntfix').textContent='빠진 보험 갱신일 '+S.miss.length+'건 일정에 등록';
+  $('#ntfix').onclick=()=>{const M=ntSrc().miss;M.forEach(i=>{const g=D[i];persist(i,{...g,rv:subRv(g,g.rv)})});toast('보험 갱신일 '+M.length+'건을 ★ 일정에 등록했어요.');rNtf()}}
  const n=Object.keys(c.tk).length;$('#ntst').textContent=!c.on?'꺼짐':mine?'이 기기 받는 중':n?'기기 '+n+'대':'기기 등록 필요';
  $('#ntdev').textContent=mine?'이 기기 알림 끄기':'이 기기에서 알림 받기';
  const L=Object.entries(c.tk).map(([k,v])=>(k===me?'✓ ':'· ')+(v.nm||'기기')+' (등록 '+(v.at||'')+')'+(k===me?' · 지금 이 기기':''));
