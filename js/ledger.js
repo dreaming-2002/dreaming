@@ -30,7 +30,9 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
 const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
 function hbSplit(doc,n,base){const t=doc.amt,each=Math.floor(t/n),L=[];for(let i=0;i<n;i++)L.push([base+'h'+(i+1),{...doc,amt:each+(i===0?t-each*n:0),date:step(doc.date,i,'month',1),hb:{g:base,i:i+1,n,t,d:doc.date},memo:[doc.memo,(i+1)+'/'+n+'회 할부'].filter(Boolean).join(' · ')}]);return L}
 const hbOf=id=>{const h=D[id]&&D[id].hb;return h?by('t').filter(k=>D[k].hb&&D[k].hb.g===h.g):[]};
-function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId||lt!=='out'||!$('#cdk').checked);hbInfo()}
+function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId||lt!=='out'||!$('#cdk').checked);{const c=$('#tcw');if(c)c.classList.toggle('hide',lt!=='out'||!$('#cdk').checked)}hbInfo()}
+/* 카드 거래의 카드사(t.cn, v10.12~): 가계부에 있는 카드 항목의 카드사만 보여 줌 */
+function tcnFill(v){const S=$('#tcn');S.innerHTML='';const o=mk('option','','카드사 모름 (첫 카드 항목에 합산)');o.value='';S.appendChild(o);const ks=[...new Set(by('f').filter(i=>D[i].g==='card').map(i=>itCo(D[i])).filter(Boolean))];if(v&&!ks.includes(v))ks.push(v);ks.forEach(k=>{const x=mk('option','',coNm(k));x.value=k;S.appendChild(x)});S.value=v||''}
 function hbInfo(){const n=+$('#hbn').value||1,a=Math.round(+$('#a').value)||0;$('#hbi').textContent=n>1?'총액을 '+n+'개월로 나눠 이 날짜부터 매달 1건씩 넣어요'+(a?' (월 약 '+won(Math.floor(a/n))+')':'')+'. 카드 결제금액도 달마다 나뉘어 잡혀요.':''}
 function setHb(n){const S=$('#hbn');if(![...S.options].some(o=>+o.value===n)){const o=mk('option','',n+'개월');o.value=n;S.appendChild(o)}S.value=String(n);hbVis()}
 const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
@@ -51,10 +53,10 @@ function saveBatch(){const ok=pbRows.filter(r=>r.on&&r.cat),miss=pbRows.filter(r
  ok.forEach((r,i)=>persist('t'+Date.now().toString(36)+i,{type:'out',amt:r.amt,cat:r.cat,date:r.date,memo:'',shop:r.shop.trim(),card:true}));
  pbRows=pbRows.filter(r=>!(r.on&&r.cat));toast(ok.length+'건을 저장했어요.'+(miss?' 분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''));
  if(pbRows.length)renderBatch(pbRows);else{$('#pbl').innerHTML='';closeSheet()}}
-$('#prs').onclick=()=>{const t=$('#pt').value,segs=splitMsgs(t);
+$('#prs').onclick=()=>{const t=$('#pt').value;{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}const segs=splitMsgs(t);
  if(segs.length>1){const rows=segs.map(parseCard).filter(r=>r&&!r.cancel).map(r=>({amt:r.amt,shop:r.shop,date:r.date||TD(),cat:guessCat(r.shop)}));if(!rows.length){toast('금액을 찾지 못했어요.');return}renderBatch(rows);toast(rows.length+'건을 인식했어요. 분류를 확인하고 저장하세요.');return}
  $('#pbl').innerHTML='';const r=parseCard(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
- setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));
+ setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
  toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
 const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
@@ -63,8 +65,9 @@ function fxList(ym){return by('f').map(i=>({id:i,...D[i]})).filter(it=>ym>=it.st
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g==='card'&&ym>=x.st&&(!x.en||ym<=x.en)).sort((a,b)=>a.id<b.id?-1:1);return L.length>0&&L[0].id===it.id};
-const payOf=(it,v,ym)=>{if(it.g!=='card')return v.a;const p=it.p||{};return p[ym]!=null?p[ym]:(((it.u||{})[prevYm(ym)]||0)+(cardLead(it,ym)?cardSum(prevYm(ym)):0))};
-const useOf=(it,v,ym)=>it.g==='card'?(((it.u||{})[ym]||0)+(cardLead(it,ym)?cardSum(ym):0)):v.a;
+/* v10.12~: 카드 사용 내역은 카드사별 카드 항목에 나눠 담음(cardsIn/txItem, js/cards.js). 결제는 미매입 이월(bm) 반영, 실제 청구액(직접 입력 p / 결제예정 문자 bl)이 있으면 그 금액에서 이 카드 자동납부 고정비를 뺀 만큼 */
+const payOf=(it,v,ym)=>{if(it.g!=='card')return v.a;const b=billOf(it,ym),pm=prevYm(ym);return b?Math.max(0,b.a-pcSum(it.id,pm)):((it.u||{})[pm]||0)+cSum(it,pm,true)};
+const useOf=(it,v,ym)=>it.g==='card'?(((it.u||{})[ym]||0)+cSum(it,ym,false)):v.a;
 function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt');
  [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['ins','확정 고정비 · 보험 · 대출 등','#D97706'],['','기타 고정 항목','#16A34A']].forEach(([g,nm,col])=>{const L=c.L.filter(x=>(x.it.g||'')===g);if(!L.length)return;
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0))));
@@ -97,7 +100,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  const GN={card:lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',ins:'확정 고정비 · 보험 · 대출 등','':'기타 고정 항목'},SN={card:lbasis==='use'?'카드 사용 소계':'카드 결제 소계',ins:'확정 고정비 소계'};
  ['card','ins',''].forEach(g=>{const G=c.L.filter(x=>(x.it.g||'')===g);if(!G.length)return;T.appendChild(mk('div','grp',GN[g]));let pd=0,st=0;
   G.forEach(({it,v})=>{const pay=amtOf(it,v,ym);st+=pay;const r=mk('div','trow'+(g==='ins'?' ins':'')),n=mk('span','',it.nm);
-   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));if(it.gs&&D[it.gs])n.appendChild(mk('small','tg','🔗 가입현황'));
+   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));if(g==='card'&&lbasis!=='use'&&billOf(it,ym))n.appendChild(mk('small','tg','청구액'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));if(it.gs&&D[it.gs])n.appendChild(mk('small','tg','🔗 가입현황'));
    const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');if(nt)n.appendChild(mk('small','nt',nt));
    const a=mk('span','amt',won(pay));if(g==='card')a.appendChild(mk('small','nt',lbasis==='use'?'결제 '+won(payOf(it,v,ym)):'사용 '+won(useOf(it,v,ym))));
    r.append(mk('span','',v.d!==pd?v.d+'일':''),n,a);pd=v.d;r.onclick=()=>openSheet('fx',it.id);T.appendChild(r)});
