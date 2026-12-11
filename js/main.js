@@ -28,7 +28,7 @@ $('#lnfx').onchange=lnYN;
 $('#ipd').onchange=()=>{if(mod==='sub'){$('#lkx').checked=!$('#ipd').checked}insVis()};
 $('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').checked=INS_RX.test($('#fn').value);insVis()}});
 $$('#sg button').forEach(b=>b.onclick=()=>{sgv=b.dataset.sg;render()});
-$('#pastebtn').onclick=()=>{openSheet('led');setTimeout(()=>$('#pt').focus(),60)};
+$('#pastebtn').onclick=()=>{openSheet('led');$('#ptd').open=true;setTimeout(()=>$('#pt').focus(),60)};
 $$('#cv button').forEach(b=>b.onclick=()=>{calv=b.dataset.c;try{localStorage.setItem('calv',calv)}catch(e){}render()});
 $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});
 $$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});
@@ -71,3 +71,5 @@ if('serviceWorker' in navigator){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
  }).catch(()=>{});
 }
+/* 알림 상자를 '닫기'로 지우면 '확인할 것 N건' 숫자도 바로 맞춤(v10.15) */
+new MutationObserver(R=>{if(R.some(r=>[...r.removedNodes].some(n=>n.classList&&n.classList.contains('alert'))))alFold()}).observe($('#alerts'),{childList:true});

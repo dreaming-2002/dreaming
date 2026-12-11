@@ -1,9 +1,18 @@
 // 캐시 이름은 앱 버전(APP_VERSION)을 따라감: index.html이 'sw.js?v=버전'으로 등록 → 버전이 바뀌면 새 서비스워커가 설치되고 옛 캐시는 삭제됨
 const V=new URL(location.href).searchParams.get('v')||'0';
 const C='home-'+V;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>new Request(u,{cache:'reload'})))).catch(()=>{}));self.skipWaiting()});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+// 인터넷 없이 켜기(v10.15): Firebase 코드·글꼴(다른 주소)도 휴대폰에 저장. 주소에 버전이 들어 있어 내용이 안 바뀌므로 버전이 올라가도 지우지 않음
+const X='home-ext-1',EXT=/^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/|cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard)/;
+const FB=['app','auth','firestore','messaging'].map(n=>'https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js');
+const preExt=()=>caches.open(X).then(c=>Promise.all(FB.map(u=>c.match(u).then(m=>m||fetch(u,{mode:'no-cors'}).then(res=>c.put(u,res)))))).catch(()=>{});
+self.addEventListener('install',e=>{e.waitUntil(Promise.all([preExt(),caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>new Request(u,{cache:'reload'})))).catch(()=>{})]));self.skipWaiting()});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==X).map(k=>caches.delete(k)))));self.clients.claim()});
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
+ // 다른 주소의 Firebase 코드·글꼴: 저장된 게 있으면 바로 쓰고(빠름·인터넷 없어도 됨), 없으면 받아서 저장
+ if(EXT.test(r.url)){const css=r.url.startsWith('https://fonts.googleapis.com/');
+  e.respondWith(caches.open(X).then(c=>c.match(r).then(m=>{const get=()=>fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res});
+   if(m){if(css)get().catch(()=>{});return m}return get()})));return}
+ if(new URL(r.url).origin!==location.origin)return;
  // 네트워크 우선 + 브라우저 HTTP 캐시 무시(no-cache) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
  e.respondWith(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
 // 주요 일정 알림(v9.6): Apps Script가 FCM으로 보낸 알림을 표시(앱이 꺼져 있어도 동작)
