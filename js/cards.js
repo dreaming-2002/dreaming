@@ -1,0 +1,98 @@
+/* 카드사별 결제일 · 결제예정금액 문자 · 미매입 이월 (v10.12~) */
+// 1일~말일 사용분이 다음 달에 청구되는 결제일 (2026-12 카드고릴라·알면좋은 등 정리 기준, 카드사 사정에 따라 바뀔 수 있어 설정에서 고칠 수 있음)
+const CARDCO=[{k:'hd',nm:'현대카드',re:/현대/,d:12},{k:'sh',nm:'신한카드',re:/신한/,d:14},{k:'kb',nm:'KB국민카드',re:/KB|국민/,d:14},{k:'ss',nm:'삼성카드',re:/삼성/,d:13},{k:'nh',nm:'NH농협카드',re:/농협|NH/,d:14},{k:'hn',nm:'하나카드',re:/하나/,d:13},{k:'wr',nm:'우리카드',re:/우리/,d:14},{k:'lt',nm:'롯데카드',re:/롯데/,d:14}];
+const MYCO=['hd','sh','kb','ss','nh'];
+// 글에서 카드사 찾기: 'OO카드'를 먼저, 없으면 은행 이름(출금 계좌)이 아닌 것 중 가장 앞에 나온 것
+const coKey=s=>{s=String(s||'');for(const tail of ['\\s*카드','(?!\\s*은행)']){let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')'+tail));if(m&&m.index<bi){bi=m.index;best=c.k}});if(best)return best}return ''};
+const coNm=k=>(CARDCO.find(c=>c.k===k)||{}).nm||'';
+const coDef=k=>(CARDCO.find(c=>c.k===k)||{}).d||14;
+const itCo=it=>it.co||coKey(it.nm);
+const txCo=t=>t.cn||(t.src==='sms'?'kb':t.src==='kakao'?'ss':'');
+const bmOf=t=>t.bm||t.date.slice(0,7);
+const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
+// m월 사용분을 담을 카드 항목들(그 달 또는 다음 달에 있는 카드 항목, id 순 → 첫 항목이 '카드사 모름' 내역을 받음)
+const cardsIn=m=>by('f').filter(i=>D[i].g==='card'&&(cActS(D[i],m)||cActS(D[i],ymAdd(m,1)))).sort();
+function txItem(t,L){const k=txCo(t),h=k&&L.find(i=>itCo(D[i])===k);return h||L[0]||''}
+// 카드 항목 it에 잡히는 m월 사용 내역. pay=true면 청구 기준(미매입으로 넘긴 bm 반영), false면 실제로 쓴 날 기준
+function cTx(it,m,pay){const L=cardsIn(m);if(!L.includes(it.id))return[];return by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&(pay?bmOf(x):x.date.slice(0,7))===m&&txItem(x,L)===it.id})}
+const cSum=(it,m,pay)=>cTx(it,m,pay).reduce((s,i)=>s+(D[i].amt||0),0);
+// 이 카드로 자동납부되는 고정비(m월분) 합계
+const pcSum=(cid,m)=>fxList(m).reduce((s,{it,v})=>s+(pcOf(it)===cid?v.a:0),0);
+// 실제 청구액: 직접 입력(p) > 결제예정 문자(bl). 둘 다 '카드 자동납부 고정비 포함 총액'
+const billOf=(it,ym)=>{const p=(it.p||{})[ym];if(p!=null)return{a:p,src:'직접 입력'};const b=(it.bl||{})[ym];return b?{a:b.a,src:'결제예정 문자',at:b.at,ok:b.ok}:null};
+const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,true)+pcSum(it.id,pm)};
+// 결제일이 토·일이면 다음 월요일로 (공휴일은 반영 안 함)
+function bday(ym,d){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1);d=Math.min(Math.max(1,+d||1),last);const w=new Date(y,m-1,d).getDay(),n=w===6?2:w===0?1:0;return n&&d+n<=last?{d:d+n,sh:true}:{d,sh:false}}
+
+/* 결제예정금액 문자 */
+const BILL_RE=/결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
+const bnumOf=()=>(D['zCfg']||{}).bnum||{};
+function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s)||/승인|취소/.test(s.replace(/결제\s*예정/g,'')))return null;
+ const i=s.search(BILL_RE),am=s.slice(i).match(/([\d,]{2,})\s*원/)||s.match(/([\d,]{2,})\s*원/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>=0))return null;
+ let co='';const dg=digits(s),bn=bnumOf();for(const k in bn){const n=digits(bn[k]);if(n.length>=7&&dg.includes(n)){co=k;break}}if(!co)co=coKey(s);
+ const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;let mo=0;
+ const m1=s.match(/(\d{1,2})\s*월\s*(?:\d{1,2}\s*일\s*)?(?:결제|청구|출금|납부)/);if(m1)mo=+m1[1];
+ if(!mo){const ds=[...s.matchAll(/(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?:^|[^\d\/.])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/g)].map(x=>[+(x[1]||x[3]),+(x[2]||x[4])]).filter(([a,b])=>a>=1&&a<=12&&b>=1&&b<=31);
+  if(ds.length){const sc=([a,b])=>{let y=cy;if(a<cm-6)y++;else if(a>cm+6)y--;return y*400+a*32+b};mo=ds.sort((p,q)=>sc(q)-sc(p))[0][0]}}
+ let y=cy;if(mo){if(mo<cm-6)y++;else if(mo>cm+6)y--}else{mo=now.getDate()<=20?cm:cm+1;if(mo>12){mo=1;y++}}
+ return{amt,co,ym:y+'-'+P(mo)}}
+// 결제예정 문자를 그 카드 항목의 그 달 청구액으로 저장 (쓰기 1번)
+function applyBill(r){const L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],r.ym)).sort(),id=r.co?L.find(i=>itCo(D[i])===r.co):(L.length===1?L[0]:'');
+ if(!id)return{why:r.co?coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일에서 등록)':'어느 카드사 문자인지 모르겠어요'};
+ const c=D[id],b=(c.bl||{})[r.ym];if(!(b&&b.a===r.amt))persist(id,{...c,bl:{...(c.bl||{}),[r.ym]:{a:r.amt,at:TD()}}});
+ const it={id,...D[id]},df=r.amt-expOf(it,r.ym);return{id,nm:c.nm,df}}
+const billMsg=(o,r)=>o.why?'결제예정 문자: '+o.why:'💳 '+o.nm+' '+mmOf(r.ym)+'월 결제예정 '+won(r.amt)+' 반영'+(o.df?' · 앱 계산과 '+won(Math.abs(o.df))+' 차이 (가계부에서 확인)':' · 앱 계산과 같아요');
+
+/* 미매입 이월: 청구액과 앱 계산이 다르면 말일 무렵 내역을 다음 달 청구로 넘기거나(앱 > 청구) 지난달 말일 내역을 이번 청구로 가져옴(청구 > 앱) */
+function subsetHit(L,tg){const n=Math.min(L.length,14);let best=null;for(let m=1;m<(1<<n);m++){let s=0,c=0;for(let i=0;i<n;i++)if(m>>i&1){s+=D[L[i]].amt||0;c++}if(s===tg&&(!best||c<best.c))best={m,c}}return best?L.slice(0,n).filter((_,i)=>best.m>>i&1):[]}
+function lateTx(it,m){const[y,mo]=m.split('-').map(Number),lim=dim(y,mo-1)-4;return cTx(it,m,true).filter(i=>D[i].date.slice(0,7)===m&&+D[i].date.slice(8)>=lim).sort((a,b)=>D[a].date<D[b].date?1:-1)}
+function cbFill(e,ym){const W=$('#cbw');if(!W)return;W.innerHTML='';if(!e||!edId||e.g!=='card'){W.classList.add('hide');return}W.classList.remove('hide');
+ const it={id:edId,...e},pm=prevYm(ym),b=billOf(it,ym),ex=expOf(it,ym),u=(it.u||{})[pm]||0,cs=cSum(it,pm,true),ps=pcSum(edId,pm);
+ W.appendChild(mk('div','nth',mmOf(ym)+'월 결제 확인 ('+mmOf(pm)+'월 사용분)'));
+ const bx=mk('div','sbox cbx'),row=(a,b2,cl)=>{const r=mk('div','cbr'+(cl?' '+cl:''));r.append(mk('span','',a),mk('b','',b2));bx.appendChild(r)};
+ row('앱 계산',won(ex));
+ bx.appendChild(mk('small','',[cs?'문자·직접 입력 내역 '+won(cs):'',u?'직접 입력 사용액 '+won(u):'',ps?'카드 자동납부 고정비 '+won(ps):''].filter(Boolean).join(' + ')||'잡힌 사용 내역 없음'));
+ row('실제 청구액',b?won(b.a):'아직 없음');if(b)bx.appendChild(mk('small','',b.src+(b.at?' · '+b.at.slice(5).replace('-','/')+' 받음':'')));
+ const df=b?b.a-ex:0;if(b)row('차이',df?(df>0?'+':'-')+won(Math.abs(df)):'같아요 👍',df?'warn':'');W.appendChild(bx);
+ if(!b){W.appendChild(mk('div','tag sinf','매달 초에 오는 카드사 "결제예정금액" 문자가 자동 수신되거나, 가계부 → 거래 추가 → 문자 붙여넣기에 넣으면 여기서 비교해요.'));}
+ const moved=cTx(it,pm,true).filter(i=>D[i].date.slice(0,7)!==pm),out=by('t').filter(i=>{const x=D[i];return x.card&&x.bm===ym&&x.date&&x.date.startsWith(pm)&&txItem(x,cardsIn(pm))===edId});
+ const list=(ttl,L,btn,fn,pre)=>{if(!L.length)return;W.appendChild(mk('div','tag',ttl));const B=mk('div','sbox cbl'),ck={};
+  L.forEach(i=>{const x=D[i],lb=mk('label','cbt'),c=document.createElement('input');c.type='checkbox';c.checked=!!(pre&&pre.includes(i));ck[i]=c;lb.append(c,mk('span','',x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)),mk('b','',won(x.amt)));B.appendChild(lb)});
+  const bt=mk('button','',btn);bt.onclick=()=>{const S=L.filter(i=>ck[i].checked);if(!S.length){toast('옮길 내역을 체크해 주세요.');return}S.forEach(i=>fn(i));cbFill(D[edId],ym)};const sb=mk('div','sbt');sb.appendChild(bt);B.appendChild(sb);W.appendChild(B)};
+ const setBm=(i,v)=>{const o={...D[i]};if(v&&v!==o.date.slice(0,7))o.bm=v;else delete o.bm;persist(i,o)};
+ if(b&&df<0){const L=lateTx(it,pm);W.appendChild(mk('div','tag sinf','앱 계산보다 '+won(-df)+' 적게 청구됐어요. '+mmOf(pm)+'월 말일 무렵 사용분이 아직 매입되지 않아 다음 달로 넘어갔을 수 있어요.'+(L.length?'':' 말일 무렵(마지막 5일) 이 카드 내역이 없어요.')));
+  list('넘어간 내역을 체크하면 '+mmOf(ymAdd(ym,1))+'월 결제로 옮겨요'+(subsetHit(L,-df).length?' (금액이 딱 맞는 내역을 미리 체크했어요)':''),L,'체크한 내역 다음 달 결제로 넘기기',i=>setBm(i,ym),subsetHit(L,-df))}
+ if(b&&df>0){const L=lateTx(it,prevYm(pm)).filter(i=>!D[i].bm);W.appendChild(mk('div','tag sinf','앱 계산보다 '+won(df)+' 더 청구됐어요. 지난달 말일 사용분이 이번에 같이 청구됐거나, 연회비·해외 결제·할부 이자일 수 있어요.'));
+  list(mmOf(prevYm(pm))+'월 말일 무렵 내역 중 이번 결제에 들어간 것을 체크하세요'+(subsetHit(L,df).length?' (금액이 딱 맞는 내역을 미리 체크했어요)':''),L,'체크한 내역 이번 결제로 가져오기',i=>setBm(i,pm),subsetHit(L,df))}
+ if(moved.length)list('다른 달에서 이번 결제로 옮겨 온 내역',moved,'체크한 내역 원래 달로 되돌리기',i=>setBm(i,''));
+ if(out.length)list('다음 달 결제로 넘긴 내역',out,'체크한 내역 되돌리기',i=>setBm(i,''));
+ if(b&&b.src==='결제예정 문자'&&df){const sb=mk('div','sbt'),ok=mk('button','',b.ok?'차이 알림 다시 켜기':'차이 그대로 두기 (알림 끄기)'),rm=mk('button','','문자 청구액 지우기');
+  ok.onclick=()=>{const c=D[edId],bl={...(c.bl||{})};bl[ym]={...bl[ym],ok:!b.ok};persist(edId,{...c,bl});cbFill(D[edId],ym)};
+  rm.onclick=()=>{const c=D[edId],bl={...(c.bl||{})};delete bl[ym];persist(edId,{...c,bl});cbFill(D[edId],ym)};sb.append(ok,rm);W.appendChild(sb)}}
+// 이번 달 결제예정 문자와 앱 계산이 다르면 알림 (가계부·일정 탭)
+function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const ym=TD().slice(0,7),L=[];
+ by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym))return;const b=(c.bl||{})[ym];if(!b||b.ok)return;const df=b.a-expOf({id:i,...c},ym);if(df)L.push({i,c,b,df})});if(!L.length)return;
+ const w=mk('div','alert');w.appendChild(mk('b','','💳 결제예정금액이 앱 계산과 달라요 · 말일 사용분이 넘어갔는지 확인해 주세요'));
+ L.forEach(({i,c,b,df})=>{const r=mk('div','arow'),s=mk('span','',c.nm+' '+won(b.a));s.appendChild(mk('small','','앱보다 '+won(Math.abs(df))+(df<0?' 적음':' 많음')));const bt=mk('button','','확인');
+  bt.onclick=()=>{lvw='s';lmo=prs(ym+'-01');setView('led');openSheet('fx',i)};r.append(s,bt);w.appendChild(r)});$('#alerts').appendChild(w)}
+
+/* 달력: 카드사별 출금 (결제금액 = 카드 사용분 + 이 카드로 자동납부된 고정비) */
+function cardPays(ym){const R={},pm=prevYm(ym);fxList(ym).forEach(({it,v})=>{if(it.g!=='card')return;const a=payOf(it,v,ym)+pcSum(it.id,pm);if(!(a>0))return;const b=bday(ym,v.d);(R[b.d]||(R[b.d]=[])).push({id:it.id,nm:it.nm,a,sh:b.sh,bill:!!billOf(it,ym)})});return R}
+const cpShort=nm=>String(nm||'').replace(/\s*카드$/,'').replace(/^NH\s*/,'')||nm;
+
+/* 설정 → 카드 결제일 */
+function rCco(){const B=$('#ccol');if(!B)return;B.innerHTML='';const ym=TD().slice(0,7),act=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym));
+ const row=c=>{const has=act.find(i=>itCo(D[i])===c.k),v=has?(curV(D[has],ym)||D[has].h[0]):null,r=mk('div','ssw cco'),lb=mk('label'),ck=document.createElement('input');ck.type='checkbox';ck.dataset.k=c.k;ck.checked=!!has;
+  lb.append(ck,mk('span','',c.nm));if(has&&D[has].nm!==c.nm)lb.appendChild(mk('small','',' ('+D[has].nm+')'));const sl=mk('select');sl.dataset.k=c.k;
+  for(let d=1;d<=28;d++){const o=mk('option','',d+'일'+(d===c.d?' (기본)':''));o.value=d;sl.appendChild(o)}sl.value=String(v?Math.min(28,v.d):c.d);r.append(lb,sl);return r};
+ CARDCO.filter(c=>MYCO.includes(c.k)).forEach(c=>B.appendChild(row(c)));
+ const dt=mk('details','sdt'),sm=mk('summary','','다른 카드사');dt.appendChild(sm);CARDCO.filter(c=>!MYCO.includes(c.k)).forEach(c=>dt.appendChild(row(c)));if(CARDCO.some(c=>!MYCO.includes(c.k)&&act.some(i=>itCo(D[i])===c.k)))dt.open=true;B.appendChild(dt);
+ const n=act.filter(i=>!itCo(D[i])).length;$('#ccoi').textContent=n?'카드사를 알 수 없는 카드 항목 '+n+'개는 카드사를 모르는 내역을 받아요. (가계부 카드 항목에서 카드사를 고를 수 있어요)':'';
+ if(document.activeElement!==$('#kbn'))$('#kbn').value=bnumOf().kb||'';$('#ccst').textContent=act.length?'카드 '+act.length+'개':'등록하기'}
+$('#ccosv').onclick=()=>{const ym=TD().slice(0,7);let nw=0,ch=0;
+ $$('#ccol input[type=checkbox]').forEach((ck,j)=>{const k=ck.dataset.k,d=+$('#ccol select[data-k="'+k+'"]').value||coDef(k),has=by('f').find(i=>D[i].g==='card'&&cActS(D[i],ym)&&itCo(D[i])===k);
+  if(has){const c=JSON.parse(JSON.stringify(D[has])),cv=curV(c,ym)||c.h[0];if(!ck.checked)return;if(cv.d!==d||c.co!==k){if(cv.d!==d){c.h=c.h.filter(x=>x.f!==ym);c.h.push({f:ym,d,a:cv.a||0});c.h.sort((x,y)=>x.f<y.f?-1:1)}c.co=k;persist(has,c);ch++}return}
+  if(!ck.checked)return;persist('f'+Date.now().toString(36)+j+k,{nm:coNm(k),st:ym,en:'',h:[{f:ym,d,a:0}],g:'card',co:k,u:{},p:{}});nw++});
+ toast(nw||ch?(nw?'카드 '+nw+'개를 가계부에 등록':'')+(nw&&ch?', ':'')+(ch?ch+'개 결제일 변경':'')+'했어요. 일정 달력 결제일에 출금이 보여요.':'바뀐 게 없어요.')};
+$('#kbnsv').onclick=()=>{const v=$('#kbn').value.trim();if(v&&digits(v).length<7){toast('발신번호를 숫자 7자리 이상으로 넣어 주세요.');return}const c=D['zCfg']||{},bn={...(c.bnum||{})};if(v)bn.kb=v;else delete bn.kb;persist('zCfg',{...c,bnum:bn});toast(v?'KB국민카드 결제예정 문자 번호를 저장했어요.':'번호를 지웠어요.')};
+$('#fco').onchange=()=>{const k=$('#fco').value;if(!k||edId)return;if(!$('#fn').value.trim())$('#fn').value=coNm(k);if(!$('#fd').value)$('#fd').value=coDef(k)};

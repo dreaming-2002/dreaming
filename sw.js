@@ -1,7 +1,7 @@
 // 캐시 이름은 앱 버전(APP_VERSION)을 따라감: index.html이 'sw.js?v=버전'으로 등록 → 버전이 바뀌면 새 서비스워커가 설치되고 옛 캐시는 삭제됨
 const V=new URL(location.href).searchParams.get('v')||'0';
 const C='home-'+V;
-self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/notify.js','js/report.js','js/main.js'].map(u=>new Request(u,{cache:'reload'})))).catch(()=>{}));self.skipWaiting()});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>new Request(u,{cache:'reload'})))).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
  // 네트워크 우선 + 브라우저 HTTP 캐시 무시(no-cache) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
