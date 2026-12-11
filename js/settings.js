@@ -84,7 +84,7 @@ async function handleInbox(d){const m=d.data();if(m.st)return;const hold=(why)=>
   const ch=CHANNELS.find(c=>c.id===m.src);
   if(!ch||!inbCfg.on[ch.id])return hold('이 수신 채널이 꺼져 있어요');
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
-  {const bl=parseBill(m.text);if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
+  {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?'kb':m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
   const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold('카드 승인 문자로 읽지 못했어요');
   const date=r.date||TD(),shop=r.shop||'(사용처 미확인)';
   if(r.cancel){const hg=by('t').find(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.hb.d,date))<=10});
