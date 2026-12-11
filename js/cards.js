@@ -25,7 +25,7 @@ const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,t
 function bday(ym,d){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1);d=Math.min(Math.max(1,+d||1),last);const w=new Date(y,m-1,d).getDay(),n=w===6?2:w===0?1:0;return n&&d+n<=last?{d:d+n,sh:true}:{d,sh:false}}
 
 /* 결제예정금액 문자 */
-const BILL_RE=/카드\s*대금|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
+const BILL_RE=/카드\s*대금|명세서|결제\s*금액\s*[:：]|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
 const bnumOf=()=>(D['zCfg']||{}).bnum||{};
 function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s)||/승인|취소/.test(s.replace(/결제\s*예정/g,'')))return null;
  const i=s.search(BILL_RE),am=s.slice(i).match(/([\d,]{2,})\s*원/)||s.match(/([\d,]{2,})\s*원/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>=0))return null;
