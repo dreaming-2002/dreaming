@@ -25,13 +25,13 @@ const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,t
 function bday(ym,d){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1);d=Math.min(Math.max(1,+d||1),last);const w=new Date(y,m-1,d).getDay(),n=w===6?2:w===0?1:0;return n&&d+n<=last?{d:d+n,sh:true}:{d,sh:false}}
 
 /* 결제예정금액 문자 */
-const BILL_RE=/결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
+const BILL_RE=/카드\s*대금|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
 const bnumOf=()=>(D['zCfg']||{}).bnum||{};
 function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s)||/승인|취소/.test(s.replace(/결제\s*예정/g,'')))return null;
  const i=s.search(BILL_RE),am=s.slice(i).match(/([\d,]{2,})\s*원/)||s.match(/([\d,]{2,})\s*원/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>=0))return null;
- let co='';const dg=digits(s),bn=bnumOf();for(const k in bn){const n=digits(bn[k]);if(n.length>=7&&dg.includes(n)){co=k;break}}if(!co)co=coKey(s);
+ let co=coKey(s);if(!co){const dg=digits(s),bn=bnumOf();for(const k in bn){const w=String(bn[k]||'').trim(),n=digits(w);if(n.length>=7?dg.includes(n):w&&s.includes(w)){co=k;break}}}
  const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;let mo=0;
- const m1=s.match(/(\d{1,2})\s*월\s*(?:\d{1,2}\s*일\s*)?(?:결제|청구|출금|납부)/);if(m1)mo=+m1[1];
+ const m1=s.match(/(\d{1,2})\s*월\s*(?:\d{1,2}\s*일\s*)?(?:결제|청구|출금|납부|카드\s*대금)/);if(m1)mo=+m1[1];
  if(!mo){const ds=[...s.matchAll(/(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?:^|[^\d\/.])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/g)].map(x=>[+(x[1]||x[3]),+(x[2]||x[4])]).filter(([a,b])=>a>=1&&a<=12&&b>=1&&b<=31);
   if(ds.length){const sc=([a,b])=>{let y=cy;if(a<cm-6)y++;else if(a>cm+6)y--;return y*400+a*32+b};mo=ds.sort((p,q)=>sc(q)-sc(p))[0][0]}}
  let y=cy;if(mo){if(mo<cm-6)y++;else if(mo>cm+6)y--}else{mo=now.getDate()<=20?cm:cm+1;if(mo>12){mo=1;y++}}
@@ -94,5 +94,5 @@ $('#ccosv').onclick=()=>{const ym=TD().slice(0,7);let nw=0,ch=0;
   if(has){const c=JSON.parse(JSON.stringify(D[has])),cv=curV(c,ym)||c.h[0];if(!ck.checked)return;if(cv.d!==d||c.co!==k){if(cv.d!==d){c.h=c.h.filter(x=>x.f!==ym);c.h.push({f:ym,d,a:cv.a||0});c.h.sort((x,y)=>x.f<y.f?-1:1)}c.co=k;persist(has,c);ch++}return}
   if(!ck.checked)return;persist('f'+Date.now().toString(36)+j+k,{nm:coNm(k),st:ym,en:'',h:[{f:ym,d,a:0}],g:'card',co:k,u:{},p:{}});nw++});
  toast(nw||ch?(nw?'카드 '+nw+'개를 가계부에 등록':'')+(nw&&ch?', ':'')+(ch?ch+'개 결제일 변경':'')+'했어요. 일정 달력 결제일에 출금이 보여요.':'바뀐 게 없어요.')};
-$('#kbnsv').onclick=()=>{const v=$('#kbn').value.trim();if(v&&digits(v).length<7){toast('발신번호를 숫자 7자리 이상으로 넣어 주세요.');return}const c=D['zCfg']||{},bn={...(c.bnum||{})};if(v)bn.kb=v;else delete bn.kb;persist('zCfg',{...c,bnum:bn});toast(v?'KB국민카드 결제예정 문자 번호를 저장했어요.':'번호를 지웠어요.')};
+$('#kbnsv').onclick=()=>{const v=$('#kbn').value.trim();const c=D['zCfg']||{},bn={...(c.bnum||{})};if(v)bn.kb=v;else delete bn.kb;persist('zCfg',{...c,bnum:bn});toast(v?'저장했어요.':'지웠어요.')};
 $('#fco').onchange=()=>{const k=$('#fco').value;if(!k||edId)return;if(!$('#fn').value.trim())$('#fn').value=coNm(k);if(!$('#fd').value)$('#fd').value=coDef(k)};
