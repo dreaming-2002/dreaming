@@ -31,7 +31,7 @@ function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>(
   const sm=G.length+'건 · 월 '+won(G.reduce((s,x)=>s+gAmt(x),0)),c0=isI?'보험':c,gr=mk('div','tg1');let box=L;
   if(isI&&!byK){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(c||'?').slice(0,1)),mk('b','',c||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
   else L.appendChild(mk('div','dh',(isI?'🏷 ':'')+(c||'기타')+' · '+sm));
-  G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c0],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',gAmt(x)?won(gAmt(x)):'-'));
+  G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c0],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');if(isI)k.classList.add('nost');k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',gAmt(x)?won(gAmt(x)):'-'));
    if(byK){const w=whoOf(x),bd=mk('span','whot',w||'미지정');bd.style.setProperty('--c',whoC(w));LB.appendChild(bd)}
    const m1=[x.co,x.pd?'매월 '+x.pd+'일':'',x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx]||x.ev&&D[x.ev])LB.appendChild(lkPills('sub',x.id));if(x.fx&&D[x.fx]){{const hh=lkHist(D[x.fx]);if(hh)LB.appendChild(hh)}}
    if(x.en){const d=dd(x.en,t);RB.appendChild(mk('small',d<=90?'late':'','만기 '+sd2(x.en)+' · '+(d<0?'만료':d===0?'D-day':'D-'+d)))}
