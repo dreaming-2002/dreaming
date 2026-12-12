@@ -44,7 +44,7 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  FL.forEach(({it,v})=>{const cd=it.g==='card';
   if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}return}
   if(mode==='pay'&&pcOf(it)&&cAct(D[it.pc],ymAdd(ym,1)))return;
-  const a=mode==='use'?useOf(it,v,ym):payOf(it,v,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):{d:v.d},bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.sh?' · '+v.d+'일이 주말이라 다음 영업일':'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(pcOf(it)?'카드 · '+D[it.pc].nm+' · ':'')+(it.g==='ins'?'고정비':'고정 항목')})});
+  const a=mode==='use'?useOf(it,v,ym):payOf(it,v,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):{d:v.d},bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.sh?' · '+v.d+'일이 주말이라 다음 영업일':'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(pcOf(it)?'카드 · '+D[it.pc].nm+' · ':'')+'고정비'})});
  if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcOf(it);if(!ci||!(v.a>0))return;const c=D[ci],cv=cAct(c,ym);
   if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:v.a,ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분'})})}
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:'별도 관리'})});
