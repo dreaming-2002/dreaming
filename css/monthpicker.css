@@ -144,3 +144,21 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 /* v10.23 가입현황 한눈에 보기: 보험 피보험자 소제목 */
 .ovp{font-size:12px;font-weight:700;color:var(--sub);padding:8px 0 2px;border-top:1px solid var(--line)}
 .ovp+.ovr{border-top:0}
+
+/* v10.26 보험 목록: 사람별 색 묶음 + 묶기/정렬 */
+.insbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 10px}
+.iseg{display:flex;align-items:center;gap:4px}
+.iseg span{font-size:12px;color:var(--sub);margin-right:2px}
+.iseg button{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink)}
+.iseg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.whog{--c:#868E96;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:14px;padding:10px 10px 4px;margin:0 0 14px}
+.whoh{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.whoh b{font-size:16px;color:var(--c)}
+.whoh small{margin-left:auto;font-size:12px;color:var(--sub)}
+.whoa{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.whot{--c:#868E96;display:inline-block;align-self:flex-start;width:fit-content;font-size:11px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:1px 7px;margin:2px 0}
+#sf button.whob{border-color:var(--c);color:var(--c)}
+#sf button.whob.on{background:var(--c);color:#fff}
+.ovp{--c:var(--sub)}
+.ovp.whoc{color:var(--c);display:flex;align-items:center;gap:6px}
+.ovp.whoc::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c)}
