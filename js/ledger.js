@@ -22,9 +22,9 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
  const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)(\d{4})\s*(?=승인|취소)/);
  const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
  const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
- const skip=/Web발신|국외발신|확인된|카드\s*\d{4}|^(승인|취소|승인취소)$|\d\s*원|고객명|승인시각|누적|한 달|님$|^\d{1,2}\/\d{1,2}/;
+ const skip=/Web발신|국외발신|확인된|카드\s*\d{4}|^(승인|취소|승인취소)$|\d\s*원|고객명|승인시각|누적|한 달|님$|^\d{1,2}\/\d{1,2}|^\[?\s*(?:KB)?\s*(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)?\s*카드\s*\]?$|^[\d\-\s]{7,}$|^(자동납부|정기결제|일시불|\d+\s*개월)$/;
  let shop=(lines.filter(x=>!skip.test(x))[0])||'';
- if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/누적/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
+ if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/\d{1,2}\/\d{1,2}/g,'').replace(/자동납부|정기결제/g,'').replace(/누적/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
  {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
  let date='';if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
  return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
