@@ -26,6 +26,7 @@ $('#lkx').onchange=()=>{lkxT=true;insVis()};
 $('#lnev').onchange=lnYN;
 $('#lnfx').onchange=lnYN;
 $('#ipd').onchange=()=>{if(mod==='sub'){$('#lkx').checked=!$('#ipd').checked}insVis()};
+$('#fn').addEventListener('input',ikAuto);
 $('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').checked=INS_RX.test($('#fn').value);insVis()}});
 $$('#sg button').forEach(b=>b.onclick=()=>{if(b.dataset.sg==='all')sgv='all';else if(sgv==='all'){let k='ins';try{k=localStorage.getItem('sgf')||'ins'}catch(e){}sgv=k}sgSave();render()});
 $('#adx').onclick=()=>$('#addw').classList.remove('open');
