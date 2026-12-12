@@ -162,3 +162,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .ovp{--c:var(--sub)}
 .ovp.whoc{color:var(--c);display:flex;align-items:center;gap:6px}
 .ovp.whoc::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c)}
+
+/* v10.28 보험 카드 앞 상태 색줄 없앰(가족 색 띠만 남김) */
+#sl .tile.nost{border-left:0;background:var(--card)}
+#sl .tile.nost:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
