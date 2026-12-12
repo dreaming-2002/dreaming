@@ -26,7 +26,7 @@ function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>(
  if(up){const d=dd(up.en,t);$('#sn').textContent=up.nm+' · '+(d===0?'D-day':'D-'+d)}else $('#sn').textContent='-';
  const isI=F.k==='ins',cs=isI?(insG==='k'?kindList(A):whoList(A)):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',c||'미지정');if(isI&&insG!=='k'&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
  const L=$('#sl');L.innerHTML='';if(!B.length)L.appendChild(mk('div','empty',F.k==='ins'?'+ 보험 추가로 가입한 보험을 등록해 보세요.':'+ 통신·구독 추가로 통신·인터넷, 구독, 렌탈 내역을 등록해 보세요.'));
-  if(isI&&A.length)L.appendChild(insBar());if(isI&&B.length)L.appendChild(phLegend());
+  if(isI&&B.length)L.appendChild(phLegend());
  const byK=isI&&insG==='k';(isI?(byK?kindList(B):whoList(B)):SC).forEach(c=>{const G=B.filter(x=>isI?(byK?insKind(x):whoOf(x))===c:(SC.includes(x.cat)?x.cat:'기타')===c).sort(isI?insOrd:telSort);if(!G.length)return;
   const sm=G.length+'건 · 월 '+won(G.reduce((s,x)=>s+gAmt(x),0)),c0=isI?'보험':c,gr=mk('div','tg1');let box=L;
   if(isI&&!byK){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(c||'?').slice(0,1)),mk('b','',c||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
@@ -228,12 +228,9 @@ const insSort=(a,b)=>kindIdx(a)-kindIdx(b)||(a.nm||'').localeCompare(b.nm||'');
 const telSort=(a,b)=>SC.indexOf(SC.includes(a.cat)?a.cat:'기타')-SC.indexOf(SC.includes(b.cat)?b.cat:'기타')||gAmt(b)-gAmt(a)||(a.nm||'').localeCompare(b.nm||'');
 /* v10.26 보험 목록: 묶기(사람별/종류별)·정렬(종류/금액/이름)·사람별 색 */
 const WHOC={'아빠':'#2563EB','엄마':'#DB2777','큰딸':'#059669','작은딸':'#EA580C'},whoC=w=>WHOC[w]||(w?'#7C3AED':'#868E96');
-let insG='p',insS='k';try{insG=localStorage.getItem('insg')||'p';insS=localStorage.getItem('inss')||'k'}catch(e){}
+const insG='p',insS='k';/* v10.29: 묶기·정렬 버튼 뺌 — 사람별 묶기 + 종류 순만 */
 const kindList=A=>[...new Set(A.map(insKind))].sort((a,b)=>{const i=n=>{const j=KIND.findIndex(k=>k[0]===n);return j<0?99:j};return i(a)-i(b)});
 const insOrd=(a,b)=>insS==='a'?gAmt(b)-gAmt(a)||insSort(a,b):insS==='n'?(a.nm||'').localeCompare(b.nm||''):insSort(a,b);
-function insBar(){const w=mk('div','insbar'),seg=(lab,opts,v,set)=>{const g=mk('div','iseg');g.appendChild(mk('span','',lab));opts.forEach(([k,n])=>{const b=mk('button',k===v?'on':'',n);b.type='button';b.onclick=()=>set(k);g.appendChild(b)});return g};
- w.append(seg('묶기',[['p','👤 사람별'],['k','🏷 종류별']],insG,k=>{insG=k;sf='전체';try{localStorage.setItem('insg',k)}catch(e){}rSub()}),
-  seg('정렬',[['k','종류'],['a','금액'],['n','이름']],insS,k=>{insS=k;try{localStorage.setItem('inss',k)}catch(e){}rSub()}));return w}
 /* v10.24 보험 입력창: 피보험자 = 가족 버튼(아빠·엄마·큰딸·작은딸·직접), 보험 종류 = 버튼(상품명으로 자동 선택, 눌러서 바꾸기) */
 let whoX=false;
 function whoDraw(){const w=$('#iwho').value.trim(),P=$('#whop'),cus=whoX||(w&&!WHO.includes(w));P.innerHTML='';
