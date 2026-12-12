@@ -165,3 +165,27 @@ function rAsk(){const L=$('#askl');if(!L)return;L.innerHTML='';const a=askList()
 $$('#stg [data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,open=!b.classList.contains('on');
  $$('#stg [data-p]').forEach(x=>x.classList.toggle('on',open&&x===b));$$('#set .stp').forEach(p=>p.classList.toggle('hide',!(open&&p.id===k)));
  if(open){const p=$('#'+k);setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}});
+/* v10.21 보험 가입현황 모두 지우기 (1회용) — 보험(g.cat==='보험')과 그 가계부 고정비·갱신 일정만. 대출·적금(f.ls, 자산·대출과 같은 이름) 고정비는 지우지 않고 연결만 풀어요. */
+function insClrPlan(){const G=by('g').filter(i=>D[i].cat==='보험'),gs=new Set(G),del=new Set(),keep=new Set();
+ const lnF=i=>{const f=D[i];return !!(f.ls||lnMatch(f.nm))};
+ G.forEach(i=>{const x=D[i].fx;if(x&&D[x])(lnF(x)?keep:del).add(x)});
+ by('f').forEach(i=>{const f=D[i];if(f.gs&&gs.has(f.gs)&&!del.has(i)&&!keep.has(i))(lnF(i)?keep:del).add(i)});
+ /* 연결 안 된 보험 고정비도 남기면 앱이 가입현황에 보험을 다시 자동으로 만들어서 같이 지워요(autoInsLink와 같은 조건) */
+ by('f').forEach(i=>{const f=D[i];if(del.has(i)||keep.has(i)||f.g!=='ins'||f.nl||lnF(i))return;if(f.gs&&D[f.gs])return;if(f.ins||INS_RX.test(f.nm||''))del.add(i)});
+ return {G,del:[...del],keep:[...keep]}}
+function insClrRun(){const P=insClrPlan(),gs=new Set(P.G);
+ P.keep.forEach(i=>{const o={...D[i]};delete o.gs;delete o.ins;o.nl=true;persist(i,o)});
+ P.del.forEach(i=>persist(i,null));
+ P.G.forEach(i=>{const g=D[i];if(!g)return;if(g.rv&&D[g.rv])persist(g.rv,null);if(g.ev&&D[g.ev]){if(g.evFrom){const e={...D[g.ev]};delete e.sub;persist(g.ev,e)}else persist(g.ev,null)}});
+ by('e').forEach(i=>{if(D[i].sub&&gs.has(D[i].sub)){const e={...D[i]};delete e.sub;persist(i,e)}});
+ P.G.forEach(i=>{if(D[i])persist(i,null)});return P}
+$('#insclr').onclick=async()=>{const b=$('#insclr'),r=$('#insres');if(!loaded){r.textContent='데이터를 불러온 뒤에 눌러 주세요.';return}
+ const P=insClrPlan(),nm=a=>a.map(i=>D[i].nm||'(이름 없음)').join(', ');
+ if(!P.G.length&&!P.del.length){r.textContent='지울 보험이 없어요.';b.textContent='지울 목록 보기';delete b.dataset.arm;return}
+ if(!b.dataset.arm){r.innerHTML='';r.append(mk('div','','가입현황 보험 '+P.G.length+'건: '+(nm(P.G)||'없음')),mk('div','','가계부 고정비 '+P.del.length+'건(모든 달): '+(nm(P.del)||'없음')));if(P.keep.length)r.append(mk('div','','그대로 두는 대출·적금 고정비 '+P.keep.length+'건(연결만 풀어요): '+nm(P.keep)));
+  b.dataset.arm='1';b.textContent='위 목록 모두 지우기';b.style.color='var(--warn)';b.style.borderColor='var(--warn)';return}
+ if(!confirm('보험 '+P.G.length+'건과 가계부 고정비 '+P.del.length+'건을 지울까요?\n지우기 직전에 자동 백업해요(백업 목록에서 복원 가능).'))return;
+ delete b.dataset.arm;b.textContent='지울 목록 보기';b.style.color='';b.style.borderColor='';r.textContent='백업 중…';
+ let ok=false;try{ok=await makeBackup('pre')}catch(e){}
+ if(!ok){r.textContent='백업이 안 돼서 지우지 않았어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';return}
+ const R=insClrRun();r.textContent='보험 '+R.G.length+'건, 가계부 고정비 '+R.del.length+'건을 지웠어요. 되돌리려면 위 백업 목록에서 방금 생긴 \'복원·불러오기 전\' 백업을 복원하세요.';toast('보험 가입현황을 모두 지웠어요.')};
