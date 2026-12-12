@@ -99,3 +99,28 @@ $('#ccosv').onclick=()=>{const ym=TD().slice(0,7);let nw=0,ch=0;
  toast(nw||ch?(nw?'카드 '+nw+'개를 가계부에 등록':'')+(nw&&ch?', ':'')+(ch?ch+'개 결제일 변경':'')+'했어요. 일정 달력 결제일에 출금이 보여요.':'바뀐 게 없어요.')};
 $('#kbnsv').onclick=()=>{const v=$('#kbn').value.trim();const c=D['zCfg']||{},bn={...(c.bnum||{})};if(v)bn.kb=v;else delete bn.kb;persist('zCfg',{...c,bnum:bn});toast(v?'저장했어요.':'지웠어요.')};
 $('#fco').onchange=()=>{const k=$('#fco').value;if(!k||edId)return;if(!$('#fn').value.trim())$('#fn').value=coNm(k);if(!$('#fd').value)$('#fd').value=coDef(k)};
+
+/* KB스타뱅킹 입금 알림 → 가계부 수입 (v10.32~). 정한 보낸 사람(zCfg.inc=[{w,c}])이 들어간 입금만 넣고, 나머지 입금·출금 알림은 넣지 않음 */
+function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입출금/g,'');if(!/입금/.test(s)||/입금\s*(예정|하세요|해\s*주)/.test(s))return null;
+ const s3=s.replace(/잔액\s*[:：]?\s*[\d,]+\s*원?/g,' ');
+ const am=s3.match(/입금\s*[:：]?\s*([\d,]{2,})\s*원?/)||s3.match(/([\d,]{3,})\s*원/)||s3.match(/(\d{1,3}(?:,\d{3})+)/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>0))return null;
+ let date='';{const m=s3.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)||s3.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/);if(m){const now=new Date();let y=now.getFullYear();if(new Date(y,+m[1]-1,+m[2])-now>864e5)y--;date=y+'-'+P(+m[1])+'-'+P(+m[2])}}
+ const rest=s3.replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
+  .replace(/[\d*][\d*\-]{4,}/g,'\n').replace(/[\d,]+\s*원?/g,'\n').replace(/[가-힣]{1,2}\*[가-힣*]{0,3}\s*(님|회원님)?/g,'\n').replace(/[:：▶·|]/g,' ');
+ const from=(rest.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[가-힣A-Za-z]{2,}/.test(x)&&!/^(KB|님|원)$/.test(x))[0]||'').slice(0,40);
+ return{amt,date,from}}
+const isWdr=t=>{const s=String(t||'').replace(/입출금/g,'');return /출금|이체/.test(s)&&!/입금/.test(s)};
+const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
+const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
+const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
+const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
+function depDoc(dp,c){return{type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank'}}
+function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
+ if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));
+ a.forEach(r=>{const b=mk('button','',r.w+' → '+r.c+' ✕');b.title='목록에서 빼기';b.onclick=()=>{incSave(incList().filter(x=>x!==r));toast(r.w+' → 이제 넣지 않아요.')};L.appendChild(b)})}
+$('#inca').onclick=()=>{const w=$('#incn').value.trim(),c=$('#incc').value||'급여';if(!w){$('#incn').focus();return}if(incList().some(r=>r.w.toUpperCase()===w.toUpperCase())){toast('이미 있어요.');return}incSave([...incList(),{w,c}]);$('#incn').value='';toast(w+' 입금은 '+c+'(으)로 넣어요.')};
+// 가계부 맨 위: 그 달 들어온 돈과 남는 돈(들어온 돈 − 결제금액)
+function rInSum(ym,pay){const E=$('#lin');if(!E)return;const L=by('t').filter(i=>{const x=D[i];return x.type==='in'&&x.date&&x.date.startsWith(ym)}),n=L.reduce((s,i)=>s+(D[i].amt||0),0);E.innerHTML='';
+ const a=mk('span','','💰 들어온 돈 ');a.appendChild(mk('b','',won(n)));E.appendChild(a);
+ if(n){const df=n-pay,b=mk('span','lnet '+(df>=0?'up':'dn'),' · 남는 돈 '+(df>=0?'+':'-')+won(Math.abs(df)));b.title='들어온 돈 − 결제금액';E.appendChild(b)}
+ const ad=mk('button','slnk','+ 수입');ad.onclick=e=>{e.stopPropagation();openSheet('led');setLt('in');$('#s').value=ym===TD().slice(0,7)?TD():ym+'-01'};E.appendChild(ad)}
