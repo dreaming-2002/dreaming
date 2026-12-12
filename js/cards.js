@@ -120,7 +120,3 @@ function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList()
  a.forEach(r=>{const b=mk('button','',r.w+' → '+r.c+' ✕');b.title='목록에서 빼기';b.onclick=()=>{incSave(incList().filter(x=>x!==r));toast(r.w+' → 이제 넣지 않아요.')};L.appendChild(b)})}
 $('#inca').onclick=()=>{const w=$('#incn').value.trim(),c=$('#incc').value||'급여';if(!w){$('#incn').focus();return}if(incList().some(r=>r.w.toUpperCase()===w.toUpperCase())){toast('이미 있어요.');return}incSave([...incList(),{w,c}]);$('#incn').value='';toast(w+' 입금은 '+c+'(으)로 넣어요.')};
 // 가계부 맨 위: 그 달 들어온 돈과 남는 돈(들어온 돈 − 결제금액)
-function rInSum(ym,pay){const E=$('#lin');if(!E)return;const L=by('t').filter(i=>{const x=D[i];return x.type==='in'&&x.date&&x.date.startsWith(ym)}),n=L.reduce((s,i)=>s+(D[i].amt||0),0);E.innerHTML='';
- const a=mk('span','','💰 들어온 돈 ');a.appendChild(mk('b','',won(n)));E.appendChild(a);
- if(n){const df=n-pay,b=mk('span','lnet '+(df>=0?'up':'dn'),' · 남는 돈 '+(df>=0?'+':'-')+won(Math.abs(df)));b.title='들어온 돈 − 결제금액';E.appendChild(b)}
- const ad=mk('button','slnk','+ 수입');ad.onclick=e=>{e.stopPropagation();openSheet('led');setLt('in');$('#s').value=ym===TD().slice(0,7)?TD():ym+'-01'};E.appendChild(ad)}

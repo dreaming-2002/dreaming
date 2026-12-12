@@ -167,8 +167,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sl .tile.nost{border-left:0;background:var(--card)}
 #sl .tile.nost:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
 /* v10.32 가계부 맨 위 들어온 돈 */
-#lhb .hin{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:6px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,#16A34A 7%,var(--card));font-size:13px;color:var(--ink)}
-#lhb .hin b{color:#15803D}
-#lhb .hin .lnet.up{color:#15803D;font-weight:600}
-#lhb .hin .lnet.dn{color:var(--warn);font-weight:600}
-#lhb .hin .slnk{margin-left:auto;font-size:12.5px}
+/* v10.34 결제·사용 달력의 들어온 돈(입금) */
+.cvs .cin{color:#15803D}.cvs .cin b{color:#15803D;font-size:14px}
+.cal.money .day .mi{display:block;order:3;text-align:right;font-size:10px;font-weight:700;color:#15803D;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;line-height:1.3}.cal.money .day .n+.mi{margin-top:auto}
+.item.cini .amt.in{color:#15803D}

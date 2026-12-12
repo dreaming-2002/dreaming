@@ -50,16 +50,18 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:'별도 관리'})});
  if(mode==='use'&&FL.some(({it})=>it.g==='card'&&cardLead(it,ym)))cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
+function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(x.type!=='in'||!x.date||!x.date.startsWith(ym))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
  {const S=$('#cvs');S.classList.toggle('hide',!mv);S.innerHTML='';if(mv){const l=mk('span','',(m+1)+'월 '+CVN[calv]+' 합계 ');l.appendChild(mk('b','',won(M.tot)));S.appendChild(l);
+  {const I=incDays(ym);if(I.tot){const q=mk('span','cin','💰 들어온 돈 ');q.appendChild(mk('b','','+'+won(I.tot)));S.appendChild(q)}}
   S.appendChild(mk('small','',calv==='pay'?'통장에서 빠져나가는 날 기준':'실제로 쓴 날 기준'+(M.nd.length?' · 날짜 없는 카드 사용 '+won(M.nd.reduce((s,x)=>s+x.a,0))+' 포함':'')));S.style.setProperty('--mc',col)}}
- const CPM=mv?{}:cardPays(ym),C=$('#cal');C.innerHTML='';C.classList.toggle('money',mv);if(mv)C.style.setProperty('--mc',col);'일월화수목금토'.split('').forEach(w=>C.appendChild(mk('div','dow',w)));
+ const CPM=mv?{}:cardPays(ym),C=$('#cal');C.innerHTML='';C.classList.toggle('money',mv);const IM=mv?incDays(ym):null;if(mv)C.style.setProperty('--mc',col);'일월화수목금토'.split('').forEach(w=>C.appendChild(mk('div','dow',w)));
  const f=new Date(y,m,1);f.setDate(1-f.getDay());
  for(let i=0;i<42;i++){const d=new Date(f);d.setDate(f.getDate()+i);const s=ymd(d);
   const b=mk('button','day'+(d.getMonth()!==m?' out':'')+(s===t?' today':'')+(s===sel?' sel':'')+(d.getDay()===0?' sun':d.getDay()===6?' sat':''));b.appendChild(mk('span','n',d.getDate()));
-  if(mv){const L=d.getMonth()===m&&M.R[d.getDate()];if(L){const sum=L.reduce((a,x)=>a+x.a,0);b.classList.add('has');b.style.setProperty('--h',Math.round(6+sum/mx*22)+'%');b.appendChild(mk('span','mo',swon(sum)));if(L.length>1)b.appendChild(mk('span','mn',L.length+'건'))}}
+  if(mv){const L=d.getMonth()===m&&M.R[d.getDate()];if(L){const sum=L.reduce((a,x)=>a+x.a,0);b.classList.add('has');b.style.setProperty('--h',Math.round(6+sum/mx*22)+'%');b.appendChild(mk('span','mo',swon(sum)));if(L.length>1)b.appendChild(mk('span','mn',L.length+'건'))}{const IN=d.getMonth()===m&&IM.R[d.getDate()];if(IN)b.appendChild(mk('span','mi','+'+swon(IN.reduce((a,x)=>a+x.a,0))))}}
   else{const L=ids.filter(id=>occurs(D[id],s)),CP=d.getMonth()===m&&CPM[d.getDate()]||[],n=L.length+CP.length;
   L.slice(0,2).forEach(id=>{const e=D[id],dn=(e.done||{})[keyOf(e,s)];{const c=mk('span','chip'+(dn?' dn':s<t?' late':''),e.title);c.style.borderLeft='3px solid '+(ECC[e.cat]||ECC['기타']);b.appendChild(c)}});
   CP.slice(0,Math.max(0,2-L.length)).forEach(x=>b.appendChild(mk('span','chip cpay',cpShort(x.nm)+' '+swon(x.a))));
@@ -68,8 +70,10 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
  const sd=prs(sel),dh=(sd.getMonth()+1)+'월 '+sd.getDate()+'일 ('+'일월화수목금토'[sd.getDay()]+')'+(sel===t?' · 오늘':'');
  const Dl=$('#dlist');Dl.innerHTML='';
  if(mv){const sm=sel.slice(0,7),MM=sm===ym?M:moneyDays(sm,calv),L=MM.R[sd.getDate()]||[],sum=L.reduce((a,x)=>a+x.a,0);$('#dtt').textContent=dh+(sum?' · '+CVN[calv]+' '+won(sum):'');
-  if(!L.length)Dl.appendChild(mk('div','empty',calv==='pay'?'이 날은 빠져나가는 돈이 없어요.':'이 날은 쓴 돈이 없어요.'));
+  const IL=(sm===ym?IM:incDays(sm)).R[sd.getDate()]||[];
+  if(!L.length&&!IL.length)Dl.appendChild(mk('div','empty',calv==='pay'?'이 날은 빠져나가는 돈이 없어요.':'이 날은 쓴 돈이 없어요.'));
   L.forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.nm));if(x.tg)w.appendChild(mk('div','tag',x.tg));w.onclick=()=>{if(x.ty!=='led')lmo=new Date(sd.getFullYear(),sd.getMonth(),1);openSheet(x.ty,x.id)};r.append(w,mk('div','amt',won(x.a)));Dl.appendChild(r)});
+  IL.forEach(x=>{const r=mk('div','item cini'),w=mk('div','it');w.appendChild(mk('b','','💰 '+x.nm+' 입금'));w.appendChild(mk('div','tag',x.c));w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt in','+'+won(x.a)));Dl.appendChild(r)});
   return}
  $('#dtt').textContent=dh;
  const dl=ids.filter(id=>occurs(D[id],sel)),cp=(sel.slice(0,7)===ym?CPM:cardPays(sel.slice(0,7)))[sd.getDate()]||[];if(!dl.length&&!cp.length)Dl.appendChild(mk('div','empty','이 날은 일정이 없어요.'));dl.forEach(id=>Dl.appendChild(item(id,sel)));
