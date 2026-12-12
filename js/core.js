@@ -18,18 +18,28 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
  if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
  else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco()}}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
-function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert')];
+function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];
  if(!L.length){alOpen=false;return}
  const T=L.map(a=>{const b=a.querySelector('b');return(b?b.textContent:'').replace(/^[^\p{L}\p{N}]+/u,'').replace(/\s*·\s*확인해 주세요$/,'').trim()}).filter(Boolean);
  const bar=mk('button','alsum'+(alOpen?' on':''));bar.type='button';bar.setAttribute('aria-expanded',alOpen);
  bar.append(mk('b','','🔔 확인할 것 '+L.length+'건'),mk('span','',T.join(' · ')),mk('i','',alOpen?'접기':'펼치기'));
- bar.onclick=()=>{alOpen=!alOpen;alFold()};A.prepend(bar);L.forEach(a=>a.classList.toggle('hide',!alOpen))}
+ bar.onclick=()=>{alOpen=!alOpen;alFold()};{const u=A.querySelector(':scope>.upd');if(u)u.after(bar);else A.prepend(bar)}L.forEach(a=>a.classList.toggle('hide',!alOpen))}
 const tile=(c,f)=>{const t=mk('div','tile');t.style.setProperty('--c',c);if(f)t.onclick=f;return t};
 const prevYm=ym=>{const[y,m]=ym.split('-').map(Number);return ymd(new Date(y,m-2,1)).slice(0,7)};
 const ymAdd=(ym,n)=>{const[a,b]=ym.split('-').map(Number),t=a*12+(b-1)+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
 window.alert=toast;
 function setView(v){view=v;$$('section').forEach(s=>s.classList.toggle('on',s.id===v));$$('#nv [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#add').textContent='+ '+V[v]+' 추가';$('#add').classList.toggle('hide',v==='set');render()}
+/* 옛 버전 기기에 업데이트 안내(v10.36): 가장 새 버전을 data/zVer에 적어 두고(새 버전이 처음 열릴 때 1번 쓰기), 이 기기 버전이 낮으면 맨 위에 안내 */
+const vNum=v=>String(v||'0').split('.').map(Number);
+const vCmp=(a,b)=>{const x=vNum(a),y=vNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+let verW=false;
+function rVerAl(){if(!loaded)return;const v=(D.zVer||{}).v;
+ if(!v||vCmp(APP_VERSION,v)>0){if(!verW){verW=true;persist('zVer',{v:APP_VERSION,at:Date.now()})}return}
+ if(vCmp(APP_VERSION,v)>=0)return;
+ const w=mk('div','alert upd'),b=mk('button','','지금 업데이트');w.append(mk('b','','⬆️ 새 버전 '+v+'이 있어요'),b);w.title='이 기기는 '+APP_VERSION;
+ b.onclick=async()=>{b.disabled=true;b.textContent='업데이트 중…';try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),1200)};
+ $('#alerts').prepend(w)}

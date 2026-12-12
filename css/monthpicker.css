@@ -171,3 +171,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .cvs .cin{color:#15803D}.cvs .cin b{color:#15803D;font-size:14px}
 .cal.money .day .mi{display:block;order:3;text-align:right;font-size:10px;font-weight:700;color:#15803D;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;line-height:1.3}.cal.money .day .n+.mi{margin-top:auto}
 .item.cini .amt.in{color:#15803D}
+/* 옛 버전 기기 업데이트 안내(v10.36) — 접히지 않는 한 줄 */
+.alert.upd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#EEF4FF;border-left-color:#2563EB;box-shadow:0 6px 18px -14px rgba(37,99,235,.6)}
+.alert.upd>b{color:#1D4ED8;font-size:14px}.alert.upd button{margin-left:auto}.alert.upd button{color:#1D4ED8;font-weight:700}

@@ -14,6 +14,11 @@ async function makeBackup(kind){const o=snapData(),n=Object.keys(o).length;if(!c
  const str=JSON.stringify(o);if(str.length>900000){toast('백업 용량이 너무 커요. 오래된 데이터를 정리해 주세요.');return false}
  const t=Date.now();await BKS().doc('b'+t).set({t,kind,ver:APP_VERSION,n,data:str});try{await META().set({last:t},{merge:true})}catch(e){}
  const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete();return true}
+/* 삭제 직전 자동 백업(v10.36): 입력창 '삭제'를 두 번 눌러 실제로 지울 때, 지우기 전 데이터를 백업. 하루 1개(같은 날은 최근 것으로 덮어쓰기), 쓰기 1번 */
+let bkDelDay='';
+function delBackup(){const o=snapData(),n=Object.keys(o).length;if(!col||!loaded||!n)return;const str=JSON.stringify(o);if(str.length>900000)return;
+ const t=Date.now(),day=TD(),id='bdel'+day.replace(/-/g,'');BKS().doc(id).set({t,kind:'del',ver:APP_VERSION,n,data:str}).then(async()=>{if(bkDelDay===day)return;bkDelDay=day;
+  try{const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete()}catch(e){}}).catch(()=>{})}
 async function autoCheck(){if(!col||!loaded||!bkSet.auto)return;const day=t=>t?ymd(new Date(t)):'';if(day(bkSet.last)===TD())return;
  try{const ok=await fdb.runTransaction(async tx=>{const r=await tx.get(META()),l=(r.exists&&r.data().last)||0;if(day(l)===TD())return false;tx.set(META(),{last:Date.now()},{merge:true});return true});if(ok)await makeBackup('auto')}catch(e){}}
 function loadMeta(){META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,hours:m.hours||6,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkhrs').value=String(bkSet.hours);$('#bkkeep').value=String(bkSet.keep);
@@ -22,7 +27,7 @@ async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.t
  delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
  try{await makeBackup('pre');const o=JSON.parse(b.data);await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
 function loadList(){BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
- s.docs.forEach(d=>{const b=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
+ s.docs.forEach(d=>{const b=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
   sv.onclick=()=>dlJson(b.data,'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json');rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{})}
 $('#bkauto').onchange=()=>META().set({auto:$('#bkauto').checked},{merge:true});
 $('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value},{merge:true});
