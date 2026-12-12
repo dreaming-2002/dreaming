@@ -1,5 +1,7 @@
 /* 가계부 탭(가계부·고정/변동 항목·세부내역·카드 문자 해석·빠른 분류) */
 /* ledger */
+/* 가계부 맨 위 '몇 월 가계부' 제목(v10.15): 월을 크게, 연도는 작게 */
+function lmSet(t){const e=$('#lm');e.replaceChildren(mk('small','',lmo.getFullYear()+'년'),mk('b','',(lmo.getMonth()+1)+'월 '+t))}
 function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv===lvw));$('#lsimple').classList.toggle('hide',lvw!=='s');$('#ldet').classList.toggle('hide',lvw!=='d');if(lvw==='d'){rDet();rCardMk()}const ym=ymd(lmo).slice(0,7);$('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 지출';
  const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  let o=0,n=0;const cs={};L.forEach(x=>{if(x.type==='in')n+=x.amt;else{o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
@@ -92,7 +94,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  $$('#lhb .hb').forEach(b=>b.classList.toggle('on',b.dataset.b===lbasis));$('#lbn').textContent=lbasis==='use'?mmOf(ym)+'월에 실제로 쓴 돈이에요. 카드는 '+mmOf(ymAdd(ym,1))+'월에 결제돼요.':mmOf(ym)+'월에 통장에서 실제로 빠져나가는 돈이에요. 카드는 '+mmOf(prevYm(ym))+'월 사용분이에요.';
  const calc=m=>{const L=fxList(m),VL=vxList(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,pay:p+vt,use:u+vt}};
  const c=calc(ym),pc=calc(prevYm(ym)),df=lbasis==='use'?c.use-pc.use:c.pay-pc.pay;
- {const u=lbasis==='use';$('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 · 눌러서 아래 내역 바꾸기';$('#hbp').textContent=won(c.pay);$('#hbu').textContent=won(c.use);const dfp=c.pay-pc.pay,dfu=c.use-pc.use;$('#lbd').textContent='전월 대비 · 결제 '+(dfp>=0?'+':'-')+won(Math.abs(dfp))+' · 사용 '+(dfu>=0?'+':'-')+won(Math.abs(dfu));$('#lo').textContent=won(u?c.use:c.pay);$('#s1').textContent=u?'결제금액':'사용금액';$('#li').textContent=won(u?c.pay:c.use);$('#s2').textContent=u?'전월 사용 대비':'전월 결제 대비'}$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
+ {const u=lbasis==='use';lmSet('가계부');$('#hbp').textContent=won(c.pay);$('#hbu').textContent=won(c.use);const dfp=c.pay-pc.pay,dfu=c.use-pc.use;$('#lbd').textContent='전월 대비 · 결제 '+(dfp>=0?'+':'-')+won(Math.abs(dfp))+' · 사용 '+(dfu>=0?'+':'-')+won(Math.abs(dfu));$('#lo').textContent=won(u?c.use:c.pay);$('#s1').textContent=u?'결제금액':'사용금액';$('#li').textContent=won(u?c.pay:c.use);$('#s2').textContent=u?'전월 사용 대비':'전월 결제 대비'}$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
  $('#ft').classList.toggle('tv',fview==='g');$$('#fv button').forEach(b=>b.classList.toggle('on',b.dataset.fv===fview));if(fview==='g'){rFxTiles(c,ym);return}
  const T=$('#ft');T.innerHTML='';const hd=mk('div','trow th');['일','항목',lbasis==='use'?'사용 금액':'결제 금액'].forEach(x=>hd.appendChild(mk('span','',x)));T.appendChild(hd);
  const sub=(t,v,cl)=>{const f=mk('div','trow '+(cl||'ts'));f.append(mk('span',''),mk('span','',t),mk('span','amt',won(v)));return f};
@@ -113,7 +115,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
 function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  const L=fxList(ym),pm=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),ft=L.reduce((a,x)=>a+x.v.a,0),VL=vxList(ym),vt=VL.reduce((a,x)=>a+x.a,0),tot=ft+vt,df=tot-fxList(pm).reduce((a,x)=>a+x.v.a,0)-vxList(pm).reduce((a,x)=>a+x.a,0);
- $('#lm').textContent=lmo.getFullYear()+'년 '+(lmo.getMonth()+1)+'월 고정 지출';$('#lo').textContent=won(tot);$('#s1').textContent='항목 수';$('#li').textContent=(L.length+VL.length)+'개';$('#s2').textContent='지난달 대비';$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
+ lmSet('고정 지출');$('#lo').textContent=won(tot);$('#s1').textContent='항목 수';$('#li').textContent=(L.length+VL.length)+'개';$('#s2').textContent='지난달 대비';$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
  const T=$('#ft');T.innerHTML='';const h=mk('div','trow th');['일','항목','금액'].forEach(x=>h.appendChild(mk('span','',x)));T.appendChild(h);
  if(!L.length)T.appendChild(mk('div','empty','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
  L.forEach(({it,v})=>{const r=mk('div','trow'),n=mk('span','',it.nm);if(it.en===ym)n.appendChild(mk('small','tg',' 마지막 달'));else if(v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg',' 변경'));
