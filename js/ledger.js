@@ -64,7 +64,9 @@ $('#prs').onclick=()=>{const t=$('#pt').value;{const bl=parseBill(t);if(bl){cons
 /* fixed items */
 const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
-function fxList(ym){return by('f').map(i=>({id:i,...D[i]})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
+/* v10.30 보험 고정비 이름 뒤에 피보험자(가입현황 who) 붙여 보여 주기 — 화면만, 저장 안 함 */
+function fxNm(i){const f=D[i]||{},g=f.gs&&D[f.gs];if(!g||g.cat!=='보험')return f.nm||'';const w=whoOf(g);return w&&!(f.nm||'').includes(w)?(f.nm||'')+' · '+w:(f.nm||'')}
+function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g==='card'&&ym>=x.st&&(!x.en||ym<=x.en)).sort((a,b)=>a.id<b.id?-1:1);return L.length>0&&L[0].id===it.id};
