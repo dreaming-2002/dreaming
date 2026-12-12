@@ -79,10 +79,11 @@ function item(id,s,up){const e=D[id],key=keyOf(e,s),dn=(e.done||{})[key],r=mk('d
  const w=mk('div','it'+(dn?' dn':''));w.appendChild(mk('b','',(e.key?'★ ':'')+e.title));const tg=[tagOf(e),mShow(e.memo)].filter(Boolean).join(' · ');
  if(tg||up)w.appendChild(mk('div','tag',(up?s.slice(5).replace('-','/')+' · ':'')+tg));w.onclick=()=>openSheet('sch',id);r.append(c,w);
  if(up){const k=dd(s,TD());r.appendChild(mk('div','dd',k===0?'D-day':'D-'+k))}return r}
-function skVis(){const x=$('#ecat').value==='주요행사';$('#skw').classList.toggle('hide',x);if(x)$('#sk').checked=false}
+const lnEv=id=>!!id&&(by('l').some(i=>D[i].ev===id)||(D[id]&&D[id].memo==='자산·대출 연동'));
+function skVis(){const x=$('#ecat').value==='주요행사'||lnEv(edId);$('#skw').classList.toggle('hide',x);if(x)$('#sk').checked=false}
 function evEn(e){return e.type==='range'?(e.end||e.start):e.type==='repeat'?(nextOcc(e,TD())||e.start):e.start}
 function mkSubFromEv(id,e){const gi='g'+Date.now().toString(36)+'e';persist(gi,{nm:subNm(e.title),cat:SCMAP[e.cat]||'기타',co:'',amt:0,pd:0,st:'',en:evEn(e),memo:'일정에서 등록',ev:id,evFrom:true});return gi}
-function linkSub(doc,id,oldId){const want=$('#sk').checked&&doc.cat!=='주요행사',old=oldId&&D[oldId]&&D[oldId].sub&&D[D[oldId].sub]?D[oldId].sub:'';
+function linkSub(doc,id,oldId){const want=$('#sk').checked&&doc.cat!=='주요행사'&&!lnEv(id)&&!(doc.memo==='자산·대출 연동'),old=oldId&&D[oldId]&&D[oldId].sub&&D[D[oldId].sub]?D[oldId].sub:'';
  if(want){if(old){persist(old,{...D[old],en:evEn(doc)||D[old].en,ev:id});doc.sub=old}else{doc.sub=mkSubFromEv(id,doc);toast('가입현황에도 등록했어요. 금액·업체는 가입현황에서 채워 주세요.')}}
  else if(old){persist(old,{...D[old],ev:'',evFrom:false});toast('가입현황에는 그대로 남겨 뒀어요.')}}
 function rLinkAl(){if(view!=='sch'||!loaded)return;const L=by('e').filter(i=>{const e=D[i];return ['통신','보험'].includes(e.cat)&&!e.nx&&!(e.sub&&D[e.sub])&&!by('g').some(g=>D[g].ev===i||D[g].rv===i)});if(!L.length)return;

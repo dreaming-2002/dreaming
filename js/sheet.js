@@ -31,7 +31,7 @@ $('#n').oninput=markPre;
 $('#u').onchange=markPre;
 $('#cx').onclick=closeSheet;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
-$('#add').onclick=()=>openSheet(view==='led'&&lvw==='s'?'fx':view==='sub'&&sgv==='c'?'cd':view==='sub'&&sgv==='l'?'ln':view);
+$('#add').onclick=()=>{if(view==='sub'){if(sgv==='all')addPick();else addIn(sgv);return}openSheet(view==='led'&&lvw==='s'?'fx':view)};
 $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(!s&&mod!=='car'&&mod!=='fx'&&mod!=='vx'&&mod!=='sub'&&mod!=='cd'&&mod!=='ln'){$('#s').focus();return}let id=edId,doc;
  if(mod==='sch'){const title=$('#t').value.trim();if(!title){$('#t').focus();return}doc={title,type,start:s,memo:m,key:$('#kc').checked,cat:$('#ecat').value,done:edId&&D[edId].done||{}};
   if(type==='range'){const x=$('#e').value;if(x&&x<s){alert('종료일이 시작일보다 빠를 수 없어요.');return}doc.end=x||s}
@@ -51,7 +51,8 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(
   if($('#lk').checked){const ds=ymd(new Date(+exp.slice(0,4),+exp.slice(5,7),0)),ei=doc.ev||'e'+Date.now().toString(36)+'k',o=D[ei]||{done:{}};persist(ei,{...o,title:nm+' 유효기간 만료',type:'once',start:ds,key:true,cat:'카드',memo:'카드 자동결제 연동'});doc.ev=ei}
   else if(doc.ev){persist(doc.ev,null);doc.ev=''}}
  else if(mod==='sub'){const nm=$('#fn').value.trim(),en=$('#e').value,amt=Math.round(+$('#a').value)||0,pd=Math.min(31,Math.max(0,parseInt($('#fd').value)||0));if(!nm){$('#fn').focus();return}
-  doc={nm,cat:$('#sc').value,co:$('#sw').value.trim(),amt,pd,st:s,en,memo:m,ev:edId&&D[edId].ev||'',evFrom:!!(edId&&D[edId].evFrom)};id=id||'g'+Date.now().toString(36);if(doc.cat==='보험'){const I=readIns();if(Object.keys(I).length)doc.ins=I}
+  {const ml=lnMatch(nm);if(ml&&!dupOk&&!(edId&&D[edId]&&(D[edId].nd||D[edId].nm===nm))){dupOk=true;toast('"'+D[ml].nm+'"은 자산·대출에 이미 있어요. 대출·적금·예금은 자산·대출에서만 관리하면 가계부·일정에 한 번만 들어가요. 그래도 저장하려면 한 번 더 누르세요.');return}}
+  doc={nm,cat:$('#sc').value,co:$('#sw').value.trim(),amt,pd,st:s,en,memo:m,ev:edId&&D[edId].ev||'',evFrom:!!(edId&&D[edId].evFrom)};if(edId&&D[edId]&&D[edId].nd)doc.nd=true;id=id||'g'+Date.now().toString(36);if(doc.cat==='보험'){const I=readIns();if(Object.keys(I).length)doc.ins=I}
   if(doc.evFrom){const o=D[doc.ev];if(!o){doc.ev='';doc.evFrom=false}else if($('#lk').checked){if(o.type==='once'&&en)persist(doc.ev,{...o,start:en,sub:id})}else{const o2={...o};delete o2.sub;persist(doc.ev,o2);doc.ev='';doc.evFrom=false;toast('일정은 그대로 두고 연결만 풀었어요.')}}
   else if($('#lk').checked&&en){const ei=doc.ev||'e'+Date.now().toString(36)+'g',o=D[ei]||{done:{}};persist(ei,{...o,title:nm+' 만기',type:'once',start:en,key:true,cat:$('#sc').value==='보험'?'보험':$('#sc').value==='통신·인터넷'?'통신':'기타',memo:'가입현황 연동',sub:id});doc.ev=ei}
   else if(doc.ev){persist(doc.ev,null);doc.ev=''}
@@ -81,6 +82,6 @@ let mpEl=null,mpY=0;
 function mpOpen(el){mpEl=el;const v=el.value||(TD().slice(0,7));mpY=parseInt(v.slice(0,4));mpDraw();$('#mpw').classList.add('open')}
 function mpDraw(){const cur=mpEl.value,t=TD().slice(0,7);$('#mpy').textContent=mpY+'년';const g=$('#mpg');g.innerHTML='';for(let i=1;i<=12;i++){const v=mpY+'-'+String(i).padStart(2,'0'),b=mk('button',(v===cur?'on ':'')+(v===t?'td':''),i+'월');b.onclick=()=>{mpEl.value=v;mpEl.dispatchEvent(new Event('input',{bubbles:true}));mpEl.dispatchEvent(new Event('change',{bubbles:true}));$('#mpw').classList.remove('open')};g.appendChild(b)}}
 function goTo(m,id){const o=D[id];if(!o)return;let nm=o.nm||o.title||'';
- if(m==='sub'){sgv='a';sf='전체';setView('sub')}else if(m==='ln'){sgv='l';setView('sub')}else if(m==='fx'){lvw='s';setView('led')}else if(m==='sch'){sel=o.start||sel;cur=prs(sel);setView('sch')}
+ if(m==='sub'){sgv=fldOf(o.cat);sf='전체';setView('sub')}else if(m==='ln'){sgv='ln';setView('sub')}else if(m==='fx'){lvw='s';setView('led')}else if(m==='sch'){sel=o.start||sel;cur=prs(sel);setView('sch')}
  setTimeout(()=>{const sec=document.querySelector('section.on');if(!sec)return;let best=null;sec.querySelectorAll('.tile,.tli,.item,.it,.trow,.row').forEach(el=>{const t=el.textContent||'';if(t.includes(nm)&&(!best||t.length<best.textContent.length))best=el});
   if(best){best.scrollIntoView({block:'center',behavior:'smooth'});best.classList.remove('flash');void best.offsetWidth;best.classList.add('flash');setTimeout(()=>best.classList.remove('flash'),2200)}else toast('"'+nm+'" 항목을 이 화면에서 찾지 못했어요.')},180)}
