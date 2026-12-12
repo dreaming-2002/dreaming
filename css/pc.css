@@ -1,0 +1,36 @@
+/* PC 넓은 화면 전용 배치 (v10.19~) — 가로 1024px 이상에서만 적용, 휴대폰 화면은 그대로.
+   맨 마지막에 불러오므로 앞 파일의 같은 규칙을 덮어씀. */
+@media(min-width:1024px){
+#app{grid-template-columns:232px 1fr}
+main{max-width:1480px;padding:22px 32px 60px}
+/* 파란 큰 숫자 상자: 큰 숫자는 왼쪽, 작은 숫자들은 오른쪽 한 줄 → 세로 길이 줄임 */
+.hero{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:28px;padding:20px 26px}
+.hero>*{grid-column:1/-1}
+.hero>.big{grid-column:1;margin:4px 0 2px}
+.hero>.hs{grid-column:2;justify-self:end;gap:36px;text-align:right}
+.hero>.hs.hide{display:none}
+#car .hero>.hs{margin-right:170px}
+/* 가계부: 결제금액·사용금액 버튼 나란히 */
+#lhb:not(.hide){display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+#lhb .hdf{grid-column:1/-1}
+/* 일정: 달력(왼쪽, 크게) + 오른쪽에 고른 날짜 목록 → 일정 한눈에 */
+#sch.on{grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto 1fr;gap:16px}
+#sch.on>.g2>div{grid-column:2;grid-row:1}
+#sch.on>.card{grid-column:2;grid-row:2}
+#sch .day{min-height:84px;display:flex;flex-direction:column;justify-content:flex-start;padding:5px}
+#sch .day .n{align-self:flex-start;font-size:13px}
+#sch .day .chip{font-size:11.5px;padding:2px 6px}
+#sch.on>.g2>div>.card{position:sticky;top:16px}
+/* 가계부 고정 항목 타일: 남는 칸 없이 꽉 채움 */
+#ft .gt{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+/* 가입현황 분야별 목록: 2칸 */
+#sl .tg1,#lnl .tg1,#cdl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+#cdl>.empty{grid-column:1/-1}
+#sl .tg1>*,#lnl .tg1>*,#cdl>*{margin:0}
+/* 설정: 계정 카드(왼쪽) + 메뉴 타일 3칸(오른쪽), 펼친 메뉴는 아래 전체 폭 */
+#set.on{display:grid;grid-template-columns:minmax(260px,1fr) 2.3fr;gap:12px;align-items:stretch}
+#set.on>*{grid-column:1/-1;margin-bottom:0}
+#set.on>.card:first-child{grid-column:1}
+#set.on>.stg{grid-column:2;grid-template-columns:repeat(3,1fr);margin:0}
+}
+@media(min-width:1500px){#ovl{grid-template-columns:repeat(3,minmax(0,1fr))}}
