@@ -134,17 +134,9 @@ async function pickCol(){const root=fdb.collection('households').doc('main');let
  try{ni=(await root.collection('items').limit(1).get()).size}catch(e){err=err||e}
  if(err&&!nd&&!ni)throw err;
  otherCol='';otherN=0;
- if(nd){dataCol='data';if(ni){otherCol='items';otherDocs=(await root.collection('items').get()).docs.map(d=>[d.id,d.data()]);otherN=otherDocs.length}}
+ if(nd){dataCol='data'/* v10.27: 예전 items 자료는 더 이상 불러오지 않음(지우지는 않음) */}
  else if(ni){dataCol='items'}
  else dataCol='data'}
-function rOldAl(){if(!otherCol||!loaded)return;const miss=otherDocs.filter(([id])=>!(id in D));if(!miss.length)return;
- if((D['zCfg']||{}).oldOff)return;let no='';try{no=localStorage.getItem('oldNo')||''}catch(e){}if(no==='off')return;
- const lab=d=>d.title||d.nm||d.shop||d.veh||d.cat||'항목',w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','합치기'),x=mk('button','','숨기기');
- w.appendChild(mk('b','','📦 예전 위치(items)에만 있는 항목 '+miss.length+'건'));
- r.appendChild(mk('span','',miss.slice(0,4).map(([i,d])=>lab(d)).join(', ')+(miss.length>4?' 외 '+(miss.length-4)+'건':'')+' · 합치면 지금 데이터에 추가돼요. 안 쓰면 숨기기(다시 안 뜸).'));
- b.onclick=async()=>{b.disabled=true;try{await makeBackup('pre');await bulk(miss,[]);toast(miss.length+'건을 합쳤어요.');w.remove()}catch(e){toast('합치기 실패: '+(e.code||e.message));b.disabled=false}};
- x.onclick=()=>{try{localStorage.setItem('oldNo','off')}catch(e){}persist('zCfg',{...(D['zCfg']||{}),oldOff:true});w.remove();toast('이 알림은 다시 안 떠요. 예전 자료는 지우지 않고 그대로 둬요.')};
- r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}
 $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';const root=fdb.collection('households').doc('main'),L=[];
  for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get({source:'server'});L.push(c+': '+q.size+'건'+(q.size?' · 항목 예: '+q.docs.slice(0,3).map(d=>d.id).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
  for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get({source:'server'}),m=q.exists?q.data():{};

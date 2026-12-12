@@ -18,7 +18,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
  if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
  else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rOldAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rCco()}}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rCco()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert')];

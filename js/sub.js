@@ -125,7 +125,7 @@ function fxFromG(g,id,old){const ym=TD().slice(0,7),d=Math.min(31,Math.max(1,g.p
  f.nm=g.nm;f.g=g.cat==='보험'?'ins':(old&&old.g&&old.g!=='ins'?old.g:'');f.gs=id;if(g.ins)f.ins=g.ins;else delete f.ins;const ren=insRen(g);f.nm0=ren;f.en=ren?'':(insPe(g)||f.en||'');
  const fm=(gFm&&gFm>=f.st)?gFm:(ym<f.st?f.st:ym);f.h=f.h||[];const cv=curV(f,fm);if(!cv||cv.d!==d||cv.a!==a){f.h=f.h.filter(x=>x.f!==fm);f.h.push({f:fm,d,a});f.h.sort((x,y)=>x.f<y.f?-1:1)}return f}
 function gSyncF(g,id){const on=$('#lkx').checked,fid=g.fx||'';
- if(!on){if(fid&&D[fid]){const o={...D[fid]};delete o.gs;o.nl=true;persist(fid,o)}g.fx='';return}
+ if(!on){if(fid&&D[fid]){const o={...D[fid]};delete o.gs;o.nl=true;persist(fid,o)}g.fx='';g.nf=true;return}delete g.nf;
  const has=fid&&D[fid];if(insDone(g)){if(has)endFxPaid(fid,g);g.fx='';return}if(!(g.amt>0)&&!has){g.fx='';toast('월 납부액을 입력하면 가계부에도 자동 반영돼요.');return}
  const nid=has?fid:'f'+Date.now().toString(36)+'i';persist(nid,fxFromG(g,id,has?D[fid]:null));g.fx=nid;if(!has)toast('가계부 고정비에도 함께 등록했어요.')}
 function fSyncG(f,id){if(f.ls&&D[f.ls]){const v0=curV(f,TD().slice(0,7))||f.h[0],l={...D[f.ls]};if(v0){l.pay=v0.a;l.pd=v0.d}persist(f.ls,l);f.g='ins';return}if(f.gs&&D[f.gs]&&D[f.gs].cat!=='보험'){const v0=curV(f,TD().slice(0,7))||f.h[0];persist(f.gs,{...D[f.gs],nm:f.nm,fx:id,...(v0?{amt:v0.a,pd:v0.d}:{})});return}if(f.g==='ins'&&f.ins&&f.ins.pe&&f.ins.r!=='갱신'&&f.ins.r!=='mix'&&!f.en)f.en=f.ins.pe;if(f.g==='ins'&&f.ins&&insDone({ins:f.ins})&&!f.en){const pm=prevYm(TD().slice(0,7));f.en=(f.ins.pe&&f.ins.pe<=pm)?f.ins.pe:pm}const ym=TD().slice(0,7),v=curV(f,ym)||f.h[0],gid=f.gs||'';
@@ -143,7 +143,7 @@ function autoInsLink(){if(!loaded||!col)return;const ym=TD().slice(0,7),nn=t=>(t
   if(m){persist(i,{...f,gs:m});persist(m,{...D[m],fx:i,amt:v.a,pd:v.d})}
   else{const ng='g'+i.slice(1)+'a',g={nm:f.nm,cat:'보험',co:'',amt:v.a,pd:v.d,st:f.st+'-01',en:'',memo:'가계부에서 자동 연동',ev:'',evFrom:false,fx:i};if(f.ins)g.ins=f.ins;persist(i,{...D[i],gs:ng});persist(ng,g)}})}
 function rInsAl(){if(view!=='sub'||!(sgv==='ins'||sgv==='all')||!loaded)return;
- const G=by('g').filter(i=>{const g=D[i];return g.cat==='보험'&&!(g.fx&&D[g.fx])}),F=by('f').filter(i=>{const f=D[i];return f.g==='ins'&&!f.ls&&!f.nl&&!lnMatch(f.nm)&&(f.ins||INS_RX.test(f.nm||''))&&!(f.gs&&D[f.gs])});if(!G.length&&!F.length)return;
+ const ym0=TD().slice(0,7),G=by('g').filter(i=>{const g=D[i],I=g.ins||{};return g.cat==='보험'&&!(g.fx&&D[g.fx])&&!g.nf&&!I.done&&!(I.pe&&I.pe<ym0&&I.r!=='갱신'&&I.r!=='mix')}),F=by('f').filter(i=>{const f=D[i];return f.g==='ins'&&!f.ls&&!f.nl&&!lnMatch(f.nm)&&(f.ins||INS_RX.test(f.nm||''))&&!(f.gs&&D[f.gs])});if(!G.length&&!F.length)return;
  const nn=t=>(t||'').replace(/\s+/g,'').toLowerCase(),w=mk('div','alert');w.appendChild(mk('b','','🔗 가계부와 아직 연결 안 된 보험'));let n=0;
  G.forEach(i=>{if(n>=5)return;const g=D[i],m=F.find(f=>nn(D[f].nm)===nn(g.nm)||(nn(g.nm).length>1&&(nn(D[f].nm).includes(nn(g.nm))||nn(g.nm).includes(nn(D[f].nm)))));n++;
   const r=mk('div','arow'),b=mk('button','',m?'가계부와 연결':(g.amt>0?'가계부에 추가':'금액 먼저 입력'));r.appendChild(mk('span','',g.nm+(m?' ↔ '+D[m].nm:'')));
