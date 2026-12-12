@@ -141,3 +141,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #g-lkx.lkbox{margin-top:12px;padding:10px 14px 12px;border-radius:16px;background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
 #g-lkx.lkbox>label{margin-top:0!important;font-weight:600}
 #g-lkx.lkbox #gfmw{margin-top:10px}
+/* v10.23 가입현황 한눈에 보기: 보험 피보험자 소제목 */
+.ovp{font-size:12px;font-weight:700;color:var(--sub);padding:8px 0 2px;border-top:1px solid var(--line)}
+.ovp+.ovr{border-top:0}
