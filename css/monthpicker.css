@@ -137,3 +137,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #addw{position:fixed;inset:0;background:rgba(5,10,25,.45);display:none;align-items:center;justify-content:center;z-index:60}#addw.open{display:flex}
 #addw .adh{font-weight:700;font-size:16px;margin:2px 2px 12px}
 #adg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#adg button{padding:14px 6px;border-radius:14px;font-size:14px;font-weight:700;border-left:4px solid var(--c)}
+/* v10.21 가입현황 입력창: '가계부 고정비로 넣기' 체크를 금액·납부일 바로 아래 눈에 띄는 상자로 */
+#g-lkx.lkbox{margin-top:12px;padding:10px 14px 12px;border-radius:16px;background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 30%,transparent)}
+#g-lkx.lkbox>label{margin-top:0!important;font-weight:600}
+#g-lkx.lkbox #gfmw{margin-top:10px}
