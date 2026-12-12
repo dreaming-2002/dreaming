@@ -124,3 +124,16 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .sdt.ptd{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:0 12px 4px}
 .sdt.ptd>summary{padding:10px 0 6px;font-size:13px;color:var(--sub);cursor:pointer}
 .sdt.ptd[open]{padding-bottom:10px}
+/* v10.18 가입현황: 한눈에 보기(분야별 묶음 목록) + 분야 고르기 + 추가 고르기 */
+#sgf{margin:-4px 0 12px}
+.ovs{padding:4px 16px 6px;border-left:5px solid var(--c)}
+.ovh{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;box-shadow:none;padding:10px 0 8px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.ovh b{font-size:15px;font-weight:700}.ovh span{font-size:12.5px;color:var(--sub);flex:1;min-width:0}.ovh i{font-style:normal;font-size:12px;color:var(--acc);font-weight:600;flex:none}
+.ovr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.ovn{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}.ovn b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovn small,.ova small{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ova small.late{color:var(--warn)}
+.ova{text-align:right;flex:none;display:flex;flex-direction:column;gap:1px;max-width:52%}.ova b{font-size:14.5px;font-weight:700}
+@media(min-width:900px){#ovl{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}#ovl .ovs{margin:0}}
+#addw{position:fixed;inset:0;background:rgba(5,10,25,.45);display:none;align-items:center;justify-content:center;z-index:60}#addw.open{display:flex}
+#addw .adh{font-weight:700;font-size:16px;margin:2px 2px 12px}
+#adg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#adg button{padding:14px 6px;border-radius:14px;font-size:14px;font-weight:700;border-left:4px solid var(--c)}

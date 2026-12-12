@@ -48,9 +48,11 @@
  <div class="g2"><div class="card"><h2>다음 정비 예상</h2><div id="cc"></div><details id="tgm" style="margin-top:12px"><summary>⚙ 정비 항목 관리 · 와이퍼·배터리 등 추가</summary><div id="tgl" style="margin-top:8px"></div></details></div><div class="card"><h2>정비 이력</h2><div class="pre" id="cf" style="margin:0 0 6px"></div><div id="cl"></div></div></div>
 </section>
 <section id="sub">
-<div class="seg" id="sg" style="margin-bottom:12px"><button data-sg="a">가입 내역</button><button data-sg="c">카드 자동결제</button><button data-sg="l">자산·대출</button></div>
-<div id="suba">
- <div class="hero"><div class="hl"><span>가입 내역 월 납부 합계</span></div><div class="big" id="sm"></div><div class="hs"><div><small>가입 건수</small><b id="sc1"></b></div><div><small>가장 가까운 만기</small><b id="sn"></b></div></div></div>
+<div class="seg" id="sg" style="margin-bottom:12px"><button data-sg="all">한눈에 보기</button><button data-sg="f">분야별 보기</button></div>
+<div class="pre hide" id="sgf"></div>
+<div id="subo"><div class="hero"><div class="hl"><span>매달 나가는 돈 (보험·통신·구독·대출·적금)</span></div><div class="big" id="ov1"></div><div class="hs"><div><small>전체</small><b id="ov2"></b></div><div><small>순자산</small><b id="ov3"></b></div><div><small>가장 가까운 만기</small><b id="ov4"></b></div></div></div><div id="ovl"></div></div>
+<div id="suba" class="hide">
+ <div class="hero"><div class="hl"><span id="sml">가입 내역 월 납부 합계</span></div><div class="big" id="sm"></div><div class="hs"><div><small>가입 건수</small><b id="sc1"></b></div><div><small>가장 가까운 만기</small><b id="sn"></b></div></div></div>
  <div class="card"><div class="pre" id="sf" style="margin:0 0 6px"></div><div id="sl"></div></div></div>
 <div id="subl" class="hide"><div class="hero"><div class="hl"><span>순자산 (자산 − 대출)</span></div><div class="big" id="ln1"></div><div class="hs"><div><small>총 자산</small><b id="ln2"></b></div><div><small>대출 잔액</small><b id="ln3"></b></div><div><small>월 상환(대출)</small><b id="ln4"></b></div></div></div><div id="lnl"></div><div class="bnote" style="margin:10px 2px">※ 잔액·평가액은 입력한 이율과 기간으로 계산한 추정치예요(단리 기준). 예금·적금은 이자에서 세금(기본 15.4%)을 뺀 세후 금액이에요. 금융사 앱의 실제 잔액을 입력하면 그 값이 우선돼요.</div></div>
 <div id="subc" class="hide"><div class="hero"><div class="hl"><span>카드 자동결제 · 유효기간 관리</span></div><div class="big" id="cm2"></div><div class="hs"><div><small>등록 카드</small><b id="cs1"></b></div><div><small>자동결제 등록처</small><b id="cs2"></b></div></div></div><div id="cdl"></div></div>
@@ -103,6 +105,7 @@
 
 <button id="add"></button>
 <div id="toast"></div>
+<div id="addw"><div class="mpb"><div class="adh">무엇을 추가할까요?</div><div id="adg"></div><div class="mpf"><button id="adx">닫기</button></div></div></div>
 <div id="mpw"><div class="mpb"><div class="mph"><button id="mpp">‹</button><b id="mpy"></b><button id="mpn">›</button></div><div id="mpg"></div><div class="mpf"><button id="mpc">지우기</button><button id="mpt">이번 달</button><button id="mpx">닫기</button></div></div></div>
 
 <div id="sheet"><div class="box">
