@@ -165,7 +165,7 @@ function rAsk(){const L=$('#askl');if(!L)return;L.innerHTML='';const a=askList()
 $$('#stg [data-p]').forEach(b=>b.onclick=()=>{const k=b.dataset.p,open=!b.classList.contains('on');
  $$('#stg [data-p]').forEach(x=>x.classList.toggle('on',open&&x===b));$$('#set .stp').forEach(p=>p.classList.toggle('hide',!(open&&p.id===k)));
  if(open){const p=$('#'+k);setTimeout(()=>p.scrollIntoView({block:'nearest',behavior:'smooth'}),30)}});
-/* v10.21 보험 가입현황 모두 지우기 (1회용) — 보험(g.cat==='보험')과 그 가계부 고정비·갱신 일정만. 대출·적금(f.ls, 자산·대출과 같은 이름) 고정비는 지우지 않고 연결만 풀어요. */
+/* v10.22 보험 가입현황 모두 지우기 (1회용) — 보험(g.cat==='보험')과 그 가계부 고정비·갱신 일정만. 대출·적금(f.ls, 자산·대출과 같은 이름) 고정비는 지우지 않고 연결만 풀어요. */
 function insClrPlan(){const G=by('g').filter(i=>D[i].cat==='보험'),gs=new Set(G),del=new Set(),keep=new Set();
  const lnF=i=>{const f=D[i];return !!(f.ls||lnMatch(f.nm))};
  G.forEach(i=>{const x=D[i].fx;if(x&&D[x])(lnF(x)?keep:del).add(x)});
