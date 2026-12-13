@@ -15,6 +15,9 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'-')+won(x.amt)));Ll.appendChild(r)})}
 const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'카페·간식'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차/,'주유·차량'],[/주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통']];
 const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
+// 카드 문자 사용처 다듬기(v10.41): '주식회사 '·'(주)'·'㈜' 떼고, 글자 수 제한으로 잘린 이름은 아는 것만 채움(예: 홈플러스익 → 홈플러스익스프레스)
+const SHOP_FULL=[[/^홈플러스익(스|스프|스프레)?$/,'홈플러스익스프레스'],[/^이마트에브(리|리데)?$/,'이마트에브리데이'],[/^롯데슈퍼프(레|레시)?$/,'롯데슈퍼프레시']];
+function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜|\(유\)|유한회사)\s*/,'').replace(/\s*(\(주\)|㈜|주식회사)\s*$/,'').trim();for(const[re,f]of SHOP_FULL)if(re.test(s)){s=f;break}return s||String(v||'')}
 function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null;
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
@@ -28,7 +31,7 @@ function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null
  {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
  shop=shop.replace(/[\s\-(]*(자동납부|정기결제)\)?$/,'').trim()||shop;
  let date='';{const t2=tm||s.match(/(?:^|[\s(])(\d{1,2})\/(\d{1,2})(?![\d\/])/);if(t2&&!tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+t2[1]-1,+t2[2])-now>864e5)y--;date=y+'-'+P(+t2[1])+'-'+P(+t2[2])}}if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
- return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
+ shop=shopClean(shop);return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
 /* v10.8 카드 할부: 총액을 n개월로 나눠 매달 같은 날짜로 1건씩(첫 달에 남는 원 단위). hb={g:묶음id,i,n,t:총액,d:원래 날짜} */
 const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
 function hbSplit(doc,n,base){const t=doc.amt,each=Math.floor(t/n),L=[];for(let i=0;i<n;i++)L.push([base+'h'+(i+1),{...doc,amt:each+(i===0?t-each*n:0),date:step(doc.date,i,'month',1),hb:{g:base,i:i+1,n,t,d:doc.date},memo:[doc.memo,(i+1)+'/'+n+'회 할부'].filter(Boolean).join(' · ')}]);return L}
