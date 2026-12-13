@@ -91,7 +91,7 @@ async function handleInbox(d){const m=d.data();if(m.st)return;const hold=(why)=>
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
   if(m.src==='bank'){const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    const r=incRule(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
-   const tid='t'+d.id;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,r.c));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+' → 수입('+r.c+')');return}
+   const tid='t'+d.id,ic=incCat(r,dp);await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+' → 수입('+ic+')');return}
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?'kb':m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
   const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold('카드 승인 문자로 읽지 못했어요');
   const date=r.date||TD(),shop=r.shop||'(사용처 미확인)';

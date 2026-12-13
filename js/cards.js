@@ -114,6 +114,8 @@ const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
 const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
 const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
+// 급여로 등록한 곳(예: 청주도시공사)은 금액·날짜로 나눔(사용자 규칙 2026-12-13): 6만원 이하=출장비, 매달 1일 무렵(1~7일·26일~말일) 20만원 이상=초과근무수당, 그 외=급여(월급 20일 무렵)
+function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,d=+String(dp.date||TD()).slice(8,10);if(a<=60000)return '출장비';if(a>=200000&&(d<=7||d>=26))return '초과근무수당';return '급여'}
 function depDoc(dp,c){return{type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank'}}
 function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
  if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));
