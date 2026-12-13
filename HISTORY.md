@@ -16,7 +16,7 @@
 ## 10.37 · 2026-12-13
 - KB스타뱅킹 입금 알림 실제 형식에 맞춤(`parseDep`): `스마트폰입금`·`타행입금` 같은 입금 방식 글자를 보낸 사람에서 뺌(→ '김진해'), `잔액-33,127,533` 처리, 한 자리 금액도 읽음.
 - '급여'로 등록한 보낸 사람(청주도시공사)은 금액·날짜로 자동 구분(`incCat`): 6만원 이하=출장비, 1~7일·26일~말일 20만원 이상=초과근무수당, 그 외=급여. 수입 분류에 초과근무수당·출장비 추가(`LC.in`).
-- 파일: js/cards.js, js/config.js, CLAUDE.md
+- 파일: js/cards.js, js/core.js, js/settings.js, js/ledger.js, index.html, js/config.js, CLAUDE.md
 
 ## (문서만) · 2026-12-13
 - 버전 기록을 CLAUDE.md에서 이 파일(HISTORY.md)로 옮기고 CLAUDE.md를 짧게 정리. 앱 코드 변경 없음(버전 그대로 10.36).
