@@ -114,8 +114,15 @@ const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
 const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
 const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
-// 급여로 등록한 곳(예: 청주도시공사)은 금액·날짜로 나눔(사용자 규칙 2026-12-13): 6만원 이하=출장비, 매달 1일 무렵(1~7일·26일~말일) 20만원 이상=초과근무수당, 그 외=급여(월급 20일 무렵)
-function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,d=+String(dp.date||TD()).slice(8,10);if(a<=60000)return '출장비';if(a>=200000&&(d<=7||d>=26))return '초과근무수당';return '급여'}
+// 급여로 등록한 곳(예: 청주도시공사) 입금 나누기(사용자 규칙 2026-12-13). 기준 월급 = 같은 곳에서 들어온 최근 '급여' 3건의 가운데 값(분류를 고치면 그대로 배움)
+// 6만원 이하=출장비 → 월급과 ±5%(기준 없으면 15~25일)=급여 → 설·추석 25일 전~당일이고 월급의 30% 이상=명절보너스 → 10~11월 30% 이상=평가급 → 1~7일·26일~말일 20만원 이상=초과근무수당 → 12월·1월 30만원 이상=소급분 → 그 외 '기타'(직접 확인)
+const HOLI=['2025-01-29','2025-10-06','2026-02-17','2026-09-25','2027-02-07','2027-09-15','2028-01-27','2028-10-03','2029-02-13','2029-09-22','2030-02-03','2030-09-12','2031-01-23','2031-10-01'];
+function holiNear(ds){const t=prs(ds);return HOLI.some(h=>{const g=(prs(h)-t)/864e5;return g>=0&&g<=25})}
+function salRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat==='급여'&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
+function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,ds=String(dp.date||TD()),d=+ds.slice(8,10),mo=+ds.slice(5,7),S=salRef(r&&r.w),big=S?a>=S*0.3:a>=1000000,edge=d<=7||d>=26;
+ if(a<=60000)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=15&&d<=25)return '급여';
+ if(big&&holiNear(ds))return '명절보너스';if(big&&(mo===10||mo===11))return '평가급';
+ if(a>=200000&&edge)return '초과근무수당';if(a>=300000&&(mo===12||mo===1))return '소급분';return '기타'}
 function depDoc(dp,c){return{type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank'}}
 function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
  if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));
