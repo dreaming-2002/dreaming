@@ -123,7 +123,13 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
  if(a<=60000)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=15&&d<=25)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&(mo===10||mo===11))return '평가급';
  if(a>=200000&&edge)return '초과근무수당';if(a>=300000&&(mo===12||mo===1))return '소급분';return '기타'}
-function depDoc(dp,c){return{type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank'}}
+function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank'};if(o.cat==='기타')o.ic=true;return o}
+// 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
+function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
+ const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
+ L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||'입금')+' '+won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')));const sel=mk('select');sel.style.width='auto';
+  sel.innerHTML='<option value="">분류 고르기</option>'+LC.in.map(c=>'<option>'+c+'</option>').join('');sel.onchange=()=>{if(!sel.value)return;const d={...D[i],cat:sel.value};delete d.ic;persist(i,d);toast('💰 '+sel.value+'(으)로 바꿨어요');render()};r.append(s,sel);w.appendChild(r)});$('#alerts').appendChild(w)}
+
 function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
  if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));
  a.forEach(r=>{const b=mk('button','',r.w+' → '+r.c+' ✕');b.title='목록에서 빼기';b.onclick=()=>{incSave(incList().filter(x=>x!==r));toast(r.w+' → 이제 넣지 않아요.')};L.appendChild(b)})}
