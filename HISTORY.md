@@ -1,0 +1,194 @@
+# 버전 기록 (HISTORY)
+
+버전이 오를 때마다 **무엇이 바뀌었는지 + 바뀐 파일**을 1~3줄로 남깁니다.
+**새 항목은 맨 위에** 추가합니다. 다음 작업은 이 파일 맨 위 몇 개만 보고 시작하면 됩니다.
+(더 자세한 옛 설명이 필요하면 `git log -p CLAUDE.md` 또는 해당 PR을 보세요. 2026-12-13 이전의 긴 설명은 그 시점 CLAUDE.md §9에 있었음.)
+
+쓰는 형식:
+```
+## 버전 · 날짜 · PR
+- 바뀐 점 (핵심 함수/필드)
+- 파일: 바뀐 파일들
+```
+
+---
+
+## (문서만) · 2026-12-13
+- 버전 기록을 CLAUDE.md에서 이 파일(HISTORY.md)로 옮기고 CLAUDE.md를 짧게 정리. 앱 코드 변경 없음(버전 그대로 10.36).
+- 파일: HISTORY.md(새로), CLAUDE.md
+
+## 10.36 · 2026-12-12 · PR 46
+- 삭제 직전 자동 백업(`delBackup`, id `bdelYYYYMMDD`, 하루 1개 덮어쓰기, 목록에 '삭제 전').
+- 옛 버전 기기에 '⬆️ 새 버전 있어요' 안내(`data/zVer`, `rVerAl`/`vCmp`). 버전 번호를 1.0.1 등으로 초기화하면 `vCmp` 비교 방식도 바꿀 것.
+- 파일: js/settings.js, js/sheet.js, js/core.js, css/monthpicker.css, js/config.js
+
+## 10.35 · 2026-12-12 · PR 45
+- 월간 리포트를 A4 한 장으로(수입·수지 칸 뺌, PC 두 칸 배치, 인쇄 시 `rpPrint`로 항상 1장).
+- 파일: js/report.js, css/report.css, js/config.js
+
+## 10.34 · 2026-12-12 · PR 44
+- 들어온 돈(수입)은 가계부 맨 위 줄 대신 결제·사용금액 달력에만 표시(`incDays`, 합계 줄·날짜 칸 초록 '+320만').
+- 파일: js/schedule.js, js/ledger.js, js/cards.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.33 · 2026-12-12 · PR 42·43
+- 월간 보고서 오류('fx is not defined', 10.31 영향) 수정 + 전문 리포트 형식(요약·추이·분야별·분야별 월별 변화·고정비·카드별·사용처). `rpData`/`rpMonth`/`rpTrend`.
+- 파일: js/report.js, css/report.css, js/config.js
+
+## 10.32 · 2026-12-12 · PR 42
+- KB스타뱅킹 입금 알림 → 정한 보낸 사람만 가계부 수입(채널 `bank`, `parseDep`, `zCfg.inc`). 설정에 보낸 사람 목록. 실제 알림 원문은 아직 못 봄.
+- 파일: js/cards.js, js/ledger.js, js/settings.js, js/core.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.31 · 2026-12-12 · PR 41
+- 가계부 '확정 고정비'·'기타 고정 항목'을 '고정비' 하나로(카드만 따로, `fxGk`). 저장 데이터는 그대로.
+- 파일: js/ledger.js, js/report.js, js/schedule.js, js/sheet.js, js/sub.js, index.html, js/config.js
+
+## 10.30 · 2026-12-12 · PR 40
+- 보험 고정비 이름 뒤에 피보험자 표시('3대질병 · 아빠', `fxNm`). 화면만.
+- 파일: js/ledger.js, js/config.js
+
+## 10.29 · 2026-12-12 · PR 39
+- 보험 목록 묶기·정렬 버튼(`insBar`) 삭제 → 항상 사람별 묶기 + 종류 순.
+- 파일: js/sub.js, js/config.js
+
+## 10.28 · 2026-12-12 · PR 38
+- 보험 카드 앞 상태 색줄 없앰(`.tile.nost`, 가족 색 띠만).
+- 파일: js/sub.js, css/monthpicker.css, js/config.js
+
+## 10.27 · 2026-12-12 · PR 37
+- 예전 위치 `items` 자료를 더 이상 불러오지 않음(`pickCol`, 합치기 알림 삭제, items 자체는 보존).
+- '연결 안 된 보험' 알림에서 납입 완료·고정비 끈 보험(`g.nf`) 제외.
+- 파일: js/core.js, js/sub.js, js/settings.js, js/config.js
+
+## 10.26 · 2026-12-12 · PR 36
+- 보험 '보험 종류' 입력 삭제(상품명으로 짐작 `insKind`), 사람별 색(`WHOC`, `.whog`/`.whoh`/`.whot`).
+- 파일: js/sub.js, js/sheet.js, js/main.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.25 · 2026-12-12 · PR 36
+- 예전 위치 알림 '숨기기'를 `zCfg.oldOff`로 영구 기억 + 1회용 '보험 가입현황 모두 지우기' 메뉴 삭제.
+- 파일: js/settings.js, index.html, js/config.js
+
+## 10.24 · 2026-12-12 · PR 35
+- 보험 입력창 정리(피보험자 가족 버튼 `whoDraw`, 라벨 한 줄). 새 보험 저장 시 숨은 중복 보험 생기던 버그 수정(`autoInsLink`가 `gs` 있으면 건너뜀).
+- 파일: js/sheet.js, js/sub.js, js/main.js, index.html, js/config.js
+
+## 10.23 · 2026-12-12 · PR 34
+- 가입현황 자동 정렬: 보험은 피보험자(`g.who`, `whoOf`)별 → 종류 순, 통신·구독은 종류 → 금액 순(`telSort`).
+- 파일: js/sub.js, js/sheet.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.22 · 2026-12-12 · PR 32
+- 설정 → 백업·복원에 1회용 '보험 가입현황 모두 지우기'(자동 백업 후 삭제). 10.25에서 다시 뺌.
+- 파일: js/settings.js, index.html, js/config.js
+
+## 10.21 · 2026-12-12 · PR 33
+- 가입현황 모든 분야에 '💰 가계부 고정비로 넣기' 체크(`#g-lkx`, 보험 기본 켜짐·그 외 꺼짐).
+- 파일: js/sheet.js, js/sub.js, js/main.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.20 · 2026-12-12 · PR 31
+- PC(가로 1024px 이상) 전용 넓은 배치 새 파일 `css/pc.css`. 휴대폰 화면은 그대로.
+- 파일: css/pc.css(새로), index.html, sw.js, js/config.js
+
+## 10.19 · 2026-12-12 · PR 30
+- 가입 항목을 지우면 연결된 가계부 고정비도 이번 달부터 항상 뺌(`endFx`).
+- 파일: js/sheet.js, js/config.js
+
+## 10.18 · 2026-12-12 · PR 29
+- 가입현황 '한눈에 보기 / 분야별 보기'(`FLD`, `rOv`) + 자산·대출과 가입내역 중복(디딤돌대출) 알림·합치기(`dupList`/`dupMerge`)·재발 방지.
+- 파일: js/sub.js, js/sheet.js, js/schedule.js, js/core.js, js/main.js, index.html, css/monthpicker.css, README.md, js/config.js
+
+## 10.17 · 2026-12-12 · PR 28
+- 카드 문자 사용처가 카드사 이름(KB국민카드)으로 들어가던 문제 수정(`parseCard`). 자동납부형 문자·시간 없는 날짜도 인식.
+- 파일: js/ledger.js, js/config.js
+
+## 10.16 · 2026-12-12 · PR 27
+- 고정비 입력창에서 보험 납입 만기일을 바꾸면 종료월도 따라감 + 안내 문구.
+- 파일: js/sheet.js, index.html, js/config.js
+
+## 10.15 · 2026-12-11 · PR 26
+- 인터넷 없이 켜기(sw.js가 Firebase·글꼴을 `home-ext-1`에 저장) + 위쪽 알림 '확인할 것 N건' 한 줄 묶기(`alFold`) + 가계부 입력창 순서(금액 먼저) + '12월 가계부' 제목.
+- 파일: sw.js, js/core.js, js/main.js, js/ledger.js, js/sheet.js, js/settings.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.14 · 2026-12-11 · PR 25
+- 농협 명세서·삼성 결제금액 문자 인식 + 문자에 적힌 출금일(`bl[ym].d`)로 달력 표시(`cDay`).
+- 파일: js/cards.js, js/schedule.js, js/config.js
+
+## 10.13 · 2026-12-11 · PR 24
+- KB 결제예정 문자('카드대금') 실제 형식 인식, 들어온 채널로 카드사 판단(sms→KB, kakao→삼성), 번호 설정은 선택.
+- 파일: js/cards.js, js/settings.js, index.html, js/config.js
+
+## 10.12 · 2026-12-11 · PR 23
+- 카드사별 결제일(설정 타일) + 결제예정금액 문자로 실제 청구액(`f.bl`) 맞추기·미매입 내역 다음 달로 넘기기(`t.bm`). 새 파일 `js/cards.js`.
+- 파일: js/cards.js(새로), js/ledger.js, js/schedule.js, js/sheet.js, js/settings.js, js/core.js, index.html, sw.js, css/monthpicker.css, js/config.js
+
+## 10.11 · 2026-12-10 · PR 22
+- 고정비 납부 방법(통장/카드, `f.pc`) → 카드 납부분은 결제금액 달력에서 다음 달 카드 납입일에 합산.
+- 파일: js/ledger.js, js/schedule.js, js/sheet.js, index.html, js/config.js
+
+## 10.10 · 2026-12-10 · PR 20·21
+- 일정 달력 3가지 보기(일정 / 결제금액 / 사용금액, `moneyDays`).
+- 파일: js/schedule.js, js/main.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.9 · 2026-12-10
+- 세부내역 '선택한 달'은 분류별 타일(`rDetTiles`), 월별 추이는 올해·전체에서만.
+- 파일: js/ledger.js, css/monthpicker.css, js/config.js
+
+## 10.8 · 2026-12-10 · PR 19
+- 세부내역 검색(검색어+금액 범위, `rDetFind`) + 카드 할부 나눠 넣기(`t.hb`) + 보험 갱신일 ★ 일정(`g.rv`).
+- 파일: js/ledger.js, js/sheet.js, js/sub.js, js/schedule.js, js/notify.js, js/settings.js, js/main.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.7 · 2026-12-09 · PR 17
+- 수신 키 새로 만들 때 RELAY_KEY·MacroDroid 주소도 바꾸라는 확인 창(`KEY_WARN`).
+- 파일: js/settings.js, js/config.js
+
+## 10.6 · 2026-12-09 · PR 16
+- 차계부 정비 항목 이름을 글자로만 표시(보안: innerHTML → `mk`).
+- 파일: js/sheet.js, js/config.js
+
+## 10.5 · 2026-12-09 · PR 15
+- 설정 펼친 카드 안쪽 정리(버튼·스위치 통일 클래스, 긴 중계 주소 한 줄 `shortUrl`).
+- 파일: js/settings.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.4 · 2026-12-09 · PR 13
+- 설정 탭을 타일 메뉴(`#stg`)로, 누르면 그 카드(`.stp`)만 펼침.
+- 파일: js/settings.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.3 · 2026-12-09 · PR 12
+- 10.2 실험 실패 → manifest `display`를 `standalone`으로 되돌림.
+- 파일: manifest.json, js/config.js
+
+## 10.2 · 2026-12-09
+- manifest `display` minimal-ui 실험(삼성 웹앱 알림). 실패.
+- 파일: manifest.json, js/notify.js, js/config.js
+
+## 10.1 · 2026-12-09 · PR 7 (원래 9.9)
+- 삼성 인터넷이면 알림 칸에 안내 + '크롬에서 열어 등록하기' 버튼 + '알림 진단' 버튼.
+- 파일: js/notify.js, js/main.js, sw.js, index.html, css/monthpicker.css, js/config.js
+
+## 10.0 · 2026-12-09 · PR 8
+- 쿠팡 등 쇼핑몰 결제는 분류 학습 없이 매번 확인(`askShop`, `zCfg.ask`).
+- 파일: js/ledger.js, js/settings.js, js/core.js, js/car.js, js/main.js, index.html, js/config.js
+
+## 9.8 · 2026-12-08
+- 테스트 알림: 권한 재요청 없이 바로 표시 + 결과 안내.
+- 파일: js/notify.js, js/config.js
+
+## 9.7 · 2026-12-08
+- 알림 기기 등록 단계 표시(1/3~3/3)·제한 시간·차단 시 안내.
+- 파일: js/notify.js, js/config.js
+
+## 9.6 · 2026-12-08 · PR 4
+- ★주요 일정 휴대폰 알림(FCM 푸시 + Apps Script 발송, `data/zNtf`).
+- 파일: js/notify.js(새로), push-alarm.gs.txt(새로), sw.js, js/core.js, js/main.js, index.html, README.md, css/monthpicker.css, js/config.js
+
+## 9.5 · 2026-12-08 · PR 3
+- `index.html`을 `css/`·`js/` 기능별 파일로 분리(화면·동작 그대로). 안 쓰는 manifest.webmanifest·icon-192/512.png 삭제.
+- 파일: css/*(새로), js/*(새로), index.html, sw.js
+
+## 9.4 · 2026-12-08
+- 서비스워커 캐시를 앱 버전에 연동, 새 버전 자동 새로고침. + 한국어 README, 기본 점검(tests/smoke.js, Actions).
+- 파일: index.html, sw.js, README.md, tests/smoke.js, .github/workflows/smoke.yml
+
+## 9.3 이전 (요약)
+- 8.2 빠른 분류 팝업 / 8.3 삼성카드 알림톡 파싱 / 8.4 '다가오는 일정' 제거 / 8.5 PC 일정 배치
+- 8.6 보험 납입완료·만기나이 / 8.7 보험 연동 Y/N·금액 적용 시작월 / 8.8 자산·대출 ↔ 일정 ↔ 가계부 연동 / 8.9 금액 이력·연동 타일
+- 9.0 목록 버튼 제거 + 스위치 / 9.1 입력창 리디자인 / 9.2 칸 축소 / 9.3 달력형 월 선택 + 연동 타일 누르면 해당 화면 이동
+- (이때는 파일이 index.html 하나뿐)
