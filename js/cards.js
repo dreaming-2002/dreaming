@@ -102,10 +102,10 @@ $('#fco').onchange=()=>{const k=$('#fco').value;if(!k||edId)return;if(!$('#fn').
 
 /* KB스타뱅킹 입금 알림 → 가계부 수입 (v10.32~). 정한 보낸 사람(zCfg.inc=[{w,c}])이 들어간 입금만 넣고, 나머지 입금·출금 알림은 넣지 않음 */
 function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입출금/g,'');if(!/입금/.test(s)||/입금\s*(예정|하세요|해\s*주)/.test(s))return null;
- const s3=s.replace(/잔액\s*[:：]?\s*[\d,]+\s*원?/g,' ');
- const am=s3.match(/입금\s*[:：]?\s*([\d,]{2,})\s*원?/)||s3.match(/([\d,]{3,})\s*원/)||s3.match(/(\d{1,3}(?:,\d{3})+)/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>0))return null;
+ const s3=s.replace(/잔액\s*[:：\-]?\s*-?[\d,]+\s*원?/g,' ');
+ const am=s3.match(/입금\s*[:：]?\s*(\d[\d,]*)\s*원?/)||s3.match(/([\d,]{3,})\s*원/)||s3.match(/(\d{1,3}(?:,\d{3})+)/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>0))return null;
  let date='';{const m=s3.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)||s3.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/);if(m){const now=new Date();let y=now.getFullYear();if(new Date(y,+m[1]-1,+m[2])-now>864e5)y--;date=y+'-'+P(+m[1])+'-'+P(+m[2])}}
- const rest=s3.replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
+ const rest=s3.replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|[가-힣A-Za-z]*입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
   .replace(/[\d*][\d*\-]{4,}/g,'\n').replace(/[\d,]+\s*원?/g,'\n').replace(/[가-힣]{1,2}\*[가-힣*]{0,3}\s*(님|회원님)?/g,'\n').replace(/[:：▶·|]/g,' ');
  const from=(rest.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[가-힣A-Za-z]{2,}/.test(x)&&!/^(KB|님|원)$/.test(x))[0]||'').slice(0,40);
  return{amt,date,from}}
