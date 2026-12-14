@@ -18,7 +18,7 @@ function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
  if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
  else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rIncAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco()}}
+function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rIncAl();rOldTxAl();rAcadAl();rLinkAl();autoInsLink();rInsAl();rDupAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx()}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];
@@ -37,9 +37,14 @@ function setView(v){view=v;$$('section').forEach(s=>s.classList.toggle('on',s.id
 const vNum=v=>String(v||'0').split('.').map(Number);
 const vCmp=(a,b)=>{const x=vNum(a),y=vNum(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
 let verW=false;
+// v10.43: 더 새 버전이 있으면 이 기기는 카드 문자를 처리하지 않고(옛 규칙으로 잘못 들어가는 것 방지), 입력창이 닫혀 있을 때 스스로 업데이트·새로고침(세션마다 버전당 1번)
+const verOld=()=>{const v=(D.zVer||{}).v;return !!v&&vCmp(APP_VERSION,v)<0};
+function verAuto(v){try{if(sessionStorage.getItem('vauto')===v||$('#sheet').classList.contains('open'))return;sessionStorage.setItem('vauto',v)}catch(e){return}
+ (async()=>{try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),1500)})()}
 function rVerAl(){if(!loaded)return;const v=(D.zVer||{}).v;
  if(!v||vCmp(APP_VERSION,v)>0){if(!verW){verW=true;persist('zVer',{v:APP_VERSION,at:Date.now()})}return}
  if(vCmp(APP_VERSION,v)>=0)return;
+ verAuto(v);
  const w=mk('div','alert upd'),b=mk('button','','지금 업데이트');w.append(mk('b','','⬆️ 새 버전 '+v+'이 있어요'),b);w.title='이 기기는 '+APP_VERSION;
  b.onclick=async()=>{b.disabled=true;b.textContent='업데이트 중…';try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),1200)};
  $('#alerts').prepend(w)}
