@@ -60,7 +60,7 @@ function init(){setView('sch');
   try{await pickCol()}catch(e){col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+') · '+(e.code||e.message));$('#st').textContent='접근 불가';return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=d.data()});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 initMoney();
 init();
 if('serviceWorker' in navigator){

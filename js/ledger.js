@@ -13,8 +13,8 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
  L.forEach(x=>{if(x.date!==pd){pd=x.date;const q=prs(x.date);Ll.appendChild(mk('div','dh',(q.getMonth()+1)+'월 '+q.getDate()+'일 ('+'일월화수목금토'[q.getDay()]+')'))}
   const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.shop||x.cat));{const tg=[x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ');if(tg)w.appendChild(mk('div','tag',tg))}w.onclick=()=>openSheet('led',x.id);
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'-')+won(x.amt)));Ll.appendChild(r)})}
-const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'카페·간식'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차/,'주유·차량'],[/주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통']];
-const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
+const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'식비'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차|주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통·차량'],[/하이마트|전자랜드|LG베스트샵|삼성스토어|디지털프라자|이케아|IKEA|한샘|까사미아|일룸|시몬스|에이스침대/,'가전·가구']];
+const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|(?<!하이)마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
 // 카드 문자 사용처 다듬기(v10.41): '주식회사 '·'(주)'·'㈜' 떼고, 글자 수 제한으로 잘린 이름은 아는 것만 채움(예: 홈플러스익 → 홈플러스익스프레스)
 const SHOP_FULL=[[/^홈플러스익(스|스프|스프레)?$/,'홈플러스익스프레스'],[/^이마트에브(리|리데)?$/,'이마트에브리데이'],[/^롯데슈퍼프(레|레시)?$/,'롯데슈퍼프레시']];
 function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜|\(유\)|유한회사)\s*/,'').replace(/\s*(\(주\)|㈜|주식회사)\s*$/,'').trim();for(const[re,f]of SHOP_FULL)if(re.test(s)){s=f;break}return s||String(v||'')}
@@ -53,7 +53,7 @@ const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:
 /* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
 const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
-const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
+const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
 const CARDNM=/^\s*(KB\s*)?(국민|신한|삼성|현대|롯데|하나|우리|NH\s*)?(농협)?(KB|BC|비씨)?\s*카드(\s*\d+)?\s*$/;// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
 const guessCat=shop=>{if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
@@ -189,7 +189,7 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
 /* v10.9 '선택한 달' 세부내역: 분류별 타일 (한 줄 비율 막대 + 타일, 누르면 아래에 사용처별 내역) */
-const CATC={'식비':'#F97316','카페·간식':'#B45309','교통':'#0EA5E9','주유·차량':'#2563EB','관리비':'#7C3AED','주거·통신':'#6366F1','보험':'#D97706','대출':'#64748B','의료':'#E11D48','쇼핑':'#DB2777','생활용품':'#0D9488','문화·여가':'#16A34A','교육':'#4F46E5','경조사':'#C026D3','현금':'#65A30D','기타':'#78716C','미분류':'#9CA3AF'};
+const CATC={'식비':'#F97316','생활·쇼핑':'#DB2777','가전·가구':'#0D9488','교통·차량':'#2563EB','주거·통신':'#6366F1','보험':'#D97706','대출':'#64748B','의료':'#E11D48','교육':'#4F46E5','여가·여행':'#16A34A','경조사':'#C026D3','기타':'#78716C','미분류':'#9CA3AF'};
 const catC=k=>CATC[k]||'#78716C';
 function rDetTiles(ym,rows,tot,PS,sm){const Dl=$('#dl');Dl.innerHTML='';
  $('#dt').textContent=mmOf(ym)+'월 분류별 지출';
@@ -268,7 +268,7 @@ function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=l
  b.onclick=()=>{openSheet('fx');$('#fn').value='학원비';$('#fg').value='ins';$('#fd').value=1;$('#fo').value='청주페이';fgc();setTimeout(()=>$('#a').focus(),80)};
  x.onclick=()=>{try{localStorage.setItem('acadNo','1')}catch(e){}w.remove()};r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}
 let cmArm=false;
-function rCardMk(){const B=$('#cardmk'),ym=ymd(lmo).slice(0,7),X=['관리비','보험','대출','현금'];
+function rCardMk(){const B=$('#cardmk'),ym=ymd(lmo).slice(0,7),X=['주거·통신','보험','대출'];
  const L=by('t').filter(i=>{const x=D[i];return x.type==='out'&&!x.card&&x.date&&x.date.startsWith(ym)&&(x.shop||'').trim()&&!X.includes(x.cat)});
  if(!L.length){B.classList.add('hide');return}B.classList.remove('hide');const sum=L.reduce((a,i)=>a+D[i].amt,0);
  B.textContent=cmArm?'정말 반영할까요? 한 번 더 누르세요 ('+L.length+'건)':'📩 '+mmOf(ym)+'월 사용처 있는 내역 '+L.length+'건 ('+won(sum)+')을 카드 사용액에 반영';
