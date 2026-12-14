@@ -63,5 +63,5 @@ table.mt{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:2px}.mt
 @media print{.rpt-pg.mo{zoom:var(--pz,1)!important}}
 .mo .mt.sm td,.mo .mt.sm th{line-height:1.3;padding:2.5px 6px}.mo .spk{height:12px}
 .mo .mh{padding:16px 0 8px}.mo .ms{padding:8px 0 0}.mo .mi li{line-height:1.45}
-/* v10.44 들어온 돈 표: 준 사람·분류 칸은 줄바꿈 허용(휴대폰에서 넘치지 않게) */
+/* v10.45 들어온 돈 표: 준 사람·분류 칸은 줄바꿈 허용(휴대폰에서 넘치지 않게) */
 .mt.inc td.w{white-space:normal;word-break:keep-all}

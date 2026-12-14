@@ -2,7 +2,7 @@
 /* sheet */
 function setType(x){type=x;$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));$('#ew').classList.toggle('hide',x!=='range');$('#rw').classList.toggle('hide',x!=='repeat');$('#sdl').textContent=x==='range'?'시작일':x==='repeat'?'기준일(첫 날짜)':'날짜'}
 function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dataset.lt===x));$('#c').innerHTML=LC[x].map(c=>'<option>'+c+'</option>').join('');hbVis();const i=x==='in';$('#inw').classList.toggle('hide',!i);$('#cdkw').style.setProperty('display',i?'none':'flex',i?'important':'');$('#spl').textContent=i?'준 사람 이름 · 보낸 곳 (선택)':'사용처';$('#sp').placeholder=i?'예: 누나 OO, 청주도시공사':'예: 스타벅스, 이마트'}
-/* v10.44 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
+/* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
 $$('#tto button').forEach(b=>b.onclick=()=>setTo(b.dataset.to));
 const toVal=()=>{const b=$('#tto button.on');return b?b.dataset.to:''};

@@ -63,8 +63,8 @@ function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-
  const pv=L.slice(-4,-1).filter(x=>x.use>0);if(pv.length){const av=pv.reduce((a,x)=>a+x.use,0)/pv.length,ya=pt+ih-ih*av/mx;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ya+'" y2="'+ya+'" stroke="#6B7280" stroke-dasharray="4 3"/>'}
  return rpSvg(W,H,s)}
 const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thead><tr>'+heads.map((h,i)=>'<th class="'+al[i]+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
-// v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). v10.44: 맨 아래 '들어온 돈' 표(rpInc) 추가
-// v10.44 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로
+// v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). v10.45: 맨 아래 '들어온 돈' 표(rpInc) 추가
+// v10.45 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로
 function rpInc(ym){const L=inList(ym);if(!L.length)return'';const tot=L.reduce((a,x)=>a+(x.amt||0),0),W={};L.forEach(x=>{const w=whoTo(x)||'미지정';W[w]=(W[w]||0)+(x.amt||0)});
  const ord=['아빠','엄마','큰딸','작은딸','미지정'],ws=Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
  const rows=L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoTo(x)||'–'),rpE(fromOf(x)||'–'),rpE(x.cat||'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']);

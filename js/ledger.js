@@ -18,17 +18,25 @@ const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|�
 // 카드 문자 사용처 다듬기(v10.41): '주식회사 '·'(주)'·'㈜' 떼고, 글자 수 제한으로 잘린 이름은 아는 것만 채움(예: 홈플러스익 → 홈플러스익스프레스)
 const SHOP_FULL=[[/^홈플러스익(스|스프|스프레)?$/,'홈플러스익스프레스'],[/^이마트에브(리|리데)?$/,'이마트에브리데이'],[/^롯데슈퍼프(레|레시)?$/,'롯데슈퍼프레시']];
 function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜|\(유\)|유한회사)\s*/,'').replace(/\s*(\(주\)|㈜|주식회사)\s*$/,'').trim();for(const[re,f]of SHOP_FULL)if(re.test(s)){s=f;break}return s||String(v||'')}
+/* 카드 문자에서 사용처 찾기(v10.44): 카드사마다 머리말([Web발신])·줄바꿈·제목 줄이 달라도
+   ① '날짜 시각' 바로 뒤 글자 → ② 금액 바로 뒤 글자 → ③ 머리말·카드 이름·승인·이름·금액·날짜 줄을 뺀 첫 줄 순서로 찾음 */
+const CSTOP=/\s*(고객명|승인시각|총\s*누적|누적|잔액|결제금액|한 달 동안|\d{1,2}\/\d{1,2}(?!\d))[\s\S]*$/;
+const CCO='(?:KB|NH)?\\s*(?:국민|신한|삼성|현대|롯데|하나|우리|농협|BC|비씨|씨티|수협|광주|전북|제주)';
+const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
+function cardShop(s,am){
+ const t=s.replace(/\[[^\]\n]*발신\]/g,'\n'),ok=v=>v&&!CNOISE.test(v)&&!/^[\d,.\s:()\-]+$/.test(v)&&!CARDNM.test(v);
+ const fix=v=>String(v||'').replace(CSTOP,'').replace(/\s*(승인|취소)\s*$/,'').replace(/^[\s:·,\-]+/,'').trim();
+ {const m=t.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(m){const c=fix(m[1]);if(ok(c))return c}}
+ {const i=t.indexOf(am[0]);if(i>=0){const c=fix(t.slice(i+am[0].length).split('\n')[0].replace(/^\s*\(?\s*(일시불|\d+\s*개월)\s*\)?/,'').replace(/^\s*(자동납부|정기결제)/,'').replace(/^\s*\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/,''));if(ok(c))return c}}
+ const L=t.split('\n').map(x=>x.trim()).filter(Boolean);for(const x of L)if(ok(x))return x;
+ return t.replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[가-힣A-Za-z]{1,2}\*[가-힣A-Za-z*]{0,3}/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/g,'').replace(/자동납부|정기결제|총?누적|고객명|승인시각/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
 function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null;
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
  const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
- const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)(\d{4})\s*(?=승인|취소)/);
+ const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*\(?(\d{4})\)?\s*(?=승인|취소)/);
  const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
- const lines=s.split('\n').map(x=>x.trim()).filter(Boolean);
- const skip=/Web발신|국외발신|확인된|카드\s*\d{4}|^(승인|취소|승인취소)$|\d\s*원|고객명|승인시각|누적|한 달|님$|^\d{1,2}\/\d{1,2}|^\[?\s*(?:KB)?\s*(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)?\s*카드\s*\]?$|^[\d\-\s]{7,}$|^(자동납부|정기결제|일시불|\d+\s*개월)$|^[가-힣A-Za-z]{1,2}\*[가-힣A-Za-z*]{0,3}\s*(님|회원님)?$/;
- let shop=(lines.filter(x=>!skip.test(x))[0])||'';
- if(!shop||lines.length<=2){shop=s.replace(/\[[^\]]*발신\]/g,'').replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2}/g,'').replace(/\d{1,2}\/\d{1,2}/g,'').replace(/자동납부|정기결제/g,'').replace(/누적/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
- {const sm=s.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(sm){const c=sm[1].replace(/\s*누적.*$/,'').replace(/\s*(승인|취소)\s*$/,'').trim();if(c&&!/^[\d,]/.test(c)&&!/원/.test(c))shop=c}}
+ let shop=cardShop(s,am);
  shop=shop.replace(/[\s\-(]*(자동납부|정기결제)\)?$/,'').trim()||shop;
  let date='';{const t2=tm||s.match(/(?:^|[\s(])(\d{1,2})\/(\d{1,2})(?![\d\/])/);if(t2&&!tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+t2[1]-1,+t2[2])-now>864e5)y--;date=y+'-'+P(+t2[1])+'-'+P(+t2[2])}}if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
  shop=shopClean(shop);return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
@@ -125,7 +133,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  c.VL.forEach(x=>{const r=mk('div','trow'),n=mk('span','',x.nm);if(x.memo)n.appendChild(mk('small','nt',x.memo));r.append(mk('span','',x.d>=31?'말일':x.d+'일'),n,mk('span','amt',won(x.a)));r.onclick=()=>openSheet('vx',x.id);T.appendChild(r)});
  if(c.VL.length)T.appendChild(sub('별도 소계',c.vt));
  const sp=sub('결제금액 (이번 달 실제 결제)',c.pay,'tf'),su=sub('사용금액 (이번 달 실제 사용)',c.use,'tf');if(lbasis==='use'){T.appendChild(su);T.appendChild(sp)}else{T.appendChild(sp);T.appendChild(su)};rInTbl(T,ym)}
-/* v10.44 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */
+/* v10.45 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */
 const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
 const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
