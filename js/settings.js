@@ -65,7 +65,7 @@ const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('i
 const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'KB국민카드 · 발신번호 1588-1688'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'샘플을 받은 뒤 켜 주세요 (아직 꺼짐)'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'샘플을 받은 뒤 켜 주세요 (아직 꺼짐)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
 let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}};
 const digits=t=>String(t||'').replace(/\D/g,'');
-const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|Pay|페이/.test(t||'');
+const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|자동납부|Pay|페이/.test(t||'');
 const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
 function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY와 MacroDroid 주소도 바꿔야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
