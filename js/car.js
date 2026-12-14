@@ -42,6 +42,11 @@ function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),a
  b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
  n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
+/* 타이어 제조번호(DOT 끝 4자리 '주주연연') → 제조 연월·지난 기간 (v10.47) */
+function dotInfo(s){const m=/^(\d\d)(\d\d)$/.exec(String(s||'').trim());if(!m)return null;const w=+m[1],y=2000+ +m[2];if(w<1||w>53)return null;
+ const d=new Date(y,0,1+(w-1)*7+3),now=new Date();if(d>now)return null;let mo=(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();if(now.getDate()<d.getDate())mo--;mo=Math.max(0,mo);
+ const yy=Math.floor(mo/12),mm=mo%12;return{ym:d.getFullYear()+'년 '+(d.getMonth()+1)+'월',age:(yy?yy+'년 ':'')+(yy&&!mm?'':mm+'개월'),mo}}
+function dotVis(){const on=[...$$('#tg .on')].some(b=>b.textContent==='타이어');$('#dotw').classList.toggle('hide',!on);const v=$('#dot').value.trim(),i=v?dotInfo(v):null;$('#doti').textContent=i?i.ym+' 제조 · '+i.age+' 지남':v.length===4?'4자리를 확인해 주세요 (앞 2자리 주, 뒤 2자리 연도)':''}
 const sd2=d=>d.slice(2).replace(/-/g,'.');
 function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
  const L=by('c').map(i=>({id:i,...D[i]})).filter(x=>x.veh===cvh).sort((a,b)=>(a.km||0)-(b.km||0)||(a.date<b.date?-1:1));
@@ -57,7 +62,9 @@ function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w
   if(nk==null&&nd==null)return;const kd=rem!=null?rem/(pd>0?pd:40):null,sc=Math.min(kd==null?1e9:kd,dr==null?1e9:dr);
   R.push({t,last:lk||ld,ld,lk,own,iv,nk,rem,mo,nd,dr,sc})});
  R.sort((a,b)=>a.sc-b.sc);
- const C=$('#cc');C.innerHTML='';if(!R.length)C.appendChild(mk('div','empty','주행거리나 날짜가 있는 기록이 쌓이면 예상 시기가 나와요.'));const cg=mk('div','tg1');
+ const TD2=L.filter(x=>x.dot&&dotInfo(x.dot)).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1).pop();
+ const C=$('#cc');C.innerHTML='';if(!R.length&&!TD2)C.appendChild(mk('div','empty','주행거리나 날짜가 있는 기록이 쌓이면 예상 시기가 나와요.'));const cg=mk('div','tg1');
+ if(TD2){const i=dotInfo(TD2.dot),old=i.mo>=60,k=tile(TC['타이어']||'#2563EB',()=>openSheet('car',TD2.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn','타이어 연식'));LB.appendChild(mk('small','','DOT '+TD2.dot+' · '+i.ym+' 제조'));RB.appendChild(mk('div','tbig'+(old?' late':''),i.age+' 지남'));if(old)RB.appendChild(mk('small','late','5년 넘음 · 점검 권장'));cg.appendChild(k)}
  R.forEach(x=>{const kmTxt=x.rem==null?null:x.rem<=0?fm(-x.rem)+'km 지남':fm(x.rem)+'km 남음',dTxt=x.dr==null?null:x.dr<=0?(x.dr===0?'오늘까지':(-x.dr)+'일 지남'):x.dr>=60?'약 '+Math.round(x.dr/30)+'개월 남음':x.dr+'일 남음';
   const kd=x.rem!=null?x.rem/(pd>0?pd:40):1e9,useD=dTxt!=null&&(kmTxt==null||x.dr<kd),late=(x.rem!=null&&x.rem<=0)||(x.dr!=null&&x.dr<=0),k=tile(TC[x.t]),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tn',x.t));
   RB.appendChild(mk('div','tbig'+(late?' late':''),useD?dTxt:(kmTxt||('다음 '+fm(x.nk)+'km'))));
@@ -71,7 +78,7 @@ function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w
  let py='',gr=null;L.slice().reverse().filter(x=>hf==='전체'||(x.items||[]).includes(hf)).forEach(x=>{const yy=x.date?x.date.slice(0,4)+'년':'날짜 미기재';if(yy!==py){py=yy;Cl.appendChild(mk('div','dh',yy));gr=mk('div','tg1');Cl.appendChild(gr)}
   const k=tile(TC[(x.items||[])[0]]||'#868E96',()=>openSheet('car',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tdate',x.date?sd2(x.date):'날짜 미기재'));
   const ch=mk('div','chips');(x.items||[]).forEach(i=>{const c=mk('span','chip2',i);c.style.setProperty('--c',TC[i]||'#868E96');ch.appendChild(c)});LB.appendChild(ch);
-  if(x.memo)LB.appendChild(mk('small','',x.memo));if(x.km)RB.appendChild(mk('div','tn',fm(x.km)+'km'));if(hf!=='전체'&&gp(x))RB.appendChild(mk('small','','+'+fm(gp(x))+'km'));if(x.amt)RB.appendChild(mk('small','',won(x.amt)));gr.appendChild(k)})}
+  if(x.dot){const i=dotInfo(x.dot);LB.appendChild(mk('small','','타이어 DOT '+x.dot+(i?' ('+i.ym+' 제조)':'')))}if(x.memo)LB.appendChild(mk('small','',x.memo));if(x.km)RB.appendChild(mk('div','tn',fm(x.km)+'km'));if(hf!=='전체'&&gp(x))RB.appendChild(mk('small','','+'+fm(gp(x))+'km'));if(x.amt)RB.appendChild(mk('small','',won(x.amt)));gr.appendChild(k)})}
 function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
  const L=by('c').map(i=>({id:i,...D[i]})).filter(x=>x.veh===cvh).sort((a,b)=>(a.km||0)-(b.km||0)||(a.date<b.date?-1:1));
  const ov=D[VID[cvh]],hv=ov&&ov.km>0,kd=L.filter(x=>x.date&&x.km>0).map(x=>({date:x.date,km:x.km}));if(hv)kd.push({date:ov.date,km:ov.km});kd.sort((a,b)=>a.date<b.date?-1:1);let pd=0,est=0;
