@@ -5,6 +5,8 @@ function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dat
 /* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
 $$('#tto button').forEach(b=>b.onclick=()=>setTo(b.dataset.to));
+/* 목록에 없는 옛 관계(예: 이모)는 그 내역을 열 때만 잠깐 보여 줘서 저장해도 지워지지 않게 */
+function trelSet(v){const S=$('#trel');S.querySelectorAll('option.old').forEach(o=>o.remove());if(v&&![...S.options].some(o=>o.value===v)){const o=mk('option','old',v);o.value=v;S.appendChild(o)}S.value=v}
 const toVal=()=>{const b=$('#tto button.on');return b?b.dataset.to:''};
 $('#cdk').onchange=hbVis;$('#hbn').onchange=hbInfo;$('#a').addEventListener('input',()=>{if(mod==='led')hbInfo()});
 function markPre(){$$('#pre button').forEach(b=>b.classList.toggle('on',b.dataset.n===$('#n').value&&b.dataset.u===$('#u').value))}
@@ -15,7 +17,7 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;$('#sheet .box').datase
  const dv=m==='led'?ymd(lmo).slice(0,7)===TD().slice(0,7)?TD():ymd(lmo):m==='car'?TD():sel;
  $('#s').value=e?(e.start||e.date):dv;memoKeep=e&&AUTOM.includes(e.memo)?e.memo:'';$('#m').value=mShow(e&&e.memo);$('#sdl').textContent='날짜';lkRender(m,id);
  if(m==='sch'){$('#ecat').innerHTML=EC.map(c=>'<option>'+c+'</option>').join('');$('#ecat').value=e&&e.cat||'기타';$('#kc').checked=!!(e&&e.key);$('#sk').checked=!!(e&&e.sub&&D[e.sub])||(!e&&['통신','보험'].includes($('#ecat').value));skVis();$('#t').value=e?e.title:'';$('#e').value=e&&e.end||'';$('#n').value=e&&e.n||1;$('#u').value=e&&e.unit||'year';setType(e?e.type:'once');markPre()}
- if(m==='led'){setLt(e?e.type:'out');$('#c').value=e?e.cat:LC[lt][0];$('#a').value=e?e.amt:'';$('#pt').value='';$('#sp').value=e&&e.shop||'';$('#cdk').checked=!!(e&&e.card);setTo(e&&whoTo(e)||'아빠');$('#trel').value=e&&e.rel||'';tcnFill(e&&e.cn||'');$('#hbn').value='1';hbVis();const dl=$('#shl');dl.innerHTML='';Object.keys(shopMap()).forEach(s=>{const o=document.createElement('option');o.value=s;dl.appendChild(o)})}
+ if(m==='led'){setLt(e?e.type:'out');$('#c').value=e?e.cat:LC[lt][0];$('#a').value=e?e.amt:'';$('#pt').value='';$('#sp').value=e&&e.shop||'';$('#cdk').checked=!!(e&&e.card);setTo(e&&whoTo(e)||'아빠');trelSet(e&&e.rel||'');tcnFill(e&&e.cn||'');$('#hbn').value='1';hbVis();const dl=$('#shl');dl.innerHTML='';Object.keys(shopMap()).forEach(s=>{const o=document.createElement('option');o.value=s;dl.appendChild(o)})}
  if(m==='car'){$('#v').value=e?e.veh:cvh;$('#tg').replaceChildren(...TAGS.filter(t=>!HID.includes(t)||(e&&(e.items||[]).includes(t))).map(t=>mk('button','',t)));$$('#tg button').forEach(b=>{if(e&&(e.items||[]).includes(b.textContent))b.classList.add('on');b.onclick=()=>b.classList.toggle('on')});$('#a').value=e&&e.amt||'';$('#o').value=e&&e.km||''}
   if(m==='fx'){const ym=ymd(lmo).slice(0,7),v=e?(curV(e,ym)||e.h[0]):null;$('#fn').value=e?e.nm:'';$('#a').value=v?v.a:'';$('#fd').value=v?v.d:'';$('#fe').value=ym;$('#fz').value=e&&e.en||'';$('#fl').textContent=e?'변경 적용 시작월 (이 달부터 적용)':'시작월';$('#fg').value=e&&e.g==='card'?'card':'ins';$('#fo').value=e?(e.g==='card'?(e.mn||{})[ym]||'':e.nt||''):'';$('#fu').value=e&&e.u&&e.u[ym]!=null?e.u[ym]:'';$('#fp').value=e&&e.p&&e.p[ym]!=null?e.p[ym]:'';$('#fr').checked=!!(e&&e.nm0);pcFill(e,ym);$('#fco').value=e&&e.g==='card'?itCo(e):'';cbFill(e,ym);fgc()}
   $('#fdl').textContent=m==='vx'?'날짜(일, 말일은 31)':'납부일(매월)';
