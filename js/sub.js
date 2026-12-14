@@ -143,14 +143,14 @@ function autoInsLink(){if(!loaded||!col)return;const ym=TD().slice(0,7),nn=t=>(t
   if(m){persist(i,{...f,gs:m});persist(m,{...D[m],fx:i,amt:v.a,pd:v.d})}
   else{const ng='g'+i.slice(1)+'a',g={nm:f.nm,cat:'보험',co:'',amt:v.a,pd:v.d,st:f.st+'-01',en:'',memo:'가계부에서 자동 연동',ev:'',evFrom:false,fx:i};if(f.ins)g.ins=f.ins;persist(i,{...D[i],gs:ng});persist(ng,g)}})}
 function rInsAl(){if(view!=='sub'||!(sgv==='ins'||sgv==='all')||!loaded)return;
- const ym0=TD().slice(0,7),G=by('g').filter(i=>{const g=D[i],I=g.ins||{};return g.cat==='보험'&&!(g.fx&&D[g.fx])&&!g.nf&&!I.done&&!(I.pe&&I.pe<ym0&&I.r!=='갱신'&&I.r!=='mix')}),F=by('f').filter(i=>{const f=D[i];return f.g==='ins'&&!f.ls&&!f.nl&&!lnMatch(f.nm)&&(f.ins||INS_RX.test(f.nm||''))&&!(f.gs&&D[f.gs])});if(!G.length&&!F.length)return;
+ const ym0=TD().slice(0,7),G=by('g').filter(i=>{const g=D[i],I=g.ins||{};return g.cat==='보험'&&!(g.fx&&D[g.fx])&&!g.nf&&!I.done&&!(I.pe&&I.pe<ym0&&I.r!=='갱신'&&I.r!=='mix')}),F=by('f').filter(i=>{const f=D[i];return f.g==='ins'&&!f.ls&&!f.nl&&!(f.en&&f.en<ym0)&&!lnMatch(f.nm)&&(f.ins||INS_RX.test(f.nm||''))&&!(f.gs&&D[f.gs])});if(!G.length&&!F.length)return;
  const nn=t=>(t||'').replace(/\s+/g,'').toLowerCase(),w=mk('div','alert');w.appendChild(mk('b','','🔗 가계부와 아직 연결 안 된 보험'));let n=0;
  G.forEach(i=>{if(n>=5)return;const g=D[i],m=F.find(f=>nn(D[f].nm)===nn(g.nm)||(nn(g.nm).length>1&&(nn(D[f].nm).includes(nn(g.nm))||nn(g.nm).includes(nn(D[f].nm)))));n++;
   const r=mk('div','arow'),b=mk('button','',m?'가계부와 연결':(g.amt>0?'가계부에 추가':'금액 먼저 입력'));r.appendChild(mk('span','',g.nm+(m?' ↔ '+D[m].nm:'')));
-  b.onclick=()=>{if(m){const f=D[m],v=curV(f,TD().slice(0,7))||f.h[0];persist(m,{...f,gs:i});persist(i,{...g,fx:m,amt:v?v.a:g.amt,pd:v?v.d:g.pd});toast('연결했어요. 금액·납부일은 가계부 기준으로 맞췄어요.')}else if(g.amt>0){const nid='f'+Date.now().toString(36)+'i';persist(nid,fxFromG(g,i,null));persist(i,{...g,fx:nid});toast('가계부 고정비에 추가했어요.')}else openSheet('sub',i)};r.appendChild(b);w.appendChild(r)});
+  b.onclick=()=>{if(m){const f=D[m],v=curV(f,TD().slice(0,7))||f.h[0];persist(m,{...f,gs:i});persist(i,{...g,fx:m,amt:v?v.a:g.amt,pd:v?v.d:g.pd});toast('연결했어요. 금액·납부일은 가계부 기준으로 맞췄어요.')}else if(g.amt>0){const nid='f'+Date.now().toString(36)+'i';persist(nid,fxFromG(g,i,null));persist(i,{...g,fx:nid});toast('가계부 고정비에 추가했어요.')}else openSheet('sub',i)};const x=mk('button','','안 보기');x.onclick=()=>persist(i,{...D[i],nf:true});r.append(b,x);w.appendChild(r)});
  const used=new Set();G.forEach(i=>{const g=D[i],m=F.find(f=>nn(D[f].nm)===nn(g.nm)||(nn(g.nm).length>1&&(nn(D[f].nm).includes(nn(g.nm))||nn(g.nm).includes(nn(D[f].nm)))));if(m)used.add(m)});
  F.filter(f=>!used.has(f)).slice(0,5).forEach(f=>{const x=D[f],v=curV(x,TD().slice(0,7))||x.h[0],r=mk('div','arow'),b=mk('button','','가입현황에 추가');r.appendChild(mk('span','','가계부: '+x.nm));
-  b.onclick=()=>{const ng='g'+Date.now().toString(36)+'i',g={nm:x.nm,cat:'보험',co:'',amt:v?v.a:0,pd:v?v.d:0,st:x.st+'-01',en:'',memo:'',ev:'',evFrom:false,fx:f};if(x.ins)g.ins=x.ins;persist(ng,g);persist(f,{...x,gs:ng});toast('가입현황에 추가했어요.')};r.appendChild(b);w.appendChild(r)});
+  b.onclick=()=>{const ng='g'+Date.now().toString(36)+'i',g={nm:x.nm,cat:'보험',co:'',amt:v?v.a:0,pd:v?v.d:0,st:x.st+'-01',en:'',memo:'',ev:'',evFrom:false,fx:f};if(x.ins)g.ins=x.ins;persist(ng,g);persist(f,{...x,gs:ng});toast('가입현황에 추가했어요.')};const y=mk('button','','안 보기');y.onclick=()=>persist(f,{...D[f],nl:true});r.append(b,y);w.appendChild(r)});
  $('#alerts').appendChild(w)}
 
 /* v10.8 갱신형 보험 → 갱신일 반복 일정(★ 주요, '가입현황 연동'). 가입일 + 갱신 주기(년)마다. 알림은 ★ 주요 일정 알림이 그대로 보냄 */
