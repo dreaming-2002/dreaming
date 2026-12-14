@@ -63,12 +63,19 @@ function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-
  const pv=L.slice(-4,-1).filter(x=>x.use>0);if(pv.length){const av=pv.reduce((a,x)=>a+x.use,0)/pv.length,ya=pt+ih-ih*av/mx;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ya+'" y2="'+ya+'" stroke="#6B7280" stroke-dasharray="4 3"/>'}
  return rpSvg(W,H,s)}
 const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thead><tr>'+heads.map((h,i)=>'<th class="'+al[i]+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
-// v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). 수입·수지는 일정 달력 쪽에서 보여 주므로 리포트에선 뺌
+// v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). v10.45: 맨 아래 '들어온 돈' 표(rpInc) 추가
+// v10.45 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로
+function rpInc(ym){const L=inList(ym);if(!L.length)return'';const tot=L.reduce((a,x)=>a+(x.amt||0),0),W={};L.forEach(x=>{const w=whoTo(x)||'미지정';W[w]=(W[w]||0)+(x.amt||0)});
+ const ord=['아빠','엄마','큰딸','작은딸','미지정'],ws=Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
+ const rows=L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoTo(x)||'–'),rpE(fromOf(x)||'–'),rpE(x.cat||'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']);
+ return rpSec('','들어온 돈 (수입)',rpTb(['날짜','받은 사람','준 사람','분류 · 메모','금액'],rows,['l','l','l w','l w','r'],['합계','','',L.length+'건','<b>'+won(tot)+'</b>'],'sm inc')
+  +'<div class="mnote"><b>받은 사람별</b> '+ws.map(w=>rpE(w)+' '+won(W[w])).join(' · ')+'</div>','지출 합계와 별도')}
 function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];for(let k=5;k>=0;k--)six.push(k?rpData(ymAdd(ym,-k)):m);
  const pv=six[4],P3=six.slice(2,5).filter(x=>x.use>0),av=k=>P3.length?P3.reduce((a,x)=>a+x[k],0)/P3.length:0,a3=av('use');
  const today=TD(),live=today.slice(0,7)===ym,nD=dim(Y,M-1);
  const head='<header class="mh"><div><small>MONTHLY HOUSEHOLD FINANCE REPORT</small><h1>'+Y+'년 '+M+'월 가계 리포트</h1></div><div class="mhr"><span>대상 기간 '+Y+'.'+P(M)+'.01 – '+P(M)+'.'+nD+(live?' <b>· '+(+today.slice(8))+'일까지 집계</b>':'')+'</span><span>작성 '+today.replace(/-/g,'.')+' · 우리집 관리</span></div></header>';
- if(!(m.use>0))return head+'<div class="mempty">이 달에는 아직 기록된 지출이 없습니다.</div>';
+ const SI=rpInc(ym);
+ if(!(m.use>0))return head+'<div class="mempty">이 달에는 아직 기록된 지출이 없습니다.</div>'+(SI?SI.replace('<i></i>','<i>01</i>'):'');
  const fr=m.fx/m.use*100,pfr=pv.use?pv.fx/pv.use*100:null;
  /* 01 요약 */
  const kp=(l,v,s,c)=>'<div class="mk'+(c?' '+c:'')+'"><small>'+l+'</small><b>'+v+'</b><em>'+s+'</em></div>';
@@ -107,7 +114,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
   +(shR.length?rpSec(m.cards.length?'07':'06','상위 사용처',rpTb(['사용처','건수','금액','비중'],shR.slice(0,5).map(([k,v])=>[rpE(k.length>12?k.slice(0,12)+'…':k),v.n+'건',won(v.a),(v.a/shT*100).toFixed(0)+'%']),['l','r','r','r'],null,'sm'),'세부내역 기준'):'');
  let n=0;const num=h=>h.replace(/<i>(\d\d)?<\/i>/,()=>'<i>'+P(++n)+'</i>');
  const g2=(x,y)=>x&&y?'<div class="mg2 eq">'+x+y+'</div>':(x||y);
- return head+[S1,g2(S2,S3),S4,g2(S5,'<div>'+S6+'</div>')].filter(Boolean).map(h=>h.replace(/<i>(\d\d)?<\/i>/g,()=>'<i>'+P(++n)+'</i>')).join('')
+ return head+[S1,g2(S2,S3),S4,g2(S5,'<div>'+S6+'</div>'),SI].filter(Boolean).map(h=>h.replace(/<i>(\d\d)?<\/i>/g,()=>'<i>'+P(++n)+'</i>')).join('')
   +'<footer class="mf">총지출 = 고정비 + 카드 사용 + 별도 관리(가계부 \'사용금액\'과 같음) · 3개월 = 직전 3개월 평균 · 앱 데이터로 자동 작성된 참고 자료</footer>'}
 function rpYear(Y){const cur=TD().slice(0,7),ms=[];for(let k=1;k<=12;k++){const ym=Y+'-'+P(k);ms.push(ym>cur?{ym,fut:true,has:false,pay:0,use:0,inc:0,out:0,cat:{},G:{card:{u:0,p:0},ins:{u:0,p:0},'':{u:0,p:0},vx:{u:0,p:0}}}:rptM(ym))}
  const A=ms.filter(x=>x.has);if(!A.length)return rpHead('HOME FINANCE · ANNUAL REPORT',Y+'년 연간 가계 보고서',null)+'<div class="rs" style="margin-top:40px;text-align:center;color:#6B7280;padding:60px 0">이 해에는 아직 기록된 데이터가 없어요.</div>';

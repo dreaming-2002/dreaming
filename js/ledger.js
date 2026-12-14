@@ -95,7 +95,11 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
   const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+it.nm);r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
  const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
- const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);T.appendChild(grid)}
+ const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
+ {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));t3.appendChild(mk('div','tbig','+'+won(L.reduce((a,x)=>a+(x.amt||0),0))));
+  const ls3=mk('div','tls');L.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',inLbl(x)),mk('span','','+'+won(x.amt)));r.onclick=()=>openSheet('led',x.id);ls3.appendChild(r)});if(!L.length)ls3.appendChild(mk('div','tli','이번 달 들어온 돈이 없어요.'));
+  const ab3=mk('button','','+ 수입 추가');ab3.onclick=inAdd;t3.append(ls3,ab3);grid.appendChild(t3)}
+ T.appendChild(grid)}
 const mmOf=ym=>+ym.split('-')[1];
 /* 고정비 납부 방법(v10.11~): f.pc = 카드 고정 항목 id → 결제금액 달력에서 다음 달 그 카드 납입일에 합산 */
 const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
@@ -128,7 +132,18 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  if(!c.VL.length)T.appendChild(mk('div','empty','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
  c.VL.forEach(x=>{const r=mk('div','trow'),n=mk('span','',x.nm);if(x.memo)n.appendChild(mk('small','nt',x.memo));r.append(mk('span','',x.d>=31?'말일':x.d+'일'),n,mk('span','amt',won(x.a)));r.onclick=()=>openSheet('vx',x.id);T.appendChild(r)});
  if(c.VL.length)T.appendChild(sub('별도 소계',c.vt));
- const sp=sub('결제금액 (이번 달 실제 결제)',c.pay,'tf'),su=sub('사용금액 (이번 달 실제 사용)',c.use,'tf');if(lbasis==='use'){T.appendChild(su);T.appendChild(sp)}else{T.appendChild(sp);T.appendChild(su)}}
+ const sp=sub('결제금액 (이번 달 실제 결제)',c.pay,'tf'),su=sub('사용금액 (이번 달 실제 사용)',c.use,'tf');if(lbasis==='use'){T.appendChild(su);T.appendChild(sp)}else{T.appendChild(sp);T.appendChild(su)};rInTbl(T,ym)}
+/* v10.45 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */
+const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
+const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
+const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
+const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
+const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+function rInTbl(T,ym){const L=inList(ym),sc=mk('div','sec');sc.appendChild(mk('span','','들어온 돈 (수입)'));const ab=mk('button','','+ 추가');ab.onclick=inAdd;sc.appendChild(ab);T.appendChild(sc);
+ if(!L.length){T.appendChild(mk('div','empty','이번 달 들어온 돈이 없어요. 월급은 자동으로, 용돈 등은 + 추가로 적어요.'));return}
+ let t=0;L.forEach(x=>{t+=x.amt||0;const w=whoTo(x),f=fromOf(x),r=mk('div','trow'),n=mk('span','',(w?w+' ← ':'')+(f||x.cat));{const nt=[f?x.cat:'',x.memo].filter(Boolean).join(' · ');if(nt)n.appendChild(mk('small','nt',nt))}
+  r.append(mk('span','',+x.date.slice(8)+'일'),n,mk('span','amt in','+'+won(x.amt)));r.onclick=()=>openSheet('led',x.id);T.appendChild(r)});
+ const f=mk('div','trow ts');f.append(mk('span',''),mk('span','','수입 합계'),mk('span','amt in','+'+won(t)));T.appendChild(f)}
 function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  const L=fxList(ym),pm=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),ft=L.reduce((a,x)=>a+x.v.a,0),VL=vxList(ym),vt=VL.reduce((a,x)=>a+x.a,0),tot=ft+vt,df=tot-fxList(pm).reduce((a,x)=>a+x.v.a,0)-vxList(pm).reduce((a,x)=>a+x.a,0);
