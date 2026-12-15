@@ -30,7 +30,9 @@ function cardShop(s,am){
  {const i=t.indexOf(am[0]);if(i>=0){const c=fix(t.slice(i+am[0].length).split('\n')[0].replace(/^\s*\(?\s*(일시불|\d+\s*개월)\s*\)?/,'').replace(/^\s*(자동납부|정기결제)/,'').replace(/^\s*\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/,''));if(ok(c))return c}}
  const L=t.split('\n').map(x=>x.trim()).filter(Boolean);for(const x of L)if(ok(x))return x;
  return t.replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[가-힣A-Za-z]{1,2}\*[가-힣A-Za-z*]{0,3}/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/g,'').replace(/자동납부|정기결제|총?누적|고객명|승인시각/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
-function parseCard(t){const s=(t||'').replace(/\r/g,'').trim();if(!s)return null;
+/* 보이지 않는 글자(v10.53): RCS 알림 등에 섞인 폭 0 공백·방향 표시 글자 때문에 'KB국민카드'가 카드 이름으로 안 걸러지던 원인 → 먼저 지움 */
+const unInv=t=>String(t||'').replace(/[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'');
+function parseCard(t){const s=unInv(t).replace(/\r/g,'').trim();if(!s)return null;
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
  const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
@@ -55,7 +57,7 @@ const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
 const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
 const CARDNM=/^\s*(KB\s*)?(국민|신한|삼성|현대|롯데|하나|우리|NH\s*)?(농협)?(KB|BC|비씨)?\s*카드(\s*\d+)?\s*$/;// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
-const guessCat=shop=>{if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
+const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
 function renderBatch(rows){const B=$('#pbl');B.innerHTML='';pbRows=rows;
  rows.forEach(r=>{const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===r.date&&(x.shop||'')===r.shop});r.on=!dup;
@@ -161,7 +163,7 @@ function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent
  const f=mk('div','trow tf');f.append(mk('span',''),mk('span','','총 합계'),mk('span','amt',won(tot)));T.appendChild(f)}
 /* ledger detail */
 const shN=x=>x.shop||'(사용처 미입력)';
-function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[x.shop]={cat:x.cat,type:x.type}});return M}
+function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[unInv(x.shop).trim()]={cat:x.cat,type:x.type}});return M}
 function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');

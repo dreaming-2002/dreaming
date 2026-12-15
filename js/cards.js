@@ -126,8 +126,12 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
 function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
-function rOldTxAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const lim=ymd(new Date(Date.now()-60*864e5));const L=by('t').filter(i=>{const x=D[i];return x.auto&&x.type==='out'&&!x.pv&&x.date>=lim&&CARDNM.test(x.shop||'')});if(!L.length)return;
- const w=mk('div','alert');w.appendChild(mk('b','','⚠️ 옛 버전 앱이 처리한 카드 내역 '+L.length+'건 · 사용처를 고쳐 주세요'));w.appendChild(mk('div','tag','이 가계부를 여는 기기 중 업데이트 안 된 곳이 있어요(가족 휴대폰, 켜 둔 PC 창, 다른 브라우저로 설치한 앱 등).'));
+/* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처·분류를 고침(한 번만, 다시 카드 이름이면 그대로 둠) */
+const TXFIX=new Set();
+function fixCardTx(){if(!loaded||verOld())return;by('t').forEach(i=>{const x=D[i];if(!x||TXFIX.has(i)||!x.auto||x.type!=='out'||!x.raw||!CARDNM.test(unInv(x.shop).trim()))return;TXFIX.add(i);
+ const r=parseCard(x.raw);if(!r||!r.shop||CARDNM.test(r.shop))return;persist(i,{...x,shop:r.shop,cat:guessCat(r.shop)||'미분류',fx2:APP_VERSION});toast('📩 '+r.shop+' '+won(x.amt)+' · 사용처를 원문대로 고쳤어요')})}
+function rOldTxAl(){fixCardTx();if(!loaded||(view!=='led'&&view!=='sch'))return;const lim=ymd(new Date(Date.now()-60*864e5));const L=by('t').filter(i=>{const x=D[i];return x.auto&&x.type==='out'&&x.date>=lim&&CARDNM.test(unInv(x.shop).trim())&&!(x.raw&&!TXFIX.has(i))});if(!L.length)return;
+ const w=mk('div','alert');w.appendChild(mk('b','','⚠️ 사용처가 카드 이름으로 들어간 내역 '+L.length+'건 · 사용처를 고쳐 주세요'));w.appendChild(mk('div','tag','알림 원문이 남아 있지 않아 자동으로 고치지 못했어요. 눌러서 사용처를 바꿔 주세요.'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')+' · '+(x.shop||'')+' · '+(x.cat||'')));const bt=mk('button','','고치기');bt.onclick=()=>openSheet('led',i);r.append(s,bt);w.appendChild(r)});$('#alerts').appendChild(w)}
 function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
