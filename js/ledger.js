@@ -170,7 +170,8 @@ function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p=
  const pym=prevYm(ym),PS={};if(dper==='m')A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
  const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
  const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
- if(q||a1||a2)rDetFind(ym,yr,match);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
+ $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));
+ if(q||a1||a2)rDetFind(ym,yr,match);else if(dsv==='d')rDetDays(ym,yr,P1);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
  $('#dt').textContent='분류별 지출 · '+won(tot)+' ('+rows.length+'개 분류)';
  const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
  rows.forEach(([k,v,sum])=>{const open=dsel===k,box=mk('div','cat'+(open?' open':'')),r=mk('div','item'),w=mk('div','it');
@@ -207,6 +208,25 @@ function rDetTiles(ym,rows,tot,PS,sm){const Dl=$('#dl');Dl.innerHTML='';
  Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,L])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(L.length>1?' · '+L.length+'건':'')),mk('span','',won(sm(L))));box.appendChild(hh);
   L.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>openSheet('led',x.id);box.appendChild(d)})});
  Dl.appendChild(box)}
+/* v10.51 세부내역 '일자별': 고른 기간의 지출+수입을 날짜별로 묶어 최신 날짜부터 (자동 입력 확인용) */
+let dsv=(()=>{try{return localStorage.getItem('dsv')||'c'}catch(e){return 'c'}})();
+const setDsv=v=>{dsv=v;try{localStorage.setItem('dsv',v)}catch(e){}rDet()};
+function rDetDays(ym,yr,P1){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
+ const I=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&pf(x));
+ const R=P1.concat(I).filter(x=>x.date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:a.id>b.id?-1:0));
+ const so=P1.reduce((s,x)=>s+x.amt,0),si=I.reduce((s,x)=>s+x.amt,0);
+ $('#dt').textContent=(dper==='m'?mmOf(ym)+'월':dper==='y'?yr+'년':'전체')+' 일자별 · '+R.length+'건';
+ const Dl=$('#dl');Dl.innerHTML='';
+ const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출'+(si?' · 수입 +'+won(si):'')));hd.appendChild(hl);Dl.appendChild(hd);
+ if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 내역이 없어요.'));return}
+ const WK='일월화수목금토',G=[];R.slice(0,400).forEach(x=>{const g=G[G.length-1];if(g&&g.d===x.date)g.L.push(x);else G.push({d:x.date,L:[x]})});
+ G.forEach(({d,L})=>{const dt=new Date(d+'T00:00:00'),out=L.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amt,0),hh=mk('div','ddh');
+  hh.append(mk('span','',(+d.slice(5,7))+'/'+(+d.slice(8))+' ('+WK[dt.getDay()]+')'+(d===TD()?' 오늘':'')+' · '+L.length+'건'),mk('span','',out?won(out):''));Dl.appendChild(hh);
+  L.forEach(x=>{const r=mk('div','item ddi'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(x.auto?'📩 ':'')+(inn?(fromOf(x)||x.cat):(x.shop||x.cat))));
+   const tg=mk('div','tag');if(!inn){const c=mk('span','ddc',x.cat);c.style.setProperty('--c',catC(x.cat));tg.appendChild(c)}else tg.appendChild(mk('span','ddc in','수입'));
+   const nt=[inn?x.cat:'',x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ');if(nt)tg.appendChild(document.createTextNode(' '+nt));w.appendChild(tg);
+   w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));Dl.appendChild(r)})});
+ if(R.length>400)Dl.appendChild(mk('div','empty','최근 400건만 보여요. 위에서 기간을 "선택한 달"로 좁혀 보세요.'))}
 /* v10.8 세부내역 검색: 검색어·금액이 있으면 분류별 묶음 대신 찾은 내역을 날짜순으로 바로 보여줌 (수입 포함) */
 function rDetFind(ym,yr,match){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
  const R=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date&&pf(x)&&match(x)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
