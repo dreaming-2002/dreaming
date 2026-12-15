@@ -72,7 +72,7 @@ function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inb
  $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
  const B=$('#inchan');B.innerHTML='';
  CHANNELS.forEach(c=>{const r=mk('div','chn'),h=mk('div','chh'),on=!!inbCfg.on[c.id],u=relayUrl(c.id,c.from[0]);
-  const tg=mk('button','chs'+(on?' on':''),on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
+  const tg=mk('button','chs'+(on?' on':''),on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on2:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
   h.append(mk('b','',c.name),tg);r.append(h,mk('div','tag',c.hint));
   // 긴 주소는 한 줄로 줄여 보여 주고(끝은 …), 전체 주소는 복사 버튼으로 (v10.5)
   const ub=mk('div','chu'+(u?'':' off')),cd=mk('code','',u?shortUrl(u):'중계 주소·수신 키를 먼저 넣어 주세요');if(u)cd.title=u;
@@ -83,11 +83,16 @@ function shortUrl(u){try{const x=new URL(u),seg=x.pathname.split('/').filter(Boo
 function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
  L.forEach(d=>{const m=d.data(),r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(m.text||'').replace(/\s+/g,' ').slice(0,60)));w.appendChild(mk('div','tag',(m.why||'')+' · '+(m.src||'')));
   const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>{setView('led');lvw='d';openSheet('led');$('#ptd').open=true;$('#pt').value=m.text||'';$('#prs').click()};del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}
-async function handleInbox(d){const m=d.data();if(m.st||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
+/* 옛 화면 차단(v10.50): 예전 버전은 meta/inbox의 on을 보고, 새 버전은 on2를 봄. on은 모두 꺼 둠 →
+   새로고침 안 한 옛 화면은 문자를 '채널 꺼짐'으로 보류만 하고 가계부엔 못 넣음 → 새 버전이 그 보류 문자를 이어서 처리 */
+const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
+const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&!!inbCfg.on[m.src];
+let inbLock=false;
+async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
  try{
   if(m.src==='test'){await d.ref.delete();clearTimeout(tW);$('#inkeyi').textContent='✅ 연결 테스트 성공 · '+new Date().toLocaleTimeString('ko-KR');toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
   const ch=CHANNELS.find(c=>c.id===m.src);
-  if(!ch||!inbCfg.on[ch.id])return hold('이 수신 채널이 꺼져 있어요');
+  if(!ch||!inbCfg.on[ch.id])return hold(OFFWHY);
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
   if(m.src==='bank'){const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    const r=incRule(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
@@ -109,8 +114,9 @@ async function handleInbox(d){const m=d.data();if(m.st||verOld())return;const ho
  catch(e){hold('처리 오류: '+e.message)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,bank:true,...(m.on||{})}};rInbCfg();if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
- INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&!c.doc.data().st))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
+ INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,bank:true,...(m.on2||m.on||{})}};rInbCfg();
+  if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
+ INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
 // 키를 바꾸면 Apps Script RELAY_KEY·MacroDroid 주소도 같이 바꿔야 함 → 바꾸기 전에 경고 (v10.7)
 const KEY_WARN='수신 키를 새로 만들까요?\n\n새 키는 아래 두 곳에도 똑같이 넣어야 해요.\n① Apps Script 문자 중계 → 스크립트 속성 RELAY_KEY\n② MacroDroid 두 매크로의 주소 ("주소 복사"로 새 주소 복사)\n\n하나라도 다르면 카드 문자가 들어오지 않아요.';
