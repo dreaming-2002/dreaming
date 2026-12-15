@@ -176,3 +176,12 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .alert.upd>b{color:#1D4ED8;font-size:14px}.alert.upd button{margin-left:auto}.alert.upd button{color:#1D4ED8;font-weight:700}
 /* v10.40 긴 알림 제목이 화면을 옆으로 밀지 않게 */
 #app>main{min-width:0}#alerts{min-width:0;max-width:100%}#alerts>*{min-width:0;max-width:100%}.alsum{overflow:hidden}
+
+/* v10.51 세부내역 분류별/일자별 */
+.dtr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+.dtr h2{margin:0;flex:1;min-width:0}
+#dsv{flex:none;padding:3px;border-radius:12px}#dsv button{padding:5px 10px;font-size:12.5px;border-radius:9px}
+.ddh{display:flex;justify-content:space-between;margin:12px 0 2px;padding:0 2px 4px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:var(--sub)}
+.ddc{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;color:var(--c,#78716C);background:color-mix(in srgb,var(--c,#78716C) 12%,transparent)}
+.ddc.in{--c:#2563EB}
+.ddi{padding-top:9px;padding-bottom:9px}.ddh+.ddi{border-top:0}

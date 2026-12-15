@@ -13,6 +13,10 @@
 
 ---
 
+## 10.51 · 2026-12-15
+- 가계부 세부내역에 '분류별 / 일자별' 전환 버튼(`#dsv`, `dsv`, localStorage `dsv`). 일자별은 고른 기간(선택한 달·올해·전체)의 지출+수입을 날짜별로 묶어 최신 날짜부터 보여 줌(`rDetDays` js/ledger.js) — 날짜마다 건수·지출 합계, 줄마다 분류 색 칩·📩 자동 입력 표시. 검색어가 있으면 예전처럼 검색 결과가 우선.
+- 파일: index.html, js/ledger.js, js/main.js, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.50 · 2026-12-15
 - 옛 화면 차단: 새로고침 안 한 옛 버전 화면이 카드 문자를 먼저 처리해 사용처 'KB국민카드'·'의료'로 넣던 문제. meta/inbox의 `on`(옛 버전이 봄)은 모두 꺼 두고 새 버전은 `on2`를 봄(처음 여는 새 버전이 한 번 옮김). 옛 화면은 '채널 꺼짐'으로 보류만 하고, 새 버전이 그 보류 문자(`offHeld`, `OFFWHY`)를 이어서 처리.
 - 파일: js/settings.js, js/config.js
