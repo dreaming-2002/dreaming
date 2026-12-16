@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
 final class Prefs {
     static final String DEF_SMS = "KB국민카드";
     static final String DEF_KAKAO = "삼성카드";
-    static final String DEF_PUSH = "현대카드, 신한카드";
+    static final String DEF_PUSH = "현대카드, 농협, 신한카드, 청주페이";
 
     static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("home", Context.MODE_PRIVATE);
@@ -18,7 +18,7 @@ final class Prefs {
     static boolean linked(Context c) { return !relay(c).isEmpty() && !key(c).isEmpty(); }
 
     static boolean on(Context c, String ch) {
-        return sp(c).getBoolean("on_" + ch, !"push".equals(ch));
+        return sp(c).getBoolean("on_" + ch, true);
     }
     static String smsWords(Context c) { return sp(c).getString("w_sms", DEF_SMS); }
     static String kakaoWords(Context c) { return sp(c).getString("w_kakao", DEF_KAKAO); }

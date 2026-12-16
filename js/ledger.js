@@ -82,6 +82,8 @@ const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v
 function fxNm(i){const f=D[i]||{},g=f.gs&&D[f.gs];if(!g||g.cat!=='보험')return f.nm||'';const w=whoOf(g);return w&&!(f.nm||'').includes(w)?(f.nm||'')+' · '+w:(f.nm||'')}
 /* v10.31 '확정 고정비'와 '기타 고정 항목'을 '고정비' 하나로 — 카드 아닌 건 모두 같은 묶음(저장값 g는 그대로) */
 const fxGk=it=>it.g==='card'?'card':'ins';
+// 결제 확인(10.65): 청주페이 학원비처럼 고정비·별도 항목과 금액이 같은 결제 알림은 새 지출로 안 넣고 그 항목에 cf[YYYY-MM]=결제일만 남김
+const cfOf=(id,ym)=>!!(D[id]&&D[id].cf&&D[id].cf[ym]);
 function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
@@ -94,9 +96,9 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0))));
   t.appendChild(mk('small','',L.length+'건'+(g==='card'?(lbasis==='use'?' · '+mmOf(ym)+'월 결제 ':' · '+mmOf(ym)+'월 사용 ')+won(L.reduce((s,x)=>s+(lbasis==='use'?payOf(x.it,x.v,ym):useOf(x.it,x.v,ym)),0)):'')));
   if(g==='card'){const m=lbasis==='use'?ym:prevYm(ym),n=cardTx(m).length;if(n)t.appendChild(mk('small','','📩 '+mmOf(m)+'월 문자로 인식한 '+n+'건 · '+won(cardSum(m))+' 포함'))}
-  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+it.nm);r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
+  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+it.nm+(cfOf(it.id,ym)?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
- const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
+ const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
  {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));t3.appendChild(mk('div','tbig','+'+won(L.reduce((a,x)=>a+(x.amt||0),0))));
   const ls3=mk('div','tls');L.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',inLbl(x)),mk('span','','+'+won(x.amt)));r.onclick=()=>openSheet('led',x.id);ls3.appendChild(r)});if(!L.length)ls3.appendChild(mk('div','tli','이번 달 들어온 돈이 없어요.'));
@@ -126,11 +128,11 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  if(!c.L.length)T.appendChild(mk('div','fe','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
  ['card','ins'].forEach(g=>{const G=c.L.filter(x=>fxGk(x.it)===g);if(!G.length)return;const st=G.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0);
   const B=g==='card'?grp('카드',lbasis==='use'?mmOf(ym)+'월 사용 → '+mmOf(ymAdd(ym,1))+'월 결제':mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',won(st),'c'):grp('고정비',G.length+'건',won(st),'i');let pd=0;
-  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym))tg.push('청구액');else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');
+  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym))tg.push('청구액');else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');if(cfOf(it.id,ym))tg.push('✓ 결제 확인');
    const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');let an='';if(g==='card'){const o=lbasis==='use'?payOf(it,v,ym):useOf(it,v,ym);if(o)an=(lbasis==='use'?'결제 ':'사용 ')+won(o)}
    row(B,v.d!==pd?dd(v.d):'',it.nm,tg,nt,won(amtOf(it,v,ym)),an,'',()=>openSheet('fx',it.id));pd=v.d})});
  {const B=grp('관리비 · 현금 등','별도 관리',won(c.vt),'v',()=>openSheet('vx'));if(!c.VL.length)B.appendChild(mk('div','fe','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
-  c.VL.forEach(x=>row(B,dd(x.d),x.nm,[],x.memo||'',won(x.a),'','',()=>openSheet('vx',x.id)))}
+  c.VL.forEach(x=>row(B,dd(x.d),x.nm,cfOf(x.id,ym)?['✓ 결제 확인']:[],x.memo||'',won(x.a),'','',()=>openSheet('vx',x.id)))}
  const S=mk('div','fsum'),sl=(l,v,on)=>{const r=mk('div','fsr'+(on?' on':''));r.append(mk('span','',l),mk('b','',won(v)));S.appendChild(r)};
  const pr=['이번 달 결제금액',c.pay],ur=['이번 달 사용금액',c.use];(lbasis==='use'?[ur,pr]:[pr,ur]).forEach((x,i)=>sl(x[0],x[1],!i));T.appendChild(S);rInTbl(T,ym,grp,row)}
 /* v10.45 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */

@@ -101,6 +101,8 @@ function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.
 const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
 // 10.64: 받을 종류는 폰마다 휴대폰 앱에서 고름 → 웹 쪽 켜짐/꺼짐은 없애고 모두 받음(예전 on2 값은 그대로 둠, 꺼져서 보류됐던 문자도 이어서 처리)
 const ALLON={sms:true,kakao:true,push:true,bank:true};
+// 10.65: 청주페이 같은 지역화폐는 카드 청구에 안 들어가게(현금처럼) — 카드 결제금액 계산에서 빠짐
+const LOCALPAY=/청주페이|지역화폐|지역사랑상품권/;
 const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&!!inbCfg.on[m.src];
 let inbLock=false;
 async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
@@ -120,11 +122,14 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
    const hit=by('t').find(k=>{const x=D[k];return x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10});
    if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
    return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
+  // 청주페이 등: 이번 달 고정비·별도 항목(학원비 17만·25만 등)과 금액이 같으면 새 지출로 넣지 않고 그 항목에 '결제 확인'만 표시(중복 방지, 10.65)
+  if(LOCALPAY.test(m.text||'')&&!r.cancel){const ym=date.slice(0,7),hit=fxList(ym).map(x=>[x.it.id,x.v.a]).concat(vxList(ym).map(x=>[x.id,x.a])).find(([id,a])=>a===r.amt&&!cfOf(id,ym));
+   if(hit){const ref=ITEMS().doc(hit[0]);await fdb.runTransaction(async tx=>{tx.update(ref,{['cf.'+ym]:date});tx.delete(d.ref)});toast('✓ '+(D[hit[0]].nm||'고정 항목')+' '+won(r.amt)+' 결제 확인 (새 지출로는 안 넣었어요)');return}}
   const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===date&&(x.shop||'')===shop}),tid='t'+d.id,cat=guessCat(shop)||'미분류';
-  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:true,src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
+  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
    if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':cat));return}}
-  await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!dup&&!ex.exists)tx.set(ITEMS().doc(tid),{type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:true,src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})});tx.delete(d.ref)});
+  await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!dup&&!ex.exists)tx.set(ITEMS().doc(tid),{type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})});tx.delete(d.ref)});
   if(!dup)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':cat))}
  catch(e){hold('처리 오류: '+e.message)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
