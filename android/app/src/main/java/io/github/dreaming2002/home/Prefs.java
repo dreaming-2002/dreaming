@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 
 /** 이 폰에만 저장되는 설정 (폰마다 읽을 카드가 다를 수 있음) */
 final class Prefs {
-    static final String DEF_SMS = "KB국민카드";
+    static final String DEF_SMS = "KB국민카드, 농협";
     static final String DEF_KAKAO = "삼성카드";
     static final String DEF_PUSH = "현대카드, 신한카드";
 
