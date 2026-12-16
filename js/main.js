@@ -66,7 +66,9 @@ function init(){setView('sch');
   col=ITEMS();if(unsubData)unsubData();
   unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
 initMoney();
-init();
+// v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
+$('#st').textContent='최신 버전 확인 중…';
+verGate(true).then(u=>{if(!u)init()});
 if('serviceWorker' in navigator){
  // 버전별 서비스워커 등록 + 새 버전이 오면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤에)
  const sw=navigator.serviceWorker,hadCtl=!!sw.controller;let swR=null,swPend=false;
@@ -74,9 +76,12 @@ if('serviceWorker' in navigator){
  sw.addEventListener('controllerchange',()=>{if(hadCtl&&!swR){swR=1;swReload()}});
  new MutationObserver(()=>{if(swPend&&!$('#sheet').classList.contains('open')){swPend=false;toast('새 버전으로 업데이트합니다');setTimeout(()=>location.reload(),800)}}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
  sw.register('sw.js?v='+APP_VERSION,{updateViaCache:'none'}).then(reg=>{
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reg.update().catch(()=>{});verGate(false)}});
  }).catch(()=>{});
 }
+// v10.58: 앱을 켜 둔 채로 오래 쓰는 기기도 30분마다 최신 버전 확인, 입력 중이라 미뤘으면 입력창이 닫힐 때 확인
+setInterval(()=>{if(document.visibilityState==='visible')verGate(false)},30*60000);
+new MutationObserver(()=>{if(vgPend&&!$('#sheet').classList.contains('open')){vgPend=false;vgAt=0;verGate(false)}}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
 /* 알림 상자를 '닫기'로 지우면 '확인할 것 N건' 숫자도 바로 맞춤(v10.15) */
 new MutationObserver(R=>{if(R.some(r=>[...r.removedNodes].some(n=>n.classList&&n.classList.contains('alert'))))alFold()}).observe($('#alerts'),{childList:true});
 $('#dot').oninput=dotVis;

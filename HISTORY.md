@@ -13,6 +13,10 @@
 
 ---
 
+## 10.58 · 2026-12-16
+- 접속 전 최신 버전 확인(`verGate`/`verNet`/`verUpd`, js/core.js): 앱을 열면 로그인·데이터 연결 전에 서버의 `js/config.js` 버전을 먼저 봄 → 더 새 버전이면 '최신 버전으로 업데이트 중…' 화면(`#upw`) + 저장된 화면 파일 삭제 + 새로고침 후 접속. 켜 둔 채 다시 화면으로 돌아올 때·30분마다도 확인(입력창이 열려 있으면 닫힌 뒤). 인터넷 없음/4초 무응답이면 그냥 접속, 같은 버전 재시도는 2분 안에 1번만(무한 새로고침 방지). sw.js는 `?vc=` 요청을 저장하지 않음.
+- 파일: js/core.js, js/main.js, sw.js, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.57 · 2026-12-16
 - 세부내역 검색칸을 평소엔 숨기고 🔍 버튼(`#dqb`)을 눌렀을 때만 펼침(`#dqw`). 다시 누르거나 '검색 지우기'를 누르면 검색어를 지우고 접음. '분류별·일자별' 버튼을 크게, 금액칸 글자가 다 보이게.
 - 파일: index.html, js/main.js, js/ledger.js, css/monthpicker.css, css/pc.css, js/config.js, CLAUDE.md
