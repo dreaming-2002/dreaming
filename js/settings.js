@@ -99,6 +99,8 @@ function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.
 /* 옛 화면 차단(v10.50): 예전 버전은 meta/inbox의 on을 보고, 새 버전은 on2를 봄. on은 모두 꺼 둠 →
    새로고침 안 한 옛 화면은 문자를 '채널 꺼짐'으로 보류만 하고 가계부엔 못 넣음 → 새 버전이 그 보류 문자를 이어서 처리 */
 const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
+// 10.64: 받을 종류는 폰마다 휴대폰 앱에서 고름 → 웹 쪽 켜짐/꺼짐은 없애고 모두 받음(예전 on2 값은 그대로 둠, 꺼져서 보류됐던 문자도 이어서 처리)
+const ALLON={sms:true,kakao:true,push:true,bank:true};
 const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&!!inbCfg.on[m.src];
 let inbLock=false;
 async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
@@ -127,7 +129,7 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
  catch(e){hold('처리 오류: '+e.message)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{sms:true,kakao:false,push:false,bank:true,...(m.on2||m.on||{})}};rInbCfg();
+ INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{...ALLON}};rInbCfg();
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
