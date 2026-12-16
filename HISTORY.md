@@ -13,6 +13,10 @@
 
 ---
 
+## 10.58 · 2026-12-16
+- 가계부 '표 보기' 정리: 칸마다 있던 세로줄·소계 줄을 없애고 카드 / 고정비 / 관리비·현금 / 들어온 돈을 색 있는 묶음 상자로(제목 줄 오른쪽에 소계). 맨 아래 '이번 달 결제금액·사용금액' 합계 상자는 수입 위로. '사용 0원' 같은 0원 보조 글씨는 숨김. 입력창용 `.sec`(sheet.css의 display:none) 때문에 안 보이던 '관리비·현금'·'들어온 돈' 제목과 '+ 추가' 버튼이 다시 보임(새 클래스 `.fg`/`.fgh`/`.fr`/`.fsum`).
+- 파일: js/ledger.js(rFx 표 부분, rInTbl), css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.57 · 2026-12-16
 - 세부내역 검색칸을 평소엔 숨기고 🔍 버튼(`#dqb`)을 눌렀을 때만 펼침(`#dqw`). 다시 누르거나 '검색 지우기'를 누르면 검색어를 지우고 접음. '분류별·일자별' 버튼을 크게, 금액칸 글자가 다 보이게.
 - 파일: index.html, js/main.js, js/ledger.js, css/monthpicker.css, css/pc.css, js/config.js, CLAUDE.md

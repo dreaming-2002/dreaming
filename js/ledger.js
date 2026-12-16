@@ -119,33 +119,29 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  const c=calc(ym),pc=calc(prevYm(ym)),df=lbasis==='use'?c.use-pc.use:c.pay-pc.pay;
  {const u=lbasis==='use';lmSet('가계부');$('#hbp').textContent=won(c.pay);$('#hbu').textContent=won(c.use);const dfp=c.pay-pc.pay,dfu=c.use-pc.use;$('#lbd').textContent='전월 대비 · 결제 '+(dfp>=0?'+':'-')+won(Math.abs(dfp))+' · 사용 '+(dfu>=0?'+':'-')+won(Math.abs(dfu));$('#lo').textContent=won(u?c.use:c.pay);$('#s1').textContent=u?'결제금액':'사용금액';$('#li').textContent=won(u?c.pay:c.use);$('#s2').textContent=u?'전월 사용 대비':'전월 결제 대비'}$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
  $('#ft').classList.toggle('tv',fview==='g');$$('#fv button').forEach(b=>b.classList.toggle('on',b.dataset.fv===fview));if(fview==='g'){rFxTiles(c,ym);return}
- const T=$('#ft');T.innerHTML='';const hd=mk('div','trow th');['일','항목',lbasis==='use'?'사용 금액':'결제 금액'].forEach(x=>hd.appendChild(mk('span','',x)));T.appendChild(hd);
- const sub=(t,v,cl)=>{const f=mk('div','trow '+(cl||'ts'));f.append(mk('span',''),mk('span','',t),mk('span','amt',won(v)));return f};
- if(!c.L.length)T.appendChild(mk('div','empty','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
- const GN={card:lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',ins:'고정비'},SN={card:lbasis==='use'?'카드 사용 소계':'카드 결제 소계',ins:'고정비 소계'};
- ['card','ins'].forEach(g=>{const G=c.L.filter(x=>fxGk(x.it)===g);if(!G.length)return;T.appendChild(mk('div','grp',GN[g]));let pd=0,st=0;
-  G.forEach(({it,v})=>{const pay=amtOf(it,v,ym);st+=pay;const r=mk('div','trow'),n=mk('span','',it.nm);
-   if(it.en===ym)n.appendChild(mk('small','tg','마지막 달'));if(g==='card'&&lbasis!=='use'&&billOf(it,ym))n.appendChild(mk('small','tg','청구액'));else if(g!=='card'&&v.f===ym&&v.f!==it.st)n.appendChild(mk('small','tg','변경'));if(it.gs&&D[it.gs])n.appendChild(mk('small','tg','🔗 가입현황'));
-   const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');if(nt)n.appendChild(mk('small','nt',nt));
-   const a=mk('span','amt',won(pay));if(g==='card')a.appendChild(mk('small','nt',lbasis==='use'?'결제 '+won(payOf(it,v,ym)):'사용 '+won(useOf(it,v,ym))));
-   r.append(mk('span','',v.d!==pd?v.d+'일':''),n,a);pd=v.d;r.onclick=()=>openSheet('fx',it.id);T.appendChild(r)});
-  T.appendChild(sub(SN[g],st))});
- const sc=mk('div','sec');sc.appendChild(mk('span','','관리비 · 현금 사용 등 (별도 관리)'));const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');sc.appendChild(ab);T.appendChild(sc);
- if(!c.VL.length)T.appendChild(mk('div','empty','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
- c.VL.forEach(x=>{const r=mk('div','trow'),n=mk('span','',x.nm);if(x.memo)n.appendChild(mk('small','nt',x.memo));r.append(mk('span','',x.d>=31?'말일':x.d+'일'),n,mk('span','amt',won(x.a)));r.onclick=()=>openSheet('vx',x.id);T.appendChild(r)});
- if(c.VL.length)T.appendChild(sub('별도 소계',c.vt));
- const sp=sub('결제금액 (이번 달 실제 결제)',c.pay,'tf'),su=sub('사용금액 (이번 달 실제 사용)',c.use,'tf');if(lbasis==='use'){T.appendChild(su);T.appendChild(sp)}else{T.appendChild(sp);T.appendChild(su)};rInTbl(T,ym)}
+ /* v10.58 표 보기 정리: 세로줄 없는 묶음 상자(제목 줄에 소계) + 맨 아래 합계 상자. 클래스는 .fg/.fr (입력창 .sec·옛 .trow와 안 겹치게) */
+ const T=$('#ft');T.innerHTML='';const dd=d=>d>=31?'말일':d+'일';
+ const grp=(tl,sb,tot,cl,add)=>{const g=mk('div','fg'+(cl?' '+cl:'')),h=mk('div','fgh'),t=mk('span','fgt',tl);if(sb)t.appendChild(mk('small','',sb));h.appendChild(t);if(add){const b=mk('button','fgb','+ 추가');b.onclick=add;h.appendChild(b)}h.appendChild(mk('span','fga',tot));g.appendChild(h);T.appendChild(g);return g};
+ const row=(g,d,nm,tags,nt,amt,ant,cl,fn)=>{const r=mk('div','fr'),n=mk('span','fn'),a=mk('span','fa'+(cl?' '+cl:''),amt);n.appendChild(mk('b','',nm));tags.forEach(x=>n.appendChild(mk('small','tg',x)));if(nt)n.appendChild(mk('small','nt',nt));if(ant)a.appendChild(mk('small','nt',ant));r.append(mk('span','fd',d),n,a);r.onclick=fn;g.appendChild(r)};
+ if(!c.L.length)T.appendChild(mk('div','fe','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
+ ['card','ins'].forEach(g=>{const G=c.L.filter(x=>fxGk(x.it)===g);if(!G.length)return;const st=G.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0);
+  const B=g==='card'?grp('카드',lbasis==='use'?mmOf(ym)+'월 사용 → '+mmOf(ymAdd(ym,1))+'월 결제':mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',won(st),'c'):grp('고정비',G.length+'건',won(st),'i');let pd=0;
+  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym))tg.push('청구액');else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');
+   const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');let an='';if(g==='card'){const o=lbasis==='use'?payOf(it,v,ym):useOf(it,v,ym);if(o)an=(lbasis==='use'?'결제 ':'사용 ')+won(o)}
+   row(B,v.d!==pd?dd(v.d):'',it.nm,tg,nt,won(amtOf(it,v,ym)),an,'',()=>openSheet('fx',it.id));pd=v.d})});
+ {const B=grp('관리비 · 현금 등','별도 관리',won(c.vt),'v',()=>openSheet('vx'));if(!c.VL.length)B.appendChild(mk('div','fe','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
+  c.VL.forEach(x=>row(B,dd(x.d),x.nm,[],x.memo||'',won(x.a),'','',()=>openSheet('vx',x.id)))}
+ const S=mk('div','fsum'),sl=(l,v,on)=>{const r=mk('div','fsr'+(on?' on':''));r.append(mk('span','',l),mk('b','',won(v)));S.appendChild(r)};
+ const pr=['이번 달 결제금액',c.pay],ur=['이번 달 사용금액',c.use];(lbasis==='use'?[ur,pr]:[pr,ur]).forEach((x,i)=>sl(x[0],x[1],!i));T.appendChild(S);rInTbl(T,ym,grp,row)}
 /* v10.45 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */
 const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
 const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
 const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-function rInTbl(T,ym){const L=inList(ym),sc=mk('div','sec');sc.appendChild(mk('span','','들어온 돈 (수입)'));const ab=mk('button','','+ 추가');ab.onclick=inAdd;sc.appendChild(ab);T.appendChild(sc);
- if(!L.length){T.appendChild(mk('div','empty','이번 달 들어온 돈이 없어요. 월급은 자동으로, 용돈 등은 + 추가로 적어요.'));return}
- let t=0;L.forEach(x=>{t+=x.amt||0;const w=whoTo(x),f=fromOf(x),r=mk('div','trow'),n=mk('span','',(w?w+' ← ':'')+(f||x.cat));{const nt=[f?x.cat:'',x.why,x.memo].filter(Boolean).join(' · ');if(nt)n.appendChild(mk('small','nt',nt))}
-  r.append(mk('span','',+x.date.slice(8)+'일'),n,mk('span','amt in','+'+won(x.amt)));r.onclick=()=>openSheet('led',x.id);T.appendChild(r)});
- const f=mk('div','trow ts');f.append(mk('span',''),mk('span','','수입 합계'),mk('span','amt in','+'+won(t)));T.appendChild(f)}
+function rInTbl(T,ym,grp,row){const L=inList(ym),t=L.reduce((a,x)=>a+(x.amt||0),0),B=grp('들어온 돈','수입 · 지출 합계와 별도','+'+won(t),'n',inAdd);
+ if(!L.length){B.appendChild(mk('div','fe','이번 달 들어온 돈이 없어요. 월급은 자동으로, 용돈 등은 + 추가로 적어요.'));return}
+ L.forEach(x=>{const w=whoTo(x),f=fromOf(x),nt=[f?x.cat:'',x.why,x.memo].filter(Boolean).join(' · ');row(B,+x.date.slice(8)+'일',(w?w+' ← ':'')+(f||x.cat),[],nt,'+'+won(x.amt),'','in',()=>openSheet('led',x.id))})}
 /* v10.54 자녀통장: 수입 중 받은 사람이 큰딸·작은딸인 내역을 모아 연월·준 사람·준 이유·금액·누적으로 보여 줌(따로 저장 안 함 → 쓰기 0건, 가계부와 항상 같음) */
 const KIDS=['큰딸','작은딸'],WHY_DEF=['세뱃돈','생일','어린이날','명절','용돈','입학','졸업','크리스마스','상·칭찬'];
 let kdc=(()=>{try{return localStorage.getItem('kdc')||'큰딸'}catch(e){return'큰딸'}})();
