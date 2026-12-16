@@ -251,7 +251,7 @@ function rDetFind(ym,yr,match){const pf=x=>dper==='m'?x.date.startsWith(ym):dper
  $('#dt').textContent='검색 결과 '+R.length+'건 · 지출 '+won(so)+(si?' · 수입 '+won(si):'');
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','dqh'),cl=mk('button','','검색 지우기');
  hd.appendChild(mk('span','',(dper==='m'?mmOf(ym)+'월':dper==='y'?yr+'년':'전체 기간')+'에서 찾았어요'+(dper!=='a'?' · 더 찾으려면 위에서 "전체"':'')));
- cl.onclick=()=>{['#dq','#dq1','#dq2'].forEach(k=>$(k).value='');rDet()};hd.appendChild(cl);Dl.appendChild(hd);
+ cl.onclick=()=>{['#dq','#dq1','#dq2'].forEach(k=>$(k).value='');$('#dqw').classList.add('hide');$('#dqb').classList.remove('on');rDet()};hd.appendChild(cl);Dl.appendChild(hd);
  if(!R.length)Dl.appendChild(mk('div','empty','찾는 내역이 없어요.'));
  R.slice(0,300).forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(x.auto?'📩 ':'')+(x.shop||x.cat)));
   w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('led',x.id);
