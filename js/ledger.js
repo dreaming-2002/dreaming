@@ -119,7 +119,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  const c=calc(ym),pc=calc(prevYm(ym)),df=lbasis==='use'?c.use-pc.use:c.pay-pc.pay;
  {const u=lbasis==='use';lmSet('가계부');$('#hbp').textContent=won(c.pay);$('#hbu').textContent=won(c.use);const dfp=c.pay-pc.pay,dfu=c.use-pc.use;$('#lbd').textContent='전월 대비 · 결제 '+(dfp>=0?'+':'-')+won(Math.abs(dfp))+' · 사용 '+(dfu>=0?'+':'-')+won(Math.abs(dfu));$('#lo').textContent=won(u?c.use:c.pay);$('#s1').textContent=u?'결제금액':'사용금액';$('#li').textContent=won(u?c.pay:c.use);$('#s2').textContent=u?'전월 사용 대비':'전월 결제 대비'}$('#lb').textContent=(df>=0?'+':'-')+won(Math.abs(df));
  $('#ft').classList.toggle('tv',fview==='g');$$('#fv button').forEach(b=>b.classList.toggle('on',b.dataset.fv===fview));if(fview==='g'){rFxTiles(c,ym);return}
- /* v10.58 표 보기 정리: 세로줄 없는 묶음 상자(제목 줄에 소계) + 맨 아래 합계 상자. 클래스는 .fg/.fr (입력창 .sec·옛 .trow와 안 겹치게) */
+ /* v10.59 표 보기 정리: 세로줄 없는 묶음 상자(제목 줄에 소계) + 맨 아래 합계 상자. 클래스는 .fg/.fr (입력창 .sec·옛 .trow와 안 겹치게) */
  const T=$('#ft');T.innerHTML='';const dd=d=>d>=31?'말일':d+'일';
  const grp=(tl,sb,tot,cl,add)=>{const g=mk('div','fg'+(cl?' '+cl:'')),h=mk('div','fgh'),t=mk('span','fgt',tl);if(sb)t.appendChild(mk('small','',sb));h.appendChild(t);if(add){const b=mk('button','fgb','+ 추가');b.onclick=add;h.appendChild(b)}h.appendChild(mk('span','fga',tot));g.appendChild(h);T.appendChild(g);return g};
  const row=(g,d,nm,tags,nt,amt,ant,cl,fn)=>{const r=mk('div','fr'),n=mk('span','fn'),a=mk('span','fa'+(cl?' '+cl:''),amt);n.appendChild(mk('b','',nm));tags.forEach(x=>n.appendChild(mk('small','tg',x)));if(nt)n.appendChild(mk('small','nt',nt));if(ant)a.appendChild(mk('small','nt',ant));r.append(mk('span','fd',d),n,a);r.onclick=fn;g.appendChild(r)};

@@ -51,3 +51,21 @@ function rVerAl(){if(!loaded)return;const v=(D.zVer||{}).v;
  const w=mk('div','alert upd'),b=mk('button','','지금 업데이트');w.append(mk('b','','⬆️ 새 버전 '+v+'이 있어요'),b);w.title='이 기기는 '+APP_VERSION;
  b.onclick=async()=>{b.disabled=true;b.textContent='업데이트 중…';try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),1200)};
  $('#alerts').prepend(w)}
+/* v10.58 접속 전 최신 버전 확인: 앱을 열 때·다시 화면으로 돌아올 때 서버의 js/config.js 버전을 먼저 봄.
+   더 새 버전이면 '업데이트 중' 화면 → 휴대폰에 저장된 옛 화면 파일을 지우고 새로 불러온 뒤 접속. 인터넷이 없거나 4초 안에 답이 없으면 그냥 접속 */
+const verNet=()=>{if(!/^https?:$/.test(location.protocol)||navigator.onLine===false)return Promise.resolve(null);
+ const ac=window.AbortController?new AbortController():null,t=setTimeout(()=>ac&&ac.abort(),4000);
+ return fetch('js/config.js?vc='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(r=>r.ok?r.text():'')
+  .then(s=>(s.match(/APP_VERSION\s*=\s*['"]([\d.]+)['"]/)||[])[1]||null).catch(()=>null).finally(()=>clearTimeout(t))};
+let vgBusy=false,vgPend=false,vgAt=0;
+async function verGate(boot){if(vgBusy)return false;if(!boot&&Date.now()-vgAt<30000)return false;vgBusy=true;vgAt=Date.now();
+ try{const v=await verNet();if(!v||vCmp(v,APP_VERSION)<=0)return false;
+  let k={};try{k=JSON.parse(sessionStorage.getItem('vgate')||'{}')}catch(e){}
+  if(k.v===v&&Date.now()-(k.at||0)<120000)return false; // 방금 업데이트했는데도 그대로면(서버 반영 지연) 무한 반복하지 않고 그냥 접속
+  if(!boot&&$('#sheet').classList.contains('open')){vgPend=true;return false} // 입력 중이면 창을 닫은 뒤에
+  try{sessionStorage.setItem('vgate',JSON.stringify({v,at:Date.now()}))}catch(e){}
+  await verUpd(v);return true}finally{vgBusy=false}}
+async function verUpd(v){const w=mk('div');w.id='upw';w.append(mk('div','',''));w.firstChild.append(mk('b','','최신 버전으로 업데이트 중…'),mk('span','',APP_VERSION+' → '+v));document.body.append(w);
+ try{const ks=await caches.keys();await Promise.all(ks.filter(x=>/^home-(?!ext)/.test(x)).map(x=>caches.delete(x)))}catch(e){}
+ try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}
+ location.reload()}
