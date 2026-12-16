@@ -60,7 +60,7 @@ public class NotiService extends NotificationListenerService {
         else if (other && Prefs.on(this, "push") && Prefs.hasAny(all, Prefs.pushWords(this)) && PAY.matcher(all).find()) src = "push";
         if (src == null) {
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
-            if (!pkg.equals(getPackageName()) && all.contains("카드") && PAY.matcher(all).find()
+            if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && PAY.matcher(all).find()
                     && !Prefs.hasAny(all, Prefs.skipWords(this).trim().isEmpty() ? "\u0000" : Prefs.skipWords(this))) {
                 String k = "unk|" + Prefs.squash(all);
                 long now = System.currentTimeMillis();
