@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">우리집 관리</string>
+    <string name="setup_name">자동 입력 설정</string>
+    <string name="web_url">https://dreaming-2002.github.io/dreaming/?app=1</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://dreaming-2002.github.io\"}}]</string>
+</resources>

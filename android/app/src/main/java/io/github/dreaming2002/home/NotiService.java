@@ -1,0 +1,85 @@
+package io.github.dreaming2002.home;
+
+import android.app.Notification;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 휴대폰 알림을 보고 카드 문자·삼성카드 카톡·KB스타뱅킹 입금만 골라 가계부로 보냄.
+ * (문자 앱 알림을 읽으므로 일반 문자·RCS 문자 모두 됨. 다른 알림은 읽기만 하고 보내지 않음)
+ */
+public class NotiService extends NotificationListenerService {
+    static final Set<String> MSG_APPS = new HashSet<>(Arrays.asList(
+            "com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms"));
+    static final Set<String> KAKAO = new HashSet<>(Arrays.asList("com.kakao.talk"));
+    static final Set<String> BANK = new HashSet<>(Arrays.asList("com.kbstar.kbbank"));
+
+    /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
+    private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 60; }
+    };
+
+    @Override
+    public void onListenerConnected() {
+        Relay.retryLater(this);
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        try { handle(sbn); } catch (Exception ignored) { }
+    }
+
+    private void handle(StatusBarNotification sbn) {
+        Notification n = sbn.getNotification();
+        if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
+        String pkg = sbn.getPackageName();
+        boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), bank = BANK.contains(pkg);
+        if (!msg && !kakao && !bank) return;
+        if (!Prefs.linked(this)) return;
+
+        Bundle ex = n.extras;
+        String title = str(ex.getCharSequence(Notification.EXTRA_TITLE));
+        String text = body(ex);
+        if (text.isEmpty()) return;
+        String all = (title + "\n" + text).trim();
+
+        String src = null;
+        if (msg && Prefs.on(this, "sms") && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
+        else if (kakao && Prefs.on(this, "kakao") && Prefs.hasAny(all, Prefs.kakaoWords(this))) src = "kakao";
+        else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
+        if (src == null) return;
+        // 이 폰에서 빼기로 한 카드(예: 가족카드는 아빠 폰에서만) — 카드 글에만 적용
+        if (!"bank".equals(src) && !Prefs.skipWords(this).trim().isEmpty() && Prefs.hasAny(all, Prefs.skipWords(this))) return;
+
+        String k = src + "|" + Prefs.squash(all);
+        long now = System.currentTimeMillis();
+        synchronized (SEEN) {
+            Long t = SEEN.get(k);
+            if (t != null && now - t < 10 * 60 * 1000L) return;
+            SEEN.put(k, now);
+        }
+        Relay.send(this, src, all);
+    }
+
+    /** 알림 본문: 대화형(문자 앱)은 마지막 메시지, 아니면 긴 글 → 짧은 글 */
+    private static String body(Bundle ex) {
+        Parcelable[] ms = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
+        if (ms != null && ms.length > 0 && ms[ms.length - 1] instanceof Bundle) {
+            String t = str(((Bundle) ms[ms.length - 1]).getCharSequence("text"));
+            if (!t.isEmpty()) return t;
+        }
+        String big = str(ex.getCharSequence(Notification.EXTRA_BIG_TEXT));
+        String txt = str(ex.getCharSequence(Notification.EXTRA_TEXT));
+        return big.length() >= txt.length() ? big : txt;
+    }
+
+    private static String str(CharSequence s) { return s == null ? "" : s.toString().trim(); }
+}

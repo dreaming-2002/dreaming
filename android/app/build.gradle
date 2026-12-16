@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// 빌드 번호(GitHub Actions run_number)를 넘기면 버전 숫자로 씀 → 새 APK를 위에 덮어 설치 가능
+def vc = (project.findProperty('vc') ?: '1').toString().toInteger()
+
+android {
+    namespace 'io.github.dreaming2002.home'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.dreaming2002.home'
+        minSdk 26
+        targetSdk 35
+        versionCode vc
+        versionName "1.0.${vc}"
+    }
+    // 개인용 서명 키(항상 같은 키여야 업데이트 설치가 됨). 스토어에 올리지 않음.
+    signingConfigs {
+        home {
+            storeFile file('../home.keystore')
+            storePassword 'dreaming-home'
+            keyAlias 'home'
+            keyPassword 'dreaming-home'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.home
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
