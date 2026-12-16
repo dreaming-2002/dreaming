@@ -13,6 +13,8 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
   e.respondWith(caches.open(X).then(c=>c.match(r).then(m=>{const get=()=>fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res});
    if(m){if(css)get().catch(()=>{});return m}return get()})));return}
  if(new URL(r.url).origin!==location.origin)return;
+ // 버전 확인 요청(v10.58, ?vc=): 저장하지 않고 항상 서버에서
+ if(new URL(r.url).searchParams.has('vc')){e.respondWith(fetch(r.url,{cache:'no-store',credentials:'same-origin'}));return}
  // 네트워크 우선 + 브라우저 HTTP 캐시 무시(no-cache) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
  e.respondWith(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
 // 주요 일정 알림(v9.6): Apps Script가 FCM으로 보낸 알림을 표시(앱이 꺼져 있어도 동작)
