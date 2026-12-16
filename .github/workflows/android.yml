@@ -21,8 +21,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      # 서명 키는 저장소에 없음: GitHub 비밀값 ANDROID_SIGNING = '비밀번호:키파일(base64)'
+      - name: 서명 키 꺼내기
+        env:
+          SIGN: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          if [ -z "$SIGN" ]; then echo "::error::GitHub 비밀값 ANDROID_SIGNING이 없어요 (Settings → Secrets and variables → Actions)"; exit 1; fi
+          echo "::add-mask::${SIGN%%:*}"
+          echo "KS_PASS=${SIGN%%:*}" >> "$GITHUB_ENV"
+          echo "${SIGN#*:}" | base64 -d > android/home.keystore
       - name: APK 빌드
         run: gradle -p android assembleRelease -Pvc=${{ github.run_number }} --no-daemon
+      - name: 서명 키 지우기
+        if: always()
+        run: rm -f android/home.keystore
       - name: 파일 이름 정리
         run: cp android/app/build/outputs/apk/release/app-release.apk home-app.apk
       - uses: actions/upload-artifact@v4

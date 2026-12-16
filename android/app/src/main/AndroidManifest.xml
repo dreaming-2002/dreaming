@@ -9,7 +9,9 @@
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
 
+    <!-- 보통 문자(http) 주소로는 아무것도 보내지 않음 -->
     <application
+        android:usesCleartextTraffic="false"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -18,20 +20,29 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <!-- 아이콘을 누르면: 크롬으로 웹 화면(지금 쓰는 웹앱)을 전체 화면으로 엶. 화면·메뉴는 웹 배포로 바로 바뀜 -->
+        <!-- 아이콘: 잠금(지문·얼굴) 확인 → 웹 화면 -->
+        <activity
+            android:name=".LockActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/app_name"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/web_url" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/navy" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bg" />
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
 
         <!-- 문자·알림 읽기 설정 화면 (웹 설정의 '이 폰 앱에 연결' 버튼 = dreamhome://setup) -->

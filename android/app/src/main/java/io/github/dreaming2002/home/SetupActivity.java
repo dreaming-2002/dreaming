@@ -28,23 +28,40 @@ import android.widget.Toast;
 public class SetupActivity extends Activity {
     private static final int NAVY = 0xFF1A2358, GRAY = 0xFF6B7280, OK = 0xFF15803D, WARN = 0xFFB45309;
     private LinearLayout root;
+    private Intent pending;
+    private boolean asking;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        handleLink(getIntent());
+        pending = getIntent();
     }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        handleLink(i);
+        pending = i;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        if (asking) return;
+        // 설정 화면도 잠금을 푼 뒤에만 (연결 바꾸기 포함)
+        if (Lock.need(this)) {
+            asking = true;
+            setContentView(new View(this));
+            Lock.ask(this, () -> { asking = false; proceed(); }, this::finish);
+            return;
+        }
+        proceed();
+    }
+
+    private void proceed() {
+        Intent i = pending;
+        pending = null;
         build();
+        handleLink(i);
         Relay.retryLater(this);
     }
 
@@ -64,11 +81,11 @@ public class SetupActivity extends Activity {
             toast("가계부와 연결했어요.");
             build();
         };
-        if (!Prefs.linked(this)) { save.run(); return; }
+        // 다른 웹페이지가 몰래 연결을 바꾸지 못하게 항상 한 번 물어봄
         new AlertDialog.Builder(this)
-                .setTitle("연결을 바꿀까요?")
-                .setMessage("새 수신 키로 바꿔요. 우리집 관리 웹 설정에서 누른 게 맞을 때만 '바꾸기'를 눌러 주세요.")
-                .setPositiveButton("바꾸기", (d, w) -> save.run())
+                .setTitle(Prefs.linked(this) ? "연결을 바꿀까요?" : "가계부와 연결할까요?")
+                .setMessage("우리집 관리 설정에서 '이 폰 앱에 연결'을 직접 누른 게 맞을 때만 눌러 주세요.")
+                .setPositiveButton(Prefs.linked(this) ? "바꾸기" : "연결", (d, w) -> save.run())
                 .setNegativeButton("취소", null).show();
     }
 
@@ -95,7 +112,7 @@ public class SetupActivity extends Activity {
         c1.addView(button("가계부 열기", v -> openWeb()));
 
         // 2. 알림 읽기 허용
-        LinearLayout c2 = card("② 알림 읽기 허용");
+        LinearLayout c2 = card("② 알림 읽기 허용 · 보안");
         boolean nl = listenerOn();
         c2.addView(status(nl, nl ? "허용됨" : "꺼짐"));
         if (!nl) {
@@ -115,6 +132,12 @@ public class SetupActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
             }
         }));
+
+        // 앱 잠금
+        final Switch sLock = sw("앱 잠금 (열 때 지문·얼굴·화면 잠금)", Lock.on(this));
+        c2.addView(sLock);
+        if (!Lock.available(this)) c2.addView(text("휴대폰에 화면 잠금(지문·PIN 등)이 없으면 잠금이 동작하지 않아요.", 13, GRAY));
+        sLock.setOnCheckedChangeListener((v, on) -> Prefs.sp(this).edit().putBoolean("lock", on).apply());
 
         // 3. 이 폰에서 읽을 것
         LinearLayout c3 = card("③ 이 폰에서 읽을 것");
@@ -179,6 +202,7 @@ public class SetupActivity extends Activity {
     private void openWeb() {
         Intent i = new Intent(Intent.ACTION_MAIN);
         i.setClassName(this, "com.google.androidbrowserhelper.trusted.LauncherActivity");
+        // 설정 화면에서 이미 잠금을 풀었으니 바로 엶
         startActivity(i);
     }
 

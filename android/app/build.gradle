@@ -13,13 +13,14 @@ android {
         versionCode vc
         versionName "1.0.${vc}"
     }
-    // 개인용 서명 키(항상 같은 키여야 업데이트 설치가 됨). 스토어에 올리지 않음.
+    // 개인용 서명 키(항상 같은 키여야 업데이트 설치가 됨). 키는 저장소에 두지 않고
+    // GitHub 비밀값 ANDROID_SIGNING(=비밀번호:키파일base64)을 빌드 때만 풀어서 씀
     signingConfigs {
         home {
             storeFile file('../home.keystore')
-            storePassword 'dreaming-home'
+            storePassword System.getenv('KS_PASS') ?: ''
             keyAlias 'home'
-            keyPassword 'dreaming-home'
+            keyPassword System.getenv('KS_PASS') ?: ''
         }
     }
     buildTypes {

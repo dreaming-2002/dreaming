@@ -56,6 +56,8 @@ final class Relay {
 
     private static boolean post(Context c, String src, String text) {
         if (!Prefs.linked(c)) return false;
+        // 정해진 구글 중계 주소(https://script.google.com/…/exec)로만 보냄
+        if (!Prefs.relay(c).matches("^https://script\\.google\\.com/macros/s/[\\w-]+/exec$")) return false;
         HttpURLConnection h = null;
         try {
             String r = Prefs.relay(c);

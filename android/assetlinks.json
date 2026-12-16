@@ -3,6 +3,6 @@
   "target": {
     "namespace": "android_app",
     "package_name": "io.github.dreaming2002.home",
-    "sha256_cert_fingerprints": ["AB:92:37:EE:E2:5B:C0:31:6D:E2:DA:F0:80:E5:BD:F7:7F:6B:85:F4:D4:F1:4F:A9:FC:60:51:1B:54:B2:F5:43"]
+    "sha256_cert_fingerprints": ["E6:04:B3:31:89:98:CF:E7:BD:75:50:3B:01:AF:73:F3:37:13:BC:31:49:49:E4:9C:F5:DC:AB:43:F0:5C:DA:0F"]
   }
 }]
