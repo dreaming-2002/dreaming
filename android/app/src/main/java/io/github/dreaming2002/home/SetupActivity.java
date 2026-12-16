@@ -159,11 +159,13 @@ public class SetupActivity extends Activity {
                     .putBoolean("on_kakao", sKakao.isChecked())
                     .putBoolean("on_bank", sBank.isChecked())
                     .putBoolean("on_push", sPush.isChecked())
-                    .putString("w_push", ePush.getText().toString().trim())
-                    .putString("w_sms", eSms.getText().toString().trim())
-                    .putString("w_kakao", eKakao.getText().toString().trim())
-                    .putString("w_skip", eSkip.getText().toString().trim())
+                    .putString("w_push", Prefs.tidy(ePush.getText().toString()))
+                    .putString("w_sms", Prefs.tidy(eSms.getText().toString()))
+                    .putString("w_kakao", Prefs.tidy(eKakao.getText().toString()))
+                    .putString("w_skip", Prefs.tidy(eSkip.getText().toString()))
                     .apply();
+            ePush.setText(Prefs.pushWords(this)); eSms.setText(Prefs.smsWords(this));
+            eKakao.setText(Prefs.kakaoWords(this)); eSkip.setText(Prefs.skipWords(this));
             toast("저장했어요.");
         }));
 

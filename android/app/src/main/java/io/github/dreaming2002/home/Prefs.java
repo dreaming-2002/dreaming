@@ -9,8 +9,39 @@ final class Prefs {
     static final String DEF_KAKAO = "삼성카드";
     static final String DEF_PUSH = "현대카드, 농협, 신한카드, 청주페이";
 
+    /** 기본 글자를 바꿀 때마다 1씩 올림 → 예전에 저장한 폰도 앱을 열면 알아서 맞춤 */
+    static final int DEF_VER = 2;
+    private static boolean migrated;
+
     static SharedPreferences sp(Context c) {
-        return c.getSharedPreferences("home", Context.MODE_PRIVATE);
+        SharedPreferences p = c.getSharedPreferences("home", Context.MODE_PRIVATE);
+        if (!migrated) { migrated = true; migrate(p); }
+        return p;
+    }
+
+    /** 예전 저장값 고치기: 앱 푸시 칸에 새 기본 글자(농협·청주페이 등) 더하기,
+     *  농협은 이제 앱 푸시로 받으니 카드 문자 칸에서 빼기(같은 결제 두 번 방지), 쉼표·공백 정리 */
+    private static void migrate(SharedPreferences p) {
+        if (p.getInt("defv", 0) >= DEF_VER) return;
+        SharedPreferences.Editor e = p.edit();
+        if (p.contains("w_push")) e.putString("w_push", tidy(p.getString("w_push", "") + "," + DEF_PUSH));
+        if (p.contains("w_sms")) {
+            StringBuilder b = new StringBuilder();
+            for (String w : words(p.getString("w_sms", ""))) if (!squash(w).contains("농협")) b.append(w).append(',');
+            String v = tidy(b.toString());
+            e.putString("w_sms", v.isEmpty() ? DEF_SMS : v);
+        }
+        if (p.contains("w_kakao")) e.putString("w_kakao", tidy(p.getString("w_kakao", "")));
+        if (p.contains("w_skip")) e.putString("w_skip", tidy(p.getString("w_skip", "")));
+        e.putBoolean("on_push", true);
+        e.putInt("defv", DEF_VER).apply();
+    }
+
+    /** 쉼표·띄어쓰기 실수를 정리하고 같은 글자는 한 번만: "현대카드,,신한카드 , 현대카드" → "현대카드, 신한카드" */
+    static String tidy(String s) {
+        java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+        for (String w : words(s)) { String k = squash(w); if (!k.isEmpty() && !m.containsKey(k)) m.put(k, w.replaceAll("\\s+", " ")); }
+        return android.text.TextUtils.join(", ", m.values());
     }
 
     static String relay(Context c) { return sp(c).getString("relay", ""); }
@@ -27,7 +58,7 @@ final class Prefs {
 
     /** 쉼표·줄바꿈으로 나눈 글자 목록 */
     static String[] words(String s) {
-        String[] a = s.split("[,，\\n]");
+        String[] a = s.split("[,，、;；/\\n]");
         java.util.ArrayList<String> out = new java.util.ArrayList<>();
         for (String w : a) { w = w.trim(); if (!w.isEmpty()) out.add(w); }
         return out.toArray(new String[0]);
