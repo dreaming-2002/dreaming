@@ -8,9 +8,10 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.62** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.63** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
+- **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(v10.18~ '한눈에 보기' + '분야별 보기': 보험 / 통신·구독 / 대출·예금 / 카드 자동결제) / 설정.
 
 ### 1-1. 파일 구성 (v9.5~)
@@ -136,6 +137,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 10.63 안드로이드 앱: 폰에 설치 → 웹 설정 '문자·알림 자동입력' → '이 폰 앱에 연결' → 앱에서 알림 읽기 허용(갤럭시는 '제한된 설정 허용' 먼저)·배터리 제한 없음 → 실제 카드 문자가 들어오는지. 확인되면 MacroDroid 매크로 끄기. 와이프 폰은 '이 폰에서 뺄 카드'에 가족카드 글자. 위쪽 주소 막대를 없애려면 `dreaming-2002.github.io` 저장소에 `android/assetlinks.json`을 `.well-known/`으로 올려야 함(사용자 결정 대기). GitHub 비밀값 `ANDROID_SIGNING`을 사용자가 넣어야 APK 빌드가 됨(없으면 Actions 실패). 카톡 알림의 실제 제목·KB스타뱅킹(패키지 `com.kbstar.`로 시작)은 실제 폰에서 확인 필요. 현대·신한 등 실제 알림 원문은 앱 설정의 '처음 보는 카드 알림'에서 복사해 받기. 카드 앱 푸시(현대·신한)는 앱·웹 둘 다 켜야 하고 실제 알림 형식 확인 전(`parseCard`가 못 읽으면 '확인이 필요한 문자'로 감).
 - 10.59 가계부 '표 보기'를 묶음 상자 모양으로 정리 — 휴대폰에서 보기 좋은지 확인. 표는 `#ft`의 `.fg`(묶음)·`.fr`(줄)·`.fsum`(합계) 클래스(css/monthpicker.css 끝). 입력창 `.sec`는 sheet.css에서 기본 숨김이라 다른 곳에 쓰지 말 것.
 - 10.58 접속 전 자동 업데이트: 다른 기기(배우자 폰 등)를 열었을 때 '최신 버전으로 업데이트 중…'이 잠깐 뜨고 설정 탭 버전이 최신인지 확인.
 - 10.56 세부내역 검색은 🔍를 눌러야 펼쳐짐(사용자 요청: 평소엔 숨기기), 분류별·일자별 버튼 키움 — 휴대폰에서 확인.

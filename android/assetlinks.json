@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.dreaming2002.home",
+    "sha256_cert_fingerprints": ["E6:04:B3:31:89:98:CF:E7:BD:75:50:3B:01:AF:73:F3:37:13:BC:31:49:49:E4:9C:F5:DC:AB:43:F0:5C:DA:0F"]
+  }
+}]

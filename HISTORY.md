@@ -14,6 +14,13 @@
 
 ---
 
+## 10.63 · 2026-12-16
+- 개인용 안드로이드 앱 시작(`android/`, 스토어 X): 아이콘 → 크롬 전체 화면으로 지금 웹앱(TWA, 화면은 웹 배포로 반영). `NotiService`가 카드 문자·카드 카톡·KB스타뱅킹 입금 알림만 골라 기존 Apps Script 중계로 보냄(MacroDroid 대체). `SetupActivity`(자동 입력 설정)에서 알림 읽기 허용·배터리·폰마다 읽을/뺄 카드. 카드사 앱 푸시(현대·신한 등, src=push)는 앱 종류 상관없이 적어 둔 카드 이름+금액·승인 글일 때만(기본 꺼짐). APK는 Actions `android.yml` → releases/download/android/home-app.apk.
+- 웹 설정 '문자 자동수신' → '문자·알림 자동입력': 맨 위 '📱 휴대폰 앱'(이 폰 앱에 연결 = `dreamhome://setup?r=&k=`, 앱 설정 열기, APK 받기 / PC는 안내만, `rAppBox`), 중계 설정·MacroDroid 주소는 맨 아래 접기(`#inurls`).
+- 앱 보안: 서명 키를 저장소에서 빼고 새 키로(GitHub 비밀값 `ANDROID_SIGNING`), 연결 링크 항상 확인, 보내는 주소 script.google.com만.
+- 앱 기능: 보낼 때마다 휴대폰 알림(`Notify`, "스타벅스 5,000원 → 가계부로 보냈어요", 끌 수 있음), 처음 보는 카드 결제 알림 원문을 이 폰에 최근 10개 모아 복사(`Prefs.unknown`, 설정 화면 '처음 보는 카드 알림').
+- 파일: android/*(새), .github/workflows/android.yml(새), index.html, js/settings.js, js/config.js, CLAUDE.md
+
 ## 백업 · 2026-12-16 · (코드 변경 없음)
 - 안드로이드 앱 전환 전 웹앱 백업 지점 기록: v10.62 = 커밋 `88a0f80`. 되돌리는 방법은 CLAUDE.md §9.
 - 파일: CLAUDE.md, HISTORY.md
