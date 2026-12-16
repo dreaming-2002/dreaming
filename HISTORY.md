@@ -13,6 +13,11 @@
 
 ---
 
+## 10.63 · 2026-12-16
+- 개인용 안드로이드 앱 시작(`android/`, 스토어 X): 아이콘 → 크롬 전체 화면으로 지금 웹앱(TWA, 화면은 웹 배포로 반영). `NotiService`가 카드 문자·카드 카톡·KB스타뱅킹 입금 알림만 골라 기존 Apps Script 중계로 보냄(MacroDroid 대체). `SetupActivity`(자동 입력 설정)에서 알림 읽기 허용·배터리·폰마다 읽을/뺄 카드. APK는 Actions `android.yml` → releases/download/android/home-app.apk.
+- 웹 설정 '문자 자동수신' → '문자·알림 자동입력': 맨 위 '📱 휴대폰 앱'(이 폰 앱에 연결 = `dreamhome://setup?r=&k=`, 앱 설정 열기, APK 받기 / PC는 안내만, `rAppBox`), 중계 설정·MacroDroid 주소는 맨 아래 접기(`#inurls`).
+- 파일: android/*(새), .github/workflows/android.yml(새), index.html, js/settings.js, js/config.js, CLAUDE.md
+
 ## 10.62 · 2026-12-16
 - 디자인 되돌림: 금융앱 디자인(10.60 `css/fin.css`, 10.61 타일 색)을 사용자 요청('가독성이 나빠졌어')으로 빼고 10.59 모양으로 복귀. 남긴 것은 달력 일정 이름이 흰 글씨라 안 보이던 버그 수정 하나(`.day .chip` 글씨색, css/monthpicker.css 끝).
 - 파일: css/fin.css(삭제), index.html, sw.js, css/monthpicker.css, js/config.js, CLAUDE.md
