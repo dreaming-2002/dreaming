@@ -126,11 +126,11 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
 function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
-/* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.56) */
+/* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
 const TXFIX=new Set();
 function fixCardTx(){if(!loaded||verOld())return;by('t').forEach(i=>{const x=D[i];if(!x||TXFIX.has(i)||!x.auto||x.type!=='out'||!x.raw||!CARDNM.test(unInv(x.shop).trim()))return;TXFIX.add(i);
  const r=parseCard(x.raw);if(!r||!r.shop||CARDNM.test(r.shop))return;
- // v10.56: 휴대폰에 저장된 옛 내용(캐시)으로 덮어쓰면 다른 기기에서 고른 분류가 지워짐 → 서버의 지금 내용을 읽고 사용처(+잘못 배운 분류)만 고침
+ // v10.57: 휴대폰에 저장된 옛 내용(캐시)으로 덮어쓰면 다른 기기에서 고른 분류가 지워짐 → 서버의 지금 내용을 읽고 사용처(+잘못 배운 분류)만 고침
  fdb.runTransaction(async tx=>{const ref=ITEMS().doc(i),sn=await tx.get(ref);if(!sn.exists)return false;const y=sn.data();if(!CARDNM.test(unInv(y.shop).trim()))return false;
   const keep=y.cat&&y.cat!=='의료'&&y.cat!=='미분류',u={shop:r.shop,fx2:APP_VERSION};if(!keep)u.cat=guessCat(r.shop)||'미분류';tx.update(ref,u);return true})
  .then(ok=>{if(ok)toast('📩 '+r.shop+' '+won(x.amt)+' · 사용처를 원문대로 고쳤어요')}).catch(()=>{})})}

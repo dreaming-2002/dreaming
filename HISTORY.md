@@ -13,7 +13,7 @@
 
 ---
 
-## 10.56 · 2026-12-16
+## 10.57 · 2026-12-16
 - 세부내역 검색칸을 평소엔 숨기고 🔍 버튼(`#dqb`)을 눌렀을 때만 펼침(`#dqw`). 다시 누르거나 '검색 지우기'를 누르면 검색어를 지우고 접음. '분류별·일자별' 버튼을 크게, 금액칸 글자가 다 보이게.
 - 파일: index.html, js/main.js, js/ledger.js, css/monthpicker.css, css/pc.css, js/config.js, CLAUDE.md
 
