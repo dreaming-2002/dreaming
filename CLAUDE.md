@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.55** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.56** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(v10.18~ '한눈에 보기' + '분야별 보기': 보험 / 통신·구독 / 대출·예금 / 카드 자동결제) / 설정.
@@ -133,6 +133,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 10.56 세부내역 검색은 🔍를 눌러야 펼쳐짐(사용자 요청: 평소엔 숨기기), 분류별·일자별 버튼 키움 — 휴대폰에서 확인.
 - 10.54 자녀통장: 휴대폰에서 써 보기. 받은 사람이 큰딸·작은딸인 수입은 분류와 상관없이 **모두** 들어감(사용자 확정 2026-12-16). 출금(아이 통장에서 쓴 돈)은 아직 없음.
 - 10.53 뒤 KB 결제가 사용처를 제대로 읽는지, 지에스더프레시 등 잘못 들어간 내역이 자동으로 고쳐졌는지 확인.
 - 10.51 세부내역 '일자별' 보기(자동 입력이 제대로 들어왔는지 날짜순 확인용): 휴대폰에서 써 보기.

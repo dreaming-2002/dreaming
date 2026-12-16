@@ -34,3 +34,6 @@ main{max-width:1480px;padding:22px 32px 60px}
 #set.on>.stg{grid-column:2;grid-template-columns:repeat(3,1fr);margin:0}
 }
 @media(min-width:1500px){#ovl{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* v10.56 세부내역 검색줄: 검색칸은 적당히, 금액칸은 글자가 다 보이게 */
+@media(min-width:1024px){.dqr{grid-template-columns:minmax(0,380px) 110px 110px;justify-content:start}#dsv button{padding:8px 22px}}
