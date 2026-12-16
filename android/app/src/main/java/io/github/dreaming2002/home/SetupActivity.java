@@ -124,6 +124,15 @@ public class SetupActivity extends Activity {
             }
         }));
 
+        // 보낸 뒤 알림
+        final Switch sNtf = sw("보낼 때마다 휴대폰 알림 (예: 스타벅스 5,000원)", Notify.on(this));
+        c2.addView(sNtf);
+        sNtf.setOnCheckedChangeListener((v, on) -> {
+            Prefs.sp(this).edit().putBoolean("ntf", on).apply();
+            if (on) askNotiPermission();
+        });
+        if (Notify.on(this)) askNotiPermission();
+
         // 3. 이 폰에서 읽을 것
         LinearLayout c3 = card("③ 이 폰에서 읽을 것");
         final Switch sSms = sw("카드 문자", Prefs.on(this, "sms"));
@@ -158,6 +167,23 @@ public class SetupActivity extends Activity {
             toast("저장했어요.");
         }));
 
+        // 처음 보는 카드 알림
+        String unk = Prefs.sp(this).getString("unk", "");
+        if (!unk.isEmpty()) {
+            LinearLayout cu = card("처음 보는 카드 알림");
+            cu.addView(text("읽을 카드에 없는 결제 알림이에요. 원문을 복사해서 Claude에게 보내 주면 읽도록 맞춰요. (이 폰에만 저장)", 13, GRAY));
+            for (String it : unk.split("\u0002")) {
+                int i = it.indexOf('\u0001');
+                if (i < 0) continue;
+                final String head = it.substring(0, i), body = it.substring(i + 1);
+                TextView t = text(head + "\n" + body, 13, 0xFF111827);
+                t.setTextIsSelectable(true);
+                cu.addView(t);
+                cu.addView(button("복사", v -> copy(body)));
+            }
+            cu.addView(button("모두 지우기", v -> { Prefs.sp(this).edit().remove("unk").apply(); build(); }));
+        }
+
         // 4. 기록
         LinearLayout c4 = card("최근 보낸 기록");
         String log = Prefs.sp(this).getString("log", "");
@@ -174,6 +200,22 @@ public class SetupActivity extends Activity {
             vt.setGravity(Gravity.CENTER);
             root.addView(vt);
         } catch (Exception ignored) { }
+    }
+
+    private boolean askedNoti;
+
+    private void askNotiPermission() {
+        if (askedNoti) return; // 한 번만 (거절해도 계속 묻지 않게)
+        askedNoti = true;
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+    }
+
+    private void copy(String s) {
+        android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("카드 알림", s));
+        toast("복사했어요.");
     }
 
     private boolean listenerOn() {

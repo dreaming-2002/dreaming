@@ -44,6 +44,17 @@ final class Prefs {
         return s.replaceAll("[\\s\\u200B-\\u200F\\u2060\\uFEFF]", "");
     }
 
+    /** 처음 보는 카드 알림(이 폰에서 읽지 않은 것) — 이 폰에만 최근 10개 */
+    static void unknown(Context c, String app, String text) {
+        String item = new java.text.SimpleDateFormat("MM/dd HH:mm", java.util.Locale.KOREA).format(new java.util.Date())
+                + " · " + app + "\u0001" + text.replace("\u0002", " ");
+        String old = sp(c).getString("unk", "");
+        String[] L = old.isEmpty() ? new String[0] : old.split("\u0002");
+        StringBuilder b = new StringBuilder(item);
+        for (int i = 0; i < L.length && i < 9; i++) b.append('\u0002').append(L[i]);
+        sp(c).edit().putString("unk", b.toString()).apply();
+    }
+
     static void log(Context c, String line) {
         String old = sp(c).getString("log", "");
         String[] L = old.isEmpty() ? new String[0] : old.split("\n");

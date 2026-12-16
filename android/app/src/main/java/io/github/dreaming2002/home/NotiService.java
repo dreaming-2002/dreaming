@@ -58,7 +58,21 @@ public class NotiService extends NotificationListenerService {
         else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
         // 카드사 앱 푸시(현대·신한 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && Prefs.hasAny(all, Prefs.pushWords(this)) && PAY.matcher(all).find()) src = "push";
-        if (src == null) return;
+        if (src == null) {
+            // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
+            if (!pkg.equals(getPackageName()) && all.contains("카드") && PAY.matcher(all).find()
+                    && !Prefs.hasAny(all, Prefs.skipWords(this).trim().isEmpty() ? "\u0000" : Prefs.skipWords(this))) {
+                String k = "unk|" + Prefs.squash(all);
+                long now = System.currentTimeMillis();
+                synchronized (SEEN) {
+                    Long t = SEEN.get(k);
+                    if (t != null && now - t < 10 * 60 * 1000L) return;
+                    SEEN.put(k, now);
+                }
+                Prefs.unknown(this, appName(pkg), all);
+            }
+            return;
+        }
         // 이 폰에서 빼기로 한 카드(예: 가족카드는 아빠 폰에서만) — 카드 글에만 적용
         if (!"bank".equals(src) && !Prefs.skipWords(this).trim().isEmpty() && Prefs.hasAny(all, Prefs.skipWords(this))) return;
 
@@ -70,6 +84,12 @@ public class NotiService extends NotificationListenerService {
             SEEN.put(k, now);
         }
         Relay.send(this, src, all);
+    }
+
+    private String appName(String pkg) {
+        try {
+            return getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)).toString();
+        } catch (Exception e) { return pkg; }
     }
 
     /** 알림 본문: 대화형(문자 앱)은 마지막 메시지, 아니면 긴 글 → 짧은 글 */

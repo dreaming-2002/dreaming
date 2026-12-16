@@ -24,6 +24,7 @@ final class Relay {
             flush(c);
             boolean ok = post(c, src, text);
             if (!ok) queue(c, src, text);
+            else Notify.sent(c, src, text);
             Prefs.log(c, time() + " " + name(src) + (ok ? " 보냄 · " : " 실패(나중에 다시) · ") + head(text));
         });
     }
