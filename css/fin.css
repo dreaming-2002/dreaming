@@ -40,9 +40,10 @@ input:focus,select:focus,textarea:focus{background:var(--card);border-color:var(
 .alsum span,.tag,.tgu,.dh,.bnote{color:var(--sub)}
 .item{border-top:0;padding:13px 0}
 .amt{font-weight:700}
-.tile{background:var(--fill);border:0;border-radius:20px;box-shadow:none}
-.tile.big{background:var(--fill)}
-.tli{border-top:1px solid var(--line)!important}
+.tile{--tt:10%;background:color-mix(in srgb,var(--c,var(--acc)) var(--tt),var(--card));border:0;border-left:4px solid var(--c,var(--acc));border-radius:20px;box-shadow:none}
+.tile.big{--tt:13%;background:color-mix(in srgb,var(--c,var(--acc)) var(--tt),var(--card))}
+.tile:hover{background:color-mix(in srgb,var(--c,var(--acc)) 16%,var(--card))}
+.tli{border-top:1px solid color-mix(in srgb,var(--c,var(--acc)) 22%,transparent)!important}
 .trow.th>span{background:var(--fill)}
 .day{border:0;border-radius:12px;background:transparent}
 .card button.day.sel{background:var(--accbg)}
@@ -53,6 +54,9 @@ input:focus,select:focus,textarea:focus{background:var(--card);border-color:var(
 #nv [data-v].on{color:var(--navon)}
 #add{background:var(--acc);color:var(--onacc);border-radius:999px;box-shadow:0 8px 20px -8px var(--accsh);bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .pri{background:var(--acc)!important;color:var(--onacc)!important;border-radius:16px;min-height:54px}
+/* 어두운 화면에선 타일 색을 조금 더 진하게 */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tile{--tt:16%}:root:not([data-theme="light"]) .tile.big{--tt:20%}}
+:root[data-theme="dark"] .tile{--tt:16%}:root[data-theme="dark"] .tile.big{--tt:20%}
 /* 스킬 점검: 움직임 줄이기 설정 존중 */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 /* PC(가로 860px 이상): 아래 탭 바 대신 왼쪽 메뉴 유지 */
