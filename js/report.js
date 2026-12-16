@@ -67,7 +67,7 @@ const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thea
 // v10.45 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로
 function rpInc(ym){const L=inList(ym);if(!L.length)return'';const tot=L.reduce((a,x)=>a+(x.amt||0),0),W={};L.forEach(x=>{const w=whoTo(x)||'미지정';W[w]=(W[w]||0)+(x.amt||0)});
  const ord=['아빠','엄마','큰딸','작은딸','미지정'],ws=Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
- const rows=L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoTo(x)||'–'),rpE(fromOf(x)||'–'),rpE(x.cat||'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']);
+ const rows=L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoTo(x)||'–'),rpE(fromOf(x)||'–'),rpE(x.cat||'')+(x.why?' · '+rpE(x.why):'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']);
  return rpSec('','들어온 돈 (수입)',rpTb(['날짜','받은 사람','준 사람','분류 · 메모','금액'],rows,['l','l','l w','l w','r'],['합계','','',L.length+'건','<b>'+won(tot)+'</b>'],'sm inc')
   +'<div class="mnote"><b>받은 사람별</b> '+ws.map(w=>rpE(w)+' '+won(W[w])).join(' · ')+'</div>','지출 합계와 별도')}
 function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];for(let k=5;k>=0;k--)six.push(k?rpData(ymAdd(ym,-k)):m);

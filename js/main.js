@@ -9,6 +9,7 @@ $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()}
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
 $$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
+$$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
 ['#dq','#dq1','#dq2'].forEach(k=>$(k).oninput=()=>rDet());
 $('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
 $('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};
