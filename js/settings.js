@@ -122,6 +122,9 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
    const hit=by('t').find(k=>{const x=D[k];return x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10});
    if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
    return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
+  // 청주페이 등: 이번 달 고정비·별도 항목(학원비 17만·25만 등)과 금액이 같으면 새 지출로 넣지 않고 그 항목에 '결제 확인'만 표시(중복 방지, 10.65)
+  if(LOCALPAY.test(m.text||'')&&!r.cancel){const ym=date.slice(0,7),hit=fxList(ym).map(x=>[x.it.id,x.v.a]).concat(vxList(ym).map(x=>[x.id,x.a])).find(([id,a])=>a===r.amt&&!cfOf(id,ym));
+   if(hit){const ref=ITEMS().doc(hit[0]);await fdb.runTransaction(async tx=>{tx.update(ref,{['cf.'+ym]:date});tx.delete(d.ref)});toast('✓ '+(D[hit[0]].nm||'고정 항목')+' '+won(r.amt)+' 결제 확인 (새 지출로는 안 넣었어요)');return}}
   const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===date&&(x.shop||'')===shop}),tid='t'+d.id,cat=guessCat(shop)||'미분류';
   {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});

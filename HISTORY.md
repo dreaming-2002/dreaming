@@ -16,8 +16,8 @@
 
 ## 10.65 · 2026-12-16
 - 휴대폰 앱: '카드 문자' 기본 글자에 '농협', '카드·페이 앱 알림' 기본 글자에 '청주페이' 추가(이미 저장한 폰은 앱에서 직접 추가). '처음 보는 알림'에 '페이' 알림도 모음.
-- 웹: 청주페이 등 지역화폐 결제는 `card:false`로 저장(`LOCALPAY`) → 카드 결제금액에 안 섞임.
-- 파일: android/…(Prefs, NotiService, SetupActivity), js/settings.js, js/config.js, CLAUDE.md
+- 웹: 청주페이 등 지역화폐 결제는 `card:false`로 저장(`LOCALPAY`) → 카드 결제금액에 안 섞임. 이번 달 고정비·별도 항목(학원비 17만·25만 등)과 금액이 같으면 새 지출로 안 넣고 그 항목에 결제 확인만(`f.cf`/`m.cf`={YYYY-MM:날짜}, 표·타일에 '✓ 결제 확인', `cfOf`).
+- 파일: android/…(Prefs, NotiService, SetupActivity), js/settings.js, js/ledger.js, js/config.js, CLAUDE.md
 
 ## 10.64 · 2026-12-16
 - 웹 설정 '문자·알림 자동입력'의 '받을 종류' 켜짐/꺼짐을 없앰: 무엇을 읽을지는 폰마다 휴대폰 앱에서만 고름. 웹은 들어온 것을 모두 처리(`ALLON`, 예전 `on2` 값은 저장된 채로 둠, 꺼져서 보류됐던 문자도 이어서 처리).
