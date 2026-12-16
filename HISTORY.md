@@ -13,6 +13,10 @@
 
 ---
 
+## 10.62 · 2026-12-16
+- 디자인 되돌림: 금융앱 디자인(10.60 `css/fin.css`, 10.61 타일 색)을 사용자 요청('가독성이 나빠졌어')으로 빼고 10.59 모양으로 복귀. 남긴 것은 달력 일정 이름이 흰 글씨라 안 보이던 버그 수정 하나(`.day .chip` 글씨색, css/monthpicker.css 끝).
+- 파일: css/fin.css(삭제), index.html, sw.js, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.61 · 2026-12-16
 - 타일이 눈에 안 띈다는 의견: 가계부 등 타일(`.tile`)에 원래 색(`--c`)을 연하게 깔고 왼쪽에 색 띠를 다시 넣음(밝은 화면 10~13%, 어두운 화면 16~20%).
 - 파일: css/fin.css, js/config.js, CLAUDE.md
