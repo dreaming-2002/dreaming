@@ -1,0 +1,63 @@
+/* v10.60 금융앱(인터넷은행형) 디자인 — UI UX Pro Max 스킬로 고른 방향.
+   연회색 바탕 + 테두리 없는 흰 카드, 큰 검정 숫자, 강조색은 파랑 하나. 맨 마지막에 불러와 앞 파일을 덮어씀.
+   색은 아래 변수만 바꾸면 됨(밝은 화면 / 어두운 화면). 이 파일을 빼면 예전 디자인으로 돌아감. */
+:root{--bg:#F2F4F6;--ink:#191F28;--sub:#6B7684;--card:#fff;--fill:#F2F4F6;--segon:#fff;--line:#EEF0F3;--acc:#2F6BFF;--onacc:#fff;--accbg:#EDF3FF;--accsh:rgba(47,107,255,.55);--warn:#F04452;--warnbg:#FFF0F1;--ok:#00A86B;--sun:#F04452;--sat:#2F6BFF;--csh:none;
+--hbg:#fff;--hink:#191F28;--hsub:#6B7684;--hfill:#F7F8FA;--hsh:none;--hon:#EDF3FF;--honink:#191F28;--honacc:#2F6BFF;--honsub:#6B7684;--nav:#fff;--navoff:#9AA4B0;--navon:#191F28}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101217;--ink:#ECEEF2;--sub:#9AA2AE;--card:#1A1D24;--fill:#252932;--segon:#353A45;--line:#272B33;--acc:#5B8CFF;--onacc:#fff;--accbg:#1E2A47;--accsh:rgba(91,140,255,.35);--warn:#FF6B76;--warnbg:#3A1C22;--ok:#3DD6A3;--sun:#FF6B76;--sat:#7FA6FF;
+--hbg:#1A1D24;--hink:#fff;--hsub:#9AA2AE;--hfill:#252932;--hon:#1E2A47;--honink:#fff;--honacc:#7FA6FF;--honsub:#9AA2AE;--nav:#15181E;--navoff:#6B7380;--navon:#fff}}
+:root[data-theme="dark"]{--bg:#101217;--ink:#ECEEF2;--sub:#9AA2AE;--card:#1A1D24;--fill:#252932;--segon:#353A45;--line:#272B33;--acc:#5B8CFF;--onacc:#fff;--accbg:#1E2A47;--accsh:rgba(91,140,255,.35);--warn:#FF6B76;--warnbg:#3A1C22;--ok:#3DD6A3;--sun:#FF6B76;--sat:#7FA6FF;
+--hbg:#1A1D24;--hink:#fff;--hsub:#9AA2AE;--hfill:#252932;--hon:#1E2A47;--honink:#fff;--honacc:#7FA6FF;--honsub:#9AA2AE;--nav:#15181E;--navoff:#6B7380;--navon:#fff}
+body{background:var(--bg)!important;color:var(--ink);letter-spacing:-.02em}
+.big,.amt,.hb b,.tbig,.tile b,#ov1,td,.trow span{font-variant-numeric:tabular-nums}
+main{padding-top:12px}
+.card{background:var(--card);border:0;border-radius:22px;padding:22px 20px;box-shadow:var(--csh);margin-bottom:12px}
+h2{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.3px;margin-bottom:14px}
+.hero{background:var(--hbg)!important;color:var(--hink);border-radius:24px;padding:24px 20px;box-shadow:var(--hsh)!important;margin-bottom:12px}
+.hero::before,.hero::after{display:none}
+.hero .hl,.hero .hl *{font-size:15px;font-weight:600;color:var(--hsub)!important;opacity:1!important}
+.hero .big{font-size:34px;font-weight:800;letter-spacing:-1.2px;color:var(--hink)}
+.hero .hs small{color:var(--hsub);opacity:1;font-size:13px}.hero .hs b{color:var(--hink);font-size:17px;font-weight:700}
+.gh{background:var(--hfill);color:var(--hink);border:0;backdrop-filter:none;border-radius:12px;min-width:40px;min-height:36px}
+.hero #lm b{color:var(--hink)!important;font-size:22px}.hero #lm small{color:var(--hsub)!important}
+.hb{background:var(--hfill);color:var(--hink);border:0;box-shadow:none;transform:none;border-radius:18px;padding:16px 18px}
+.hb small{color:var(--hsub);opacity:1}
+.hb.on{background:var(--hon);color:var(--honink);box-shadow:none;transform:none}
+.hb.on b{color:var(--honacc)}.hb.on small{color:var(--honsub)}
+.hb.on span::before{color:var(--honacc)}
+button{border-radius:14px;font-weight:600}
+.seg{background:var(--fill);border-radius:14px;padding:4px}
+.seg button{color:var(--sub);border-radius:11px;min-height:40px;background:transparent}
+.seg button.on{background:var(--segon);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.pre button{background:var(--fill);border:0;color:var(--sub);border-radius:999px}
+.pre button.on{background:var(--ink);color:var(--card)}
+.card button:not(.ck):not(.tile):not(.day):not(.hb){border:0;background:var(--fill);color:var(--ink)}
+.card .seg button:not(.on){background:transparent}
+.card .seg button.on{background:var(--segon)}
+input,select,textarea{background:var(--fill);color:var(--ink);border:1px solid transparent;border-radius:14px;min-height:48px}
+input:focus,select:focus,textarea:focus{background:var(--card);border-color:var(--acc);box-shadow:none}
+.alert,.alsum{background:var(--card)!important;border:0!important;border-radius:20px!important;box-shadow:var(--csh)!important;padding:14px 18px}
+.alsum b,.alert>b{color:var(--warn)}
+.alsum span,.tag,.tgu,.dh,.bnote{color:var(--sub)}
+.item{border-top:0;padding:13px 0}
+.amt{font-weight:700}
+.tile{background:var(--fill);border:0;border-radius:20px;box-shadow:none}
+.tile.big{background:var(--fill)}
+.tli{border-top:1px solid var(--line)!important}
+.trow.th>span{background:var(--fill)}
+.day{border:0;border-radius:12px;background:transparent}
+.card button.day.sel{background:var(--accbg)}
+.day.today .n{background:var(--acc);box-shadow:none;color:var(--onacc)!important}
+.day .chip{display:block;color:var(--acc);background:var(--accbg);font-weight:600;font-size:11px;padding:1px 4px;border-radius:4px;border-left:0!important}
+#nv{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);background:var(--nav);backdrop-filter:none;box-shadow:none;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+#nv [data-v]{background:none!important;color:var(--navoff);font-size:11px;min-height:50px}
+#nv [data-v].on{color:var(--navon)}
+#add{background:var(--acc);color:var(--onacc);border-radius:999px;box-shadow:0 8px 20px -8px var(--accsh);bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.pri{background:var(--acc)!important;color:var(--onacc)!important;border-radius:16px;min-height:54px}
+/* 스킬 점검: 움직임 줄이기 설정 존중 */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* PC(가로 860px 이상): 아래 탭 바 대신 왼쪽 메뉴 유지 */
+@media(min-width:860px){
+#nv{top:0;bottom:auto;left:auto;right:auto;border-top:0;border-right:1px solid var(--line);padding:22px 12px}
+#nv [data-v]{min-height:44px;font-size:15px;border-radius:12px}
+#nv [data-v].on{background:var(--accbg)!important;color:var(--acc)}
+#add{bottom:28px}}
