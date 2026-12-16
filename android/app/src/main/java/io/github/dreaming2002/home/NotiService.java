@@ -56,7 +56,7 @@ public class NotiService extends NotificationListenerService {
         if (msg && Prefs.on(this, "sms") && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
         else if (kakao && Prefs.on(this, "kakao") && Prefs.hasAny(all, Prefs.kakaoWords(this))) src = "kakao";
         else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
-        // 카드사 앱 푸시(현대·신한 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
+        // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && Prefs.hasAny(all, Prefs.pushWords(this)) && PAY.matcher(all).find()) src = "push";
         if (src == null) {
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
