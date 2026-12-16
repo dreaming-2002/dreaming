@@ -127,6 +127,10 @@ public class SetupActivity extends Activity {
         c3.addView(sKakao);
         final EditText eKakao = edit(Prefs.kakaoWords(this), "예: 삼성카드");
         c3.addView(eKakao);
+        final Switch sPush = sw("카드 앱 푸시 (현대·신한 등)", Prefs.on(this, "push"));
+        c3.addView(sPush);
+        final EditText ePush = edit(Prefs.pushWords(this), "예: 현대카드, 신한카드");
+        c3.addView(ePush);
         final Switch sBank = sw("KB스타뱅킹 입금 알림", Prefs.on(this, "bank"));
         c3.addView(sBank);
         c3.addView(text("이 폰에서 뺄 카드 (가족카드처럼 두 폰에 다 오는 문자는 한 폰에서만 읽게)", 13, GRAY));
@@ -137,6 +141,8 @@ public class SetupActivity extends Activity {
                     .putBoolean("on_sms", sSms.isChecked())
                     .putBoolean("on_kakao", sKakao.isChecked())
                     .putBoolean("on_bank", sBank.isChecked())
+                    .putBoolean("on_push", sPush.isChecked())
+                    .putString("w_push", ePush.getText().toString().trim())
                     .putString("w_sms", eSms.getText().toString().trim())
                     .putString("w_kakao", eKakao.getText().toString().trim())
                     .putString("w_skip", eSkip.getText().toString().trim())

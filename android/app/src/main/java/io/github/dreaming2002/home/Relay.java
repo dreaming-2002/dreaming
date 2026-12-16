@@ -39,6 +39,7 @@ final class Relay {
             case "sms": return "카드 문자";
             case "kakao": return "삼성카드 카톡";
             case "bank": return "입금";
+            case "push": return "카드 앱";
             case "test": return "테스트";
             default: return src;
         }

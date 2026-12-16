@@ -20,7 +20,8 @@ public class NotiService extends NotificationListenerService {
     static final Set<String> MSG_APPS = new HashSet<>(Arrays.asList(
             "com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms"));
     static final Set<String> KAKAO = new HashSet<>(Arrays.asList("com.kakao.talk"));
-    static final Set<String> BANK = new HashSet<>(Arrays.asList("com.kbstar.kbbank"));
+    /** 카드 앱 푸시로 볼 결제 글: 금액 + 승인·결제·취소 */
+    static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용)|(승인|결제|취소|사용)[\\s\\S]*?\\d[\\d,]*\\s*원");
 
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
@@ -41,8 +42,8 @@ public class NotiService extends NotificationListenerService {
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         String pkg = sbn.getPackageName();
-        boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), bank = BANK.contains(pkg);
-        if (!msg && !kakao && !bank) return;
+        boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), bank = pkg.startsWith("com.kbstar.");
+        boolean other = !msg && !kakao && !bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.");
         if (!Prefs.linked(this)) return;
 
         Bundle ex = n.extras;
@@ -55,6 +56,8 @@ public class NotiService extends NotificationListenerService {
         if (msg && Prefs.on(this, "sms") && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
         else if (kakao && Prefs.on(this, "kakao") && Prefs.hasAny(all, Prefs.kakaoWords(this))) src = "kakao";
         else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
+        // 카드사 앱 푸시(현대·신한 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
+        else if (other && Prefs.on(this, "push") && Prefs.hasAny(all, Prefs.pushWords(this)) && PAY.matcher(all).find()) src = "push";
         if (src == null) return;
         // 이 폰에서 빼기로 한 카드(예: 가족카드는 아빠 폰에서만) — 카드 글에만 적용
         if (!"bank".equals(src) && !Prefs.skipWords(this).trim().isEmpty() && Prefs.hasAny(all, Prefs.skipWords(this))) return;

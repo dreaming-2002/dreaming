@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 final class Prefs {
     static final String DEF_SMS = "KB국민카드";
     static final String DEF_KAKAO = "삼성카드";
+    static final String DEF_PUSH = "현대카드, 신한카드";
 
     static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("home", Context.MODE_PRIVATE);
@@ -21,6 +22,7 @@ final class Prefs {
     }
     static String smsWords(Context c) { return sp(c).getString("w_sms", DEF_SMS); }
     static String kakaoWords(Context c) { return sp(c).getString("w_kakao", DEF_KAKAO); }
+    static String pushWords(Context c) { return sp(c).getString("w_push", DEF_PUSH); }
     static String skipWords(Context c) { return sp(c).getString("w_skip", ""); }
 
     /** 쉼표·줄바꿈으로 나눈 글자 목록 */

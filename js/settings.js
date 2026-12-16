@@ -62,7 +62,7 @@ async function runMig(){if(!col||!loaded)return;
 /* automatic message receiving (phone -> relay -> Firestore inbox -> this app) */
 const INB=()=>fdb.collection('households').doc('main').collection('inbox');
 const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('inbox');
-const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'삼성카드 카톡 알림'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'아직 준비 안 됨'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
+const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'삼성카드 카톡 알림'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'현대·신한 등 카드사 앱 알림 (휴대폰 앱에서도 켜야 해요 · 형식 확인 전)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
 let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}};
 const digits=t=>String(t||'').replace(/\D/g,'');
 const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|자동납부|Pay|페이/.test(t||'');
