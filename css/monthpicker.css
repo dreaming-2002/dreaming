@@ -231,3 +231,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #ft .fsr b{font-size:15px;color:var(--ink)}
 #ft .fsr.on{color:var(--acc);font-weight:700}#ft .fsr.on b{font-size:19px;color:var(--acc)}
 @media(max-width:480px){#ft .fr{grid-template-columns:36px 1fr auto;gap:8px;padding:10px 12px}#ft .fgh{padding:10px 12px}}
+/* v10.62 달력 일정 이름: report.css의 .chip(흰 글씨)이 달력 칩까지 덮어써 연한 바탕에 흰 글씨로 안 보이던 문제 */
+.day .chip{display:block;color:var(--acc);font-weight:600}
+.day .chip.late{color:var(--warn)}
+.day .chip.cpay{color:#3046C4}
