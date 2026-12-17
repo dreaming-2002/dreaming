@@ -50,12 +50,12 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:'별도 관리'})});
  if(mode==='use'&&FL.some(({it})=>it.g==='card'&&cardLead(it,ym)))cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
-function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(x.type!=='in'||!x.date||!x.date.startsWith(ym))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
+function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(!hhIn(x)||!x.date||!x.date.startsWith(ym))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
  {const S=$('#cvs');S.classList.toggle('hide',!mv);S.innerHTML='';if(mv){const l=mk('span','',(m+1)+'월 '+CVN[calv]+' 합계 ');l.appendChild(mk('b','',won(M.tot)));S.appendChild(l);
-  {const I=incDays(ym);if(I.tot){const q=mk('span','cin','💰 들어온 돈 ');q.appendChild(mk('b','','+'+won(I.tot)));S.appendChild(q)}}
+  {const I=incDays(ym);if(I.tot){const q=mk('span','cin','💰 들어온 돈 ');q.appendChild(mk('b','','+'+won(I.tot)));S.appendChild(q);const bl=I.tot-M.tot,z=mk('span','cbal'+(bl<0?' neg':''),'수입 − '+CVN[calv]+' ');z.appendChild(mk('b','',(bl<0?'−':'+')+won(Math.abs(bl))));S.appendChild(z)}}
   S.appendChild(mk('small','',calv==='pay'?'통장에서 빠져나가는 날 기준':'실제로 쓴 날 기준'+(M.nd.length?' · 날짜 없는 카드 사용 '+won(M.nd.reduce((s,x)=>s+x.a,0))+' 포함':'')));S.style.setProperty('--mc',col)}}
  const CPM=mv?{}:cardPays(ym),C=$('#cal');C.innerHTML='';C.classList.toggle('money',mv);const IM=mv?incDays(ym):null;if(mv)C.style.setProperty('--mc',col);'일월화수목금토'.split('').forEach(w=>C.appendChild(mk('div','dow',w)));
  const f=new Date(y,m,1);f.setDate(1-f.getDay());

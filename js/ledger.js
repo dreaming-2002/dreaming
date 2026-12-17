@@ -128,7 +128,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  if(!c.L.length)T.appendChild(mk('div','fe','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
  ['card','ins'].forEach(g=>{const G=c.L.filter(x=>fxGk(x.it)===g);if(!G.length)return;const st=G.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0);
   const B=g==='card'?grp('카드',lbasis==='use'?mmOf(ym)+'월 사용 → '+mmOf(ymAdd(ym,1))+'월 결제':mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',won(st),'c'):grp('고정비',G.length+'건',won(st),'i');let pd=0;
-  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym))tg.push('청구액');else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');if(cfOf(it.id,ym))tg.push('✓ 결제 확인');
+  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym)){const df=billOf(it,ym).a-expOf(it,ym);tg.push(df?'청구액 · 내역과 '+won(Math.abs(df))+' 차이':'청구액 ✓ 내역과 같음')}else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');if(cfOf(it.id,ym))tg.push('✓ 결제 확인');
    const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');let an='';if(g==='card'){const o=lbasis==='use'?payOf(it,v,ym):useOf(it,v,ym);if(o)an=(lbasis==='use'?'결제 ':'사용 ')+won(o)}
    row(B,v.d!==pd?dd(v.d):'',it.nm,tg,nt,won(amtOf(it,v,ym)),an,'',()=>openSheet('fx',it.id));pd=v.d})});
  {const B=grp('관리비 · 현금 등','별도 관리',won(c.vt),'v',()=>openSheet('vx'));if(!c.VL.length)B.appendChild(mk('div','fe','이번 달 관리비, 현금 사용액을 입력해 보세요.'));
@@ -137,6 +137,8 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  const pr=['이번 달 결제금액',c.pay],ur=['이번 달 사용금액',c.use];(lbasis==='use'?[ur,pr]:[pr,ur]).forEach((x,i)=>sl(x[0],x[1],!i));T.appendChild(S);rInTbl(T,ym,grp,row)}
 /* v10.45 들어온 돈(수입): 가계부 표 맨 아래에 받은 사람·준 사람과 함께 표시. 지출 합계에는 안 들어감 */
 const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
+// v10.67 집 살림 수입: 아이들(큰딸·작은딸)이 받은 돈은 자녀통장 몫이라 수입·지출 비교(달력·연간 보고서)에서 뺌
+const hhIn=x=>!!x&&x.type==='in'&&whoTo(x)!=='큰딸'&&whoTo(x)!=='작은딸';
 const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
 const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};

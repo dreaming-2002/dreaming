@@ -15,9 +15,9 @@ function rptM(ym){const G={card:{p:0,u:0,n:0},ins:{p:0,u:0,n:0},'':{p:0,u:0,n:0}
  by('t').forEach(i=>{const x=D[i];if(!x.date||!x.date.startsWith(ym))return;nTx++;if(x.type==='in')inc+=x.amt;else{out+=x.amt;cat[x.cat]=(cat[x.cat]||0)+x.amt;const s=shN(x);shop[s]=(shop[s]||0)+x.amt;const d=+x.date.slice(8,10);day[d]=(day[d]||0)+x.amt}});
  return{ym,G,pay,use,inc,out,nTx,cat,shop,day,has:pay>0||use>0||nTx>0}}
 const rpSvg=(W,H,b)=>'<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" font-size="9.5" fill="#6B7280">'+b+'</svg>';
-function rpGroup(W,H,labels,A,B){const pl=34,pr=4,pt=10,pb=16,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...A,...B)),n=labels.length,gw=iw/n,bw=Math.min(14,gw*.32);let s='';
+function rpGroup(W,H,labels,A,B,CA,CB){CA=CA||RP.bl;CB=CB||RP.or;const pl=42,pr=4,pt=10,pb=16,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...A,...B)),n=labels.length,gw=iw/n,bw=Math.min(14,gw*.32);let s='';
  for(let i=0;i<=4;i++){const y=pt+ih-ih*i/4;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#E5E7EB"/><text x="'+(pl-4)+'" y="'+(y+3)+'" text-anchor="end">'+rpMan(mx*i/4)+'</text>'}
- labels.forEach((l,i)=>{const cx=pl+gw*i+gw/2;[[A[i],RP.bl,-bw-1],[B[i],RP.or,1]].forEach(([v,c,dx])=>{if(v>0){const h=Math.max(1,ih*v/mx);s+='<rect x="'+(cx+dx)+'" y="'+(pt+ih-h)+'" width="'+bw+'" height="'+h+'" fill="'+c+'" rx="2"/>'}});s+='<text x="'+cx+'" y="'+(H-3)+'" text-anchor="middle">'+rpE(l)+'</text>'});
+ labels.forEach((l,i)=>{const cx=pl+gw*i+gw/2;[[A[i],CA,-bw-1],[B[i],CB,1]].forEach(([v,c,dx])=>{if(v>0){const h=Math.max(1,ih*v/mx);s+='<rect x="'+(cx+dx)+'" y="'+(pt+ih-h)+'" width="'+bw+'" height="'+h+'" fill="'+c+'" rx="2"/>'}});s+='<text x="'+cx+'" y="'+(H-3)+'" text-anchor="middle">'+rpE(l)+'</text>'});
  return rpSvg(W,H,s)}
 function rpHbars(rows,W,color){const rh=22,lw=78,vw=96,bw=W-lw-vw,mx=Math.max(1,...rows.map(r=>r[1]));let s='';
  rows.forEach((r,i)=>{const y=i*rh+2,w=Math.max(2,bw*r[1]/mx);s+='<text x="0" y="'+(y+13)+'" font-size="10.5" fill="#1F2937">'+rpE(r[0].length>7?r[0].slice(0,7)+'…':r[0])+'</text><rect x="'+lw+'" y="'+(y+3)+'" width="'+w+'" height="12" rx="3" fill="'+color+'"/><text x="'+(lw+w+5)+'" y="'+(y+13)+'" font-size="10" fill="#1F2937">'+rpMan(r[1])+' · '+r[2]+'%</text>'});
@@ -117,6 +117,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  return head+[S1,g2(S2,S3),S4,g2(S5,'<div>'+S6+'</div>'),SI].filter(Boolean).map(h=>h.replace(/<i>(\d\d)?<\/i>/g,()=>'<i>'+P(++n)+'</i>')).join('')
   +'<footer class="mf">총지출 = 고정비 + 카드 사용 + 별도 관리(가계부 \'사용금액\'과 같음) · 3개월 = 직전 3개월 평균 · 앱 데이터로 자동 작성된 참고 자료</footer>'}
 function rpYear(Y){const cur=TD().slice(0,7),ms=[];for(let k=1;k<=12;k++){const ym=Y+'-'+P(k);ms.push(ym>cur?{ym,fut:true,has:false,pay:0,use:0,inc:0,out:0,cat:{},G:{card:{u:0,p:0},ins:{u:0,p:0},'':{u:0,p:0},vx:{u:0,p:0}}}:rptM(ym))}
+ ms.forEach(x=>{if(!x.fut)x.inc=rpHh(x.ym).tot});// v10.67 연간은 집 살림 수입만(아이들 몫 제외)
  const A=ms.filter(x=>x.has);if(!A.length)return rpHead('HOME FINANCE · ANNUAL REPORT',Y+'년 연간 가계 보고서',null)+'<div class="rs" style="margin-top:40px;text-align:center;color:#6B7280;padding:60px 0">이 해에는 아직 기록된 데이터가 없어요.</div>';
  const S=k=>A.reduce((s,x)=>s+x[k],0),pay=S('pay'),use=S('use'),inc=S('inc'),out=S('out'),n=A.length,avg=use/n;
  const hi=A.reduce((a,b)=>b.use>a.use?b:a),lo=A.reduce((a,b)=>b.use<a.use?b:a);
@@ -137,15 +138,53 @@ function rpYear(Y){const cur=TD().slice(0,7),ms=[];for(let k=1;k<=12;k++){const 
  const stack=[['card','카드','#2F4FD8'],['ins','고정비','#14204F'],['vx','별도','#EE8A00']];
  const bar='<div class="stk">'+stack.map(([k,nm,c])=>GU[k]>0?'<i style="width:'+(GU[k]/use*100)+'%;background:'+c+'"></i>':'').join('')+'</div><div class="lg2">'+stack.map(([k,nm,c])=>'<span><i style="background:'+c+'"></i>'+nm+' '+won(GU[k])+'</span>').join('')+'</div>';
  return rpHead('HOME FINANCE · ANNUAL REPORT',Y+'년 연간 가계 보고서',{t:'연간 판단 · '+rate.t,c:rate.c})
- +'<div class="rkr">'+rpKpi('연간 결제금액 합계',won(pay),n+'개월 집계')+rpKpi('연간 사용금액 합계',won(use),'월평균 '+won(avg))+rpKpi('사용 최고월',mmOf(hi.ym)+'월 · '+won(hi.use),'월평균 대비 '+rpPcH(hi.use,avg))+rpKpi('기록 수입 합계 (세부내역)',inc?won(inc):'-',inc?'수입 대비 사용 '+Math.round(use/inc*100)+'%':'수입 내역 없음')+'</div>'
+ +'<div class="rkr">'+rpKpi('연간 결제금액 합계',won(pay),n+'개월 집계')+rpKpi('연간 사용금액 합계',won(use),'월평균 '+won(avg))+rpKpi('사용 최고월',mmOf(hi.ym)+'월 · '+won(hi.use),'월평균 대비 '+rpPcH(hi.use,avg))+(()=>{const hi2=A.reduce((s,x)=>s+rpHh(x.ym).tot,0),df=hi2-pay;return rpKpi('수입 − 결제금액',hi2?'<span style="color:'+(df<0?RP.up:RP.dn)+'">'+(df<0?'−':'+')+won(Math.abs(df))+'</span>':'-',hi2?'수입 '+won(hi2)+' · 2쪽 참고':'수입 내역 없음')})()+'</div>'
  +rpBox('Executive Summary · 핵심 요약','<ul>'+B.map(x=>'<li>'+x+'</li>').join('')+'</ul>','sum')
  +rpBox('월별 결제 · 사용 추이','<div class="lg"><i style="background:'+RP.bl+'"></i>결제금액 <i style="background:'+RP.or+'"></i>사용금액</div>'+chart)
  +rpBox('월별 상세',rpTbl(['월','결제금액','사용금액','사용 전월비','기록 수입','세부내역 지출'],rows,['left','right','right','right','right','right'],['합계',won(pay),won(use),'-',inc?won(inc):'-',out?won(out):'-']),'tb')
  +'<div class="rg2">'+rpBox('분류별 지출 Top 6 (세부내역 · 연간)',cr.length?rpHbars(cr,340,RP.bl):'<div class="no">세부내역 지출이 없어요.</div>')+rpBox('사용금액 구성 · 분기별',bar+rpTbl(['분기','집계','결제금액','사용금액'],Q,['left','right','right','right']))+'</div>'
- +'<div class="rf"><b>산식 안내</b> 결제금액 = 해당 월에 통장에서 빠져나가는 돈(카드는 전월 사용분), 사용금액 = 해당 월에 실제로 쓴 돈. 아직 지나지 않은 달과 기록이 없는 달은 집계에서 제외해요. 세부내역 항목은 카드 사용일 기준이며 가계부 합계와 별도로 집계돼요. 앱에 입력된 데이터만으로 자동 작성된 참고 자료예요.</div>'}
+ +'<div class="rf"><b>1 / 2쪽</b> · <b>산식 안내</b> 결제금액 = 해당 월에 통장에서 빠져나가는 돈(카드는 전월 사용분), 사용금액 = 해당 월에 실제로 쓴 돈. 아직 지나지 않은 달과 기록이 없는 달은 집계에서 제외해요. 세부내역 항목은 카드 사용일 기준이며 가계부 합계와 별도로 집계돼요. 앱에 입력된 데이터만으로 자동 작성된 참고 자료예요.</div>'+RP_PG+rpYear2(Y,ms,A)}
+/* v10.67 연간 보고서 2쪽: 수입과 지출(결제금액) 총액 비교. 수입은 아이들 몫(자녀통장) 뺀 집 살림 수입(hhIn).
+   명절보너스·평가급·소급분이 들어온 달만 플러스가 나기 쉬워서 달마다 보다 연간 총액으로 판단 */
+const RP_PG='<!--rp-page-->',RP_BON=['명절보너스','평가급','소급분'];
+function rpHh(ym){const o={tot:0,cat:{},n:0};by('t').forEach(i=>{const x=D[i];if(!hhIn(x)||!x.date||!x.date.startsWith(ym))return;const c=x.cat||'기타';o.tot+=x.amt||0;o.cat[c]=(o.cat[c]||0)+(x.amt||0);o.n++});return o}
+function rpBal(W,H,labels,V,C){const pl=40,pr=6,pt=10,pb=16,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...V.map(v=>Math.abs(v||0)),...C.map(v=>Math.abs(v||0)))),n=labels.length,gw=iw/n,bw=Math.min(22,gw*.5),y0=pt+ih/2,sc=v=>ih/2*v/mx;let s='';
+ [-1,-.5,0,.5,1].forEach(k=>{const y=y0-ih/2*k;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+(k?'#EEF0F3':'#9CA3AF')+'"/><text x="'+(pl-4)+'" y="'+(y+3)+'" text-anchor="end">'+(k<0?'−':k>0?'+':'')+rpMan(Math.abs(mx*k))+'</text>'});
+ const pts=[];labels.forEach((l,i)=>{const cx=pl+gw*i+gw/2,v=V[i];if(v!=null&&v!==0){const h=Math.max(1,Math.abs(sc(v)));s+='<rect x="'+(cx-bw/2)+'" y="'+(v>0?y0-h:y0)+'" width="'+bw+'" height="'+h+'" fill="'+(v>0?RP.dn:RP.up)+'" rx="2"/>'}
+  if(C[i]!=null)pts.push(cx.toFixed(1)+','+(y0-sc(C[i])).toFixed(1));s+='<text x="'+cx+'" y="'+(H-3)+'" text-anchor="middle">'+rpE(l)+'</text>'});
+ if(pts.length>1)s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#14204F" stroke-width="1.6" stroke-dasharray="4 2"/>';pts.forEach(p=>{const[x,y]=p.split(',');s+='<circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#14204F"/>'});
+ return rpSvg(W,H,s)}
+function rpYear2(Y,ms,A){const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),inc=H.reduce((s,h)=>s+h.tot,0),pay=A.reduce((s,x)=>s+x.pay,0),use=A.reduce((s,x)=>s+x.use,0),df=inc-pay;
+ const sg=v=>(v<0?'−':'+')+won(Math.abs(v)),sgc=v=>'<span style="color:'+(v<0?RP.up:RP.dn)+'">'+sg(v)+'</span>';
+ const head=rpHead('HOME FINANCE · ANNUAL REPORT · 2',Y+'년 수입 · 지출 비교',inc?{t:'연간 '+(df<0?'마이너스':'플러스'),c:df<0?RP.up:RP.dn}:null);
+ if(!inc)return head+'<div class="rs" style="margin-top:40px;text-align:center;color:#6B7280;padding:60px 0">'+Y+'년에 기록된 수입이 없어요.<br>KB스타뱅킹 입금 자동 인식이나 가계부 \'+ 수입 추가\'로 들어온 돈이 쌓이면 여기서 지출과 비교해요.</div><div class="rf"><b>2 / 2쪽</b></div>';
+ const rows=[],dv=[],cv=[],pM=[],mM=[];let cum=0;
+ ms.forEach((x,i)=>{const h=H[i];if(!(x.has||h.tot>0)){rows.push([(i+1)+'월','-','-','-','-','-']);dv.push(null);cv.push(null);return}
+  const d=h.tot-x.pay;cum+=d;dv.push(d);cv.push(cum);(d>=0?pM:mM).push(i+1);
+  const ex=Object.entries(h.cat).filter(([k])=>k!=='급여').sort((a,b)=>b[1]-a[1]).map(([k,v])=>rpE(k)+' '+rpMan(v)).slice(0,2).join(' · ');
+  rows.push([(i+1)+'월',h.tot?won(h.tot):'-',won(x.pay),'<b>'+sgc(d)+'</b>',sgc(cum),ex||'<span style="color:#9CA3AF">'+(h.tot?'급여만':'수입 없음')+'</span>'])});
+ const CT={},CN={},CM={};H.forEach((h,i)=>Object.entries(h.cat).forEach(([k,v])=>{CT[k]=(CT[k]||0)+v;(CM[k]=CM[k]||[]).push(i+1)}));
+ by('t').forEach(i=>{const x=D[i];if(hhIn(x)&&x.date&&x.date.startsWith(Y+'-')&&!(ms[+x.date.slice(5,7)-1]||{}).fut){const c=x.cat||'기타';CN[c]=(CN[c]||0)+1}});
+ const ord=LC.in.filter(k=>CT[k]).concat(Object.keys(CT).filter(k=>!LC.in.includes(k)));
+ const catRows=ord.map(k=>[rpE(k)+(RP_BON.includes(k)?' <small style="color:#9CA3AF">상여</small>':''),(CN[k]||0)+'건','<b>'+won(CT[k])+'</b>',(CT[k]/inc*100).toFixed(0)+'%',(CM[k].length>=12?'매달':CM[k].join('·')+'월')]);
+ const bon=RP_BON.reduce((s,k)=>s+(CT[k]||0),0),reg=inc-bon,nL=Math.max(1,pM.length+mM.length);
+ const B=[];
+ B.push('<b>'+Y+'년 총액</b>: 들어온 돈 <b>'+won(inc)+'</b>, 통장에서 나간 돈(결제금액) <b>'+won(pay)+'</b> → 연간 <b>'+sgc(df)+'</b>'+(df<0?' 모자랐어요.':' 남았어요.'));
+ B.push('플러스 달 '+pM.length+'개월'+(pM.length?'('+pM.join('·')+'월)':'')+', 마이너스 달 '+mM.length+'개월'+(mM.length?'('+mM.join('·')+'월)':'')+'이에요.');
+ if(bon)B.push('명절보너스·평가급·소급분(상여) 합계 <b>'+won(bon)+'</b>. 상여를 빼면 연간 '+sgc(reg-pay)+'이라, 평소 달은 '+(reg-pay<0?'상여로 메우는':'상여 없이도 남는')+' 구조예요.');
+ B.push('월평균: 수입 '+won(inc/nL)+' · 결제금액 '+won(pay/nL)+' · 사용금액 '+won(use/nL)+' (사용금액 기준 연간 차이 '+sgc(inc-use)+').');
+ const lab=ms.map((x,i)=>(i+1)+'월');
+ return head
+ +'<div class="rkr">'+rpKpi('연간 수입 총액',won(inc),'아이들 통장 돈 제외')+rpKpi('연간 결제금액 (나간 돈)',won(pay),'사용금액 '+won(use))+rpKpi('수입 − 결제금액',sgc(df),'수입의 '+Math.round(Math.abs(df)/inc*100)+'% '+(df<0?'부족':'남음'))+rpKpi('플러스 · 마이너스 달',pM.length+'개월 · '+mM.length+'개월',bon?'상여 빼면 '+sg(reg-pay):'상여 없음')+'</div>'
+ +rpBox('핵심 요약','<ul>'+B.map(x=>'<li>'+x+'</li>').join('')+'</ul>','sum')
+ +'<div class="rg2">'+rpBox('월별 수입 · 결제금액','<div class="lg"><i style="background:'+RP.dn+'"></i>수입 <i style="background:'+RP.bl+'"></i>결제금액</div>'+rpGroup(350,150,lab.map(l=>l.replace('월','')),H.map(h=>h.tot),ms.map(x=>x.pay),RP.dn,RP.bl))
+ +rpBox('달마다 남은 돈 · 누적','<div class="lg"><i style="background:'+RP.dn+'"></i>플러스 <i style="background:'+RP.up+'"></i>마이너스 <i style="background:#14204F"></i>누적(점선)</div>'+rpBal(350,150,lab.map(l=>l.replace('월','')),dv,cv))+'</div>'
+ +rpBox('월별 비교표',rpTbl(['월','수입','결제금액','차이','누적','급여 말고 들어온 돈'],rows,['left','right','right','right','right','left'],['합계',won(inc),won(pay),'<b>'+sgc(df)+'</b>','-',bon?'상여 '+won(bon):'-']),'tb')
+ +rpBox('수입 분류별 (연간)',rpTbl(['분류','건수','금액','비중','들어온 달'],catRows,['left','right','right','right','left'],['합계',ord.reduce((s,k)=>s+(CN[k]||0),0)+'건',won(inc),'100%','']))
+ +'<div class="rf"><b>2 / 2쪽</b> · 수입 = 가계부에 기록된 들어온 돈(KB 입금 자동 인식 + 직접 입력). 받은 사람이 큰딸·작은딸인 돈은 자녀통장 몫이라 뺐어요. 결제금액 = 그 달 통장에서 빠져나간 돈(카드는 전월 사용분, 대출 상환·적금 포함). 상여 = 명절보너스·평가급·소급분.</div>'}
 let rpMode='m',rpYm='',rpPrint=false;
 function rpDraw(){const w=$('#rptw');if(!w)return;const M=rpMode==='m';$('#rpt-t').textContent=M?(+rpYm.slice(0,4))+'년 '+(+rpYm.slice(5))+'월':rpYm.slice(0,4)+'년';$('#rpt-m').classList.toggle('on',M);$('#rpt-y').classList.toggle('on',!M);
- let h;try{h=M?rpMonth(rpYm):rpYear(+rpYm.slice(0,4))}catch(e){h='<div class="rs" style="margin-top:40px">보고서를 만들지 못했어요: '+rpE(e.message)+'</div>'}const pg=$('#rpt-pg');pg.classList.toggle('mo',M);pg.innerHTML=h}
+ let h;try{h=M?rpMonth(rpYm):rpYear(+rpYm.slice(0,4))}catch(e){h='<div class="rs" style="margin-top:40px">보고서를 만들지 못했어요: '+rpE(e.message)+'</div>'}const pg=$('#rpt-pg'),P=String(h).split(RP_PG);pg.classList.toggle('mo',M);pg.innerHTML=P[0];$$('#rptw .rpt-pg2').forEach(x=>x.parentNode.removeChild(x));let at=pg;P.slice(1).forEach(x=>{const d=mk('div','rpt-pg rpt-pg2');d.innerHTML=x;at.after(d);at=d})}
 function rpZoom(){const z=Math.min(1,(innerWidth-16)/794);$('#rptw').style.setProperty('--z',z)}
 let rpRz=0;const rpResize=()=>{rpZoom();clearTimeout(rpRz);rpRz=setTimeout(()=>{if(rpMode==='m'&&$('#rptw').classList.contains('on'))rpDraw()},200)};
 function rpOpen(mode){rpMode=mode;rpYm=ymd(lmo).slice(0,7);let w=$('#rptw');if(!w){w=document.createElement('div');w.id='rptw';w.innerHTML='<div class="rpt-bar"><button id="rpt-m">월간</button><button id="rpt-y">연간</button><button id="rpt-p">‹</button><b id="rpt-t"></b><button id="rpt-n">›</button><button id="rpt-pr">🖨 인쇄 · PDF 저장</button><button id="rpt-x">닫기</button></div><div class="rpt-pg" id="rpt-pg"></div>';document.body.appendChild(w);
