@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.73** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.74** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -36,7 +36,7 @@
 ## 3. Firestore 데이터 구조
 컬렉션 `households/main/...`
 - `data/{id}` — 모든 앱 데이터. id 첫 글자가 종류:
-  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zVer` 가장 새 앱 버전(`{v,at}`, v10.36~), `zNtf` 주요 일정 알림 설정(`{on, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}}`)
+  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zVer` 가장 새 앱 버전(`{v,at}`, v10.36~), `zNtf` 일정 알림 설정(`{on, all, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}}`)
 - `backups` — 자동/수동 백업(삭제 전 백업은 id `bdelYYYYMMDD`, kind `del`, 하루 1개 덮어쓰기), `meta/*`, `inbox`(카드 알림 수신함)
 - 레거시 `items` (읽기 호환 유지)
 - 앱 상태 `D`(id→doc), `by(prefix)`로 id 목록, `persist(id, doc|null)`로 저장/삭제(로컬 `D` 즉시 갱신 + Firestore).
@@ -96,15 +96,16 @@
 - 승인/취소 파싱: `parseCard`(삼성카드 알림톡 형식 포함). 미분류는 "분류 확인이 필요한 내역" 알림 → 빠른 분류 팝업(`openUncat`)에서 바로 수정.
 - 설정 매뉴얼 문서: https://claude.ai/artifact/Q1LfPmFZb2idfJ9v3tbyCy ("카드 문자·알림 자동 입력 설정 매뉴얼")
 
-## 7-1. ★주요 일정 알림 (v9.6~)
+## 7-1. 일정 알림 (v9.6~, v10.74부터 전체 일정)
 ```
 앱 설정 탭(언제·몇 시·기기 등록) → data/zNtf 저장 → Apps Script(push-alarm.gs) 매시간 확인
-  → 알림 시각이 지나면 하루 1번, key:true 일정 중 남은 날이 days에 맞는 것 → FCM v1 → sw.js 'push' → 휴대폰 알림창
+  → 알림 시각이 지나면 하루 1번, 일정(`zNtf.all`이 false면 key:true만, 없으면 전체) 중 남은 날이 days에 맞는 것 → FCM v1 → sw.js 'push' → 휴대폰 알림창
 ```
 - 앱: `firebase-messaging-compat.js`(10.12.2) + `getToken({serviceWorkerRegistration})`(기본 VAPID 키 사용, 콘솔 설정 불필요). 별도 `firebase-messaging-sw.js` 없이 `sw.js`가 직접 push/notificationclick 처리.
 - 기기 id는 localStorage `ntdev`. 앱을 열 때 토큰이 바뀌었으면 1번만 갱신(`ntRefresh`). "테스트 알림" 버튼은 서버 없이 이 기기에서만 표시.
 - Apps Script: 서비스 계정 키(.json)를 스크립트 속성 `SA_JSON`에 저장 → JWT로 토큰 발급(datastore + firebase.messaging). `setup`(매시간 트리거) / `hourly` / `testPush`. 하루 1번 보냈는지 스크립트 속성 `LAST`로 기억. 없는 기기(UNREGISTERED)는 `zNtf.tk`에서 자동 삭제.
-- 쓰기량: 앱은 설정을 바꿀 때만 저장. Apps Script 읽기 하루 약 25건.
+- 쓰기량: 앱은 설정을 바꿀 때만 저장. Apps Script 읽기 하루 약 25건 + 일정 개수(전체 일정은 id가 `e`로 시작하는 문서만 `__name__` 범위로 읽음).
+- 같은 날 4건 이상이면 '일정 알림 N건' 한 개로 묶어 보냄. ★ 일정은 제목 앞에 ★.
 - 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서만 가능. 사용자는 갤럭시.
 - 사용자 휴대폰에서 삼성 인터넷 **웹앱으로 설치한 경우만** 알림이 표시되지 않음(브라우저 탭·바로가기·크롬은 정상, 앱으로 해결 불가 — §9 참고). 알림 문제 땐 브라우저(크롬) 사이트 알림·안드로이드 앱 알림 설정부터 확인.
 
@@ -158,6 +159,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.74 전체 일정 알림(사용자 요청 2026-12-17): 설정 → 일정 알림 '어떤 일정? 전체 일정 / ★ 주요 일정만'(기본 전체). **Apps Script에 새 push-alarm.gs.txt를 붙여넣어야** 실제로 전체가 옴(옛 코드는 ★만). 자동 결제 연동 일정 등이 많아 알림이 너무 많다고 하면 '★ 주요 일정만'으로 돌리거나 연동 일정 빼기 검토.
 - 10.73 업데이트 버튼: 다음 버전 배포 때 '지금 업데이트' 한 번에 바뀌는지 확인.
 - 10.71~10.72 일정 탭 한 화면 정리(사용자 요청 2026-12-17: 위 타일 작게, 합계 2줄, '…날 기준' 글 빼기, 10.72 접힌 주요/전체 일정은 테두리+▾로 버튼처럼): 휴대폰에서 결제금액 보기 때 달력 맨 아래 줄까지 한 화면에 보이는지 확인. 다른 정리 후보(임금만/임금+기타 버튼 한 곳으로, 가계부 월간·연간 버튼·안내글 줄이기, 세부내역 버튼 두 줄 → 한 줄)는 사용자 선택 대기.
 - 10.69~10.70 수입 구분·월별 비교·임금만/임금+기타·달력 전체 목록·금액순: 휴대폰에서 확인. 엄마가 받은 돈은 기본 '별도수입'(생활비로 쓰면 입력창 '수입 구분'에서 바꿈) — 이 기본이 맞는지, 결제 전체 목록에서 카드 결제를 한 줄로 보여 주는 게 괜찮은지(카드별 내역은 사용금액 쪽).

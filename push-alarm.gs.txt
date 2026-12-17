@@ -1,7 +1,7 @@
-/* 우리집 관리 — ★주요 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~
+/* 우리집 관리 — 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~ (v10.74~ 전체 일정도 보냄)
  *
  * 하는 일: 매시간 깨어나서, 앱 설정(주요 일정 알림)의 "알림 시각"이 되면 하루 한 번
- *          ★ 주요 일정 중 "1주 전·1일 전…"에 해당하는 일정을 찾아 등록된 휴대폰으로 알림(FCM)을 보냅니다.
+ *          일정(앱 설정에 따라 전체 일정 또는 ★ 주요 일정만) 중 "1주 전·1일 전…"에 해당하는 일정을 찾아 등록된 휴대폰으로 알림(FCM)을 보냅니다.
  *          앱이 꺼져 있어도 휴대폰 알림창에 떠요. 비용 없음(Firebase 무료 요금제 그대로).
  *
  * ── 처음 한 번 설정 ──────────────────────────────────────────
@@ -40,8 +40,11 @@ function hourly() {
   const c = loadCfg();
   if (!c.cfg.on || hour < c.cfg.hr) return;
   P.setProperty('LAST', today);
-  const due = dueEvents(c.col, today, c.cfg.days);
-  due.forEach(x => sendAll(c, '★ ' + x.title, whenTxt(x.d) + ' · ' + x.date.slice(5).replace('-', '/') + (x.cat ? ' · ' + x.cat : ''), 'nt-' + x.id + '-' + x.date));
+  const due = dueEvents(c.col, today, c.cfg.days, c.cfg.all);
+  const nm = x => (x.key ? '★ ' : '') + x.title, md = x => x.date.slice(5).replace('-', '/');
+  // 4건 이상이면 알림창이 넘치지 않게 한 개로 묶어서 보냄
+  if (due.length > 3) sendAll(c, '일정 알림 ' + due.length + '건', due.map(x => whenTxt(x.d) + ' ' + nm(x)).join('\n'), 'nt-day-' + today);
+  else due.forEach(x => sendAll(c, nm(x), whenTxt(x.d) + ' · ' + md(x) + (x.cat ? ' · ' + x.cat : ''), 'nt-' + x.id + '-' + x.date));
   Logger.log(today + ' 알림 ' + due.length + '건 보냄');
 }
 
@@ -49,8 +52,8 @@ function hourly() {
 function testPush() {
   const c = loadCfg(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   if (!Object.keys(c.cfg.tk).length) { Logger.log('등록된 기기가 없어요. 앱 설정 → 주요 일정 알림 → "이 기기에서 알림 받기"를 먼저 눌러 주세요.'); return; }
-  const next = dueEvents(c.col, today, Array.from({ length: 366 }, (_, i) => i))[0];
-  const r = sendAll(c, '★ 주요 일정 알림 (테스트)', next ? '다음 주요 일정: ' + next.title + ' · ' + whenTxt(next.d) : '알림이 이렇게 표시돼요.', 'nt-test');
+  const next = dueEvents(c.col, today, Array.from({ length: 366 }, (_, i) => i), c.cfg.all)[0];
+  const r = sendAll(c, '일정 알림 (테스트)', next ? '다음 일정: ' + (next.key ? '★ ' : '') + next.title + ' · ' + whenTxt(next.d) : '알림이 이렇게 표시돼요.', 'nt-test');
   Logger.log('테스트 알림: 성공 ' + r.ok + '대, 실패 ' + r.fail + '대');
 }
 
@@ -107,11 +110,11 @@ function loadCfg() {
     const r = api(BASE + '/' + col + '/zNtf');
     if (r.code === 200) {
       const c = obj(r.body.fields);
-      return { col, cfg: { on: !!c.on, days: (c.days && c.days.length) ? c.days : [7, 1], hr: c.hr == null ? 8 : +c.hr, tk: c.tk || {} } };
+      return { col, cfg: { on: !!c.on, all: c.all !== false, days: (c.days && c.days.length) ? c.days : [7, 1], hr: c.hr == null ? 8 : +c.hr, tk: c.tk || {} } };
     }
     if (r.code !== 404) throw new Error('Firestore 읽기 실패(' + r.code + '): ' + JSON.stringify(r.body));
   }
-  return { col: 'data', cfg: { on: false, days: [7, 1], hr: 8, tk: {} } };
+  return { col: 'data', cfg: { on: false, all: true, days: [7, 1], hr: 8, tk: {} } };
 }
 
 // 날짜 도우미 (앱 js/schedule.js의 step/nextOcc와 같은 규칙)
@@ -147,11 +150,18 @@ function nextOcc(e, t) {
   return null;
 }
 
-// ★ 주요 일정 중 남은 날이 days에 들어가는 것
-function dueEvents(col, today, days) {
+// 일정(all=false면 ★ 주요 일정만) 중 남은 날이 days에 들어가는 것
+// 전체 일정은 id가 'e'로 시작하는 문서만 읽음(가계부 등 다른 자료는 안 읽어서 읽기량 절약)
+function dueEvents(col, today, days, all) {
+  const ref = id => ({ referenceValue: ROOT + '/households/main/' + col + '/' + id });
+  const where = all
+    ? { compositeFilter: { op: 'AND', filters: [
+        { fieldFilter: { field: { fieldPath: '__name__' }, op: 'GREATER_THAN_OR_EQUAL', value: ref('e') } },
+        { fieldFilter: { field: { fieldPath: '__name__' }, op: 'LESS_THAN', value: ref('f') } }] } }
+    : { fieldFilter: { field: { fieldPath: 'key' }, op: 'EQUAL', value: { booleanValue: true } } };
   const r = api('https://firestore.googleapis.com/v1/' + ROOT + '/households/main:runQuery', {
     method: 'post',
-    payload: { structuredQuery: { from: [{ collectionId: col }], where: { fieldFilter: { field: { fieldPath: 'key' }, op: 'EQUAL', value: { booleanValue: true } } } } }
+    payload: { structuredQuery: { from: [{ collectionId: col }], where } }
   });
   if (r.code !== 200) throw new Error('일정 읽기 실패(' + r.code + '): ' + JSON.stringify(r.body));
   const L = [];
@@ -161,7 +171,7 @@ function dueEvents(col, today, days) {
     const e = obj(x.document.fields); if (!e.start) return;
     const n = nextOcc(e, today); if (!n) return;
     const d = dd(n, today);
-    if (days.indexOf(d) >= 0) L.push({ id, title: e.title || '(제목 없음)', cat: e.cat || '', date: n, d });
+    if (days.indexOf(d) >= 0) L.push({ id, key: !!e.key, title: e.title || '(제목 없음)', cat: e.cat || '', date: n, d });
   });
   return L.sort((a, b) => a.d - b.d);
 }
