@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.80** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.81** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -52,7 +52,7 @@
 - 보험 갱신 일정(v10.8~): `g.rv` = 갱신일 반복 일정 id(매 `ins.ry`년, 시작=가입일+ry년, key:true, memo `'가입현황 연동'`, `sub` 필드는 없음 → 일정에서 고쳐도 가입현황은 안 바뀜). 갱신형/일부 갱신형 + 갱신 주기 + 가입일 + '일정 연동' 스위치가 있을 때만 생성. `rvWant`, `subRv`(js/sub.js).
 - 카드사별 결제(v10.12~, js/cards.js): 카드 고정 항목 `f.co`(카드사 키 hd/sh/kb/ss/nh/hn/wr/lt, 없으면 이름으로 `coKey`), 카드 거래 `t.cn`(같은 키, 없으면 src sms→kb, kakao→ss, 그래도 없으면 그 달 첫 카드 항목에 합산), `t.bm`='YYYY-MM' = 미매입으로 청구가 넘어간 '청구 기준 사용월'(결제금액 계산만 바뀌고 사용금액·날짜는 그대로), 카드 항목 `f.bl={ym:{a,at,ok,d}}` = 결제예정 문자 청구액(ok=차이 알림 끔, d=문자에 적힌 출금일 v10.14~). 실제 청구액(`p` 직접 입력 > `bl`)은 **카드 자동납부 고정비 포함 총액**으로 보고 `payOf`는 거기서 `pcSum`을 뺀 값. `zCfg.bnum={kb:'글자 또는 번호'}` = (선택, v10.13~) 카드 이름 없는 결제예정 알림을 KB로 알아볼 글자/번호. 기본은 알림 글의 카드 이름 → 없으면 들어온 채널(sms 매크로=KB, kakao=삼성).
 - 수입 거래(v10.45~): `t.type='in'`, `t.to` = 받은 사람('아빠'|'엄마'|'큰딸'|'작은딸', 없으면 은행 자동 입금은 아빠로 봄 `whoTo`), `t.rel` = 준 사람 관계(자녀 기준, 목록은 친가 할머니·삼촌·아빠 친척 / 외가 외할머니·외삼촌·엄마 친척만 — 사용자가 줄이라 함, 10.46), `shop` = 준 사람 이름·보낸 곳. 화면 표시는 `fromOf`=rel+shop. `t.why` = 준 이유(선택, v10.54~).
-- 수입 구분(v10.69~): `inKind(x)` = 'wage'(분류가 `WAGE` 급여·초과근무수당·출장비·명절보너스·평가급·소급분·복지포인트) / 'etc'(기타수입) / 'own'(별도수입 — 딸 용돈 등 생활비에 안 들어가는 돈, 합계 밖. 사용자 용어). `t.hh`=true 기타수입·false 별도, 없으면 받은 사람이 엄마·큰딸·작은딸이면 개인. 큰딸·작은딸은 분류와 상관없이 hh=true일 때만 기타. `inSum(ym)`={wage,etc,own,tot=wage+etc}. `hhIn`도 이 기준. 수입 보기 '임금만/임금+기타'는 `incv`(10.70, 기기별). 가계부 보기 이름은 '월별 비교'(사용자: '12개월'은 뜻이 안 와닿음).
+- 수입 구분(v10.69~): `inKind(x)` = 'wage'(분류가 `WAGE` 급여·초과근무수당·출장비·명절보너스·평가급·소급분·복지포인트) / 'etc'(기타수입) / 'own'(별도수입 — 딸 용돈 등 생활비에 안 들어가는 돈, 합계 밖. 사용자 용어). `t.hh`=true 기타수입·false 별도, 없으면 받은 사람이 엄마·큰딸·작은딸이면 개인. 큰딸·작은딸은 분류와 상관없이 hh=true일 때만 기타. `inSum(ym)`={wage,etc,own,tot=wage+etc}. `hhIn`도 이 기준. 수입 보기 '임금만/임금+기타'는 `incv`(10.70, 기기별). 가계부 보기 이름은 '자금 흐름'(10.81, 그 전 '월별 비교'·'12개월' — 사용자가 바꿈). 월간·연간 보고서 버튼은 이 화면 안에만 있음(10.81).
 - 자녀통장(v10.54~): 가계부 탭 '자녀통장' 보기. 별도 데이터 없이 수입 중 `whoTo(x)`가 큰딸/작은딸인 것을 모아 표시(`kidList`, `rKid`). 마지막 선택한 아이는 localStorage `kdc`.
 - 타이어 제조번호(v10.47~): 차계부 기록 `c.dot`='주주연연' 4자리(정비 항목에 '타이어'가 있을 때만 저장). `dotInfo(dot)`→{ym, age, mo}. 차마다 최신 DOT 1개만 '타이어 연식' 타일로 표시(앞뒤 구분 안 함).
 - 음력 반복 일정(v10.68~): `e.type='repeat'`, `e.unit='lyear'`, `e.lm`·`e.ld`=음력 월·일, `e.start`=첫 양력 날짜. 날짜 계산은 `stepE`/`occurs`(js/schedule.js, 표 `LUN` 2000~2070년 — 2070년 넘으면 표 추가). push-alarm.gs.txt에도 같은 표가 있음(둘 다 고칠 것).
@@ -160,6 +160,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.81 '자금 흐름'(옛 월별 비교): 이름·보고서 버튼 위치·위쪽 세 칸이 보기 편한지 휴대폰에서 확인.
 - 10.80 테스트 기간 표시: 12월 가계부·월간 보고서에 안내 띠, 1월 가계부엔 '전월 비교 없음'이 뜨는지 휴대폰에서 확인. 1월 초까지 카드 결제예정금액이 맞는지 계속 테스트(사용자).
 - 10.76 전체 일정 알림(사용자 요청 2026-12-17): 설정 → 일정 알림 '어떤 일정? 전체 일정 / ★ 주요 일정만'(기본 전체). **Apps Script에 새 push-alarm.gs.txt를 붙여넣어야** 실제로 전체가 옴(옛 코드는 ★만). 자동 결제 연동 일정 등이 많아 알림이 너무 많다고 하면 '★ 주요 일정만'으로 돌리거나 연동 일정 빼기 검토.
 - 10.73 업데이트 버튼: 다음 버전 배포 때 '지금 업데이트' 한 번에 바뀌는지 확인.

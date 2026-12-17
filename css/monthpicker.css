@@ -290,3 +290,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #lhd .hdn{margin-top:6px;font-size:12px;opacity:.85}
 #lhd .hin{margin-top:8px}
 @media(max-width:379px){#lhb .hb3{gap:6px}#lhb .hb3 .hb{padding:8px 8px}#lhb .hb3 .hb b{font-size:14px}}
+/* v10.81 자금 흐름: 월간·연간 보고서 버튼 (가계부 네 보기 줄에서 옮김) */
+#lyr .rpbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#lyr .rpbt button{height:44px;font-size:14px;font-weight:700;border-radius:12px;margin:0}
