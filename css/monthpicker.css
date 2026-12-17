@@ -307,3 +307,14 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 @media(max-width:379px){#lhg .hb3{gap:6px}#lhg .hb3 .hb{padding:8px 8px}#lhg .hb3 .hb b{font-size:14px}}
 #lhg .hdf{cursor:default}
 #led .lmh .gh.hide{display:inline-flex!important;visibility:hidden}
+/* v10.83 차계부·가입현황 위 파란 카드도 가계부와 같은 모양(제목 + 세 칸 + 한 줄) — .hero.h3 */
+.h3t .h3n{display:flex;align-items:baseline;gap:7px;color:#fff;min-width:0;min-height:33.5px}.h3t .h3n small{font-size:13px;font-weight:500;opacity:.75}.h3t .h3n b{font-size:23px;font-weight:800;letter-spacing:-.3px;line-height:1.15}
+.hero.h3 .hb3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+.hero.h3 .hb3 .hb{margin:0;padding:9px 10px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border-radius:14px;min-width:0;transform:none;cursor:default;color:#fff}
+.hero.h3 .hb3 .hb small{font-size:11.5px;font-weight:700;opacity:.85;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hero.h3 .hb3 .hb b{font-size:15.5px;letter-spacing:-.4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hero.h3 .hdf{display:block;margin-top:8px;padding:2px;font-size:12.5px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero.h3 .big,.hero.h3 .hs{display:none}
+@media(max-width:379px){.hero.h3 .hb3{gap:6px}.hero.h3 .hb3 .hb{padding:8px 8px}.hero.h3 .hb3 .hb b{font-size:14px}}
+#car .hero.h3 #cimg{width:84px;top:12px;right:16px}#car .hero.h3 #cimg.ph{width:70px}#car .hero.h3 #cimg img{height:44px}
+#car .hero.h3 .row{margin-top:10px!important}

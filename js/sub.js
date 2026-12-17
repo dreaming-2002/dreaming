@@ -22,7 +22,7 @@ function rSubAll(){if(SGM[sgv])sgv=SGM[sgv];const f=sgv!=='all';
  $('#subo').classList.toggle('hide',f);$('#suba').classList.toggle('hide',!(sgv==='ins'||sgv==='tel'));$('#subc').classList.toggle('hide',sgv!=='cd');$('#subl').classList.toggle('hide',sgv!=='ln');
  if(!f){rOv();$('#add').textContent='+ 추가'}else if(sgv==='cd')rCards();else if(sgv==='ln'){rLoan();$('#add').textContent='+ 대출·예금 추가'}else{rSub();$('#add').textContent=sgv==='ins'?'+ 보험 추가':'+ 통신·구독 추가'}}
 function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>({id:i,...D[i]})).filter(x=>F.cats.includes(SC.includes(x.cat)?x.cat:'기타')),B=A.filter(x=>sf==='전체'||(F.k==='ins'?(insG==='k'?insKind(x):whoOf(x))===sf:x.cat===sf)),up=A.filter(x=>x.en&&x.en>=t).sort((a,b)=>a.en<b.en?-1:1)[0];
- $('#sml').textContent=F.nm+' 월 납부 합계';$('#sm').textContent=won(A.reduce((s,x)=>s+gAmt(x),0));$('#sc1').textContent=A.length+'건';
+ $('#sml').textContent=F.nm+' 월 납부 합계';$('#smt').textContent=F.nm;$('#sm').textContent=won(A.reduce((s,x)=>s+gAmt(x),0));$('#sc1').textContent=A.length+'건';
  if(up){const d=dd(up.en,t);$('#sn').textContent=up.nm+' · '+(d===0?'D-day':'D-'+d)}else $('#sn').textContent='-';
  const isI=F.k==='ins',cs=isI?(insG==='k'?kindList(A):whoList(A)):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',c||'미지정');if(isI&&insG!=='k'&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
  const L=$('#sl');L.innerHTML='';if(!B.length)L.appendChild(mk('div','empty',F.k==='ins'?'+ 보험 추가로 가입한 보험을 등록해 보세요.':'+ 통신·구독 추가로 통신·인터넷, 구독, 렌탈 내역을 등록해 보세요.'));
