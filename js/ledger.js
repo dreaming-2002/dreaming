@@ -128,7 +128,7 @@ function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.togg
  if(!c.L.length)T.appendChild(mk('div','fe','+ 고정 항목 추가로 매달 나가는 항목을 등록해 보세요.'));
  ['card','ins'].forEach(g=>{const G=c.L.filter(x=>fxGk(x.it)===g);if(!G.length)return;const st=G.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0);
   const B=g==='card'?grp('카드',lbasis==='use'?mmOf(ym)+'월 사용 → '+mmOf(ymAdd(ym,1))+'월 결제':mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제',won(st),'c'):grp('고정비',G.length+'건',won(st),'i');let pd=0;
-  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym))tg.push('청구액');else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');if(cfOf(it.id,ym))tg.push('✓ 결제 확인');
+  G.forEach(({it,v})=>{const tg=[];if(it.en===ym)tg.push('마지막 달');if(g==='card'&&lbasis!=='use'&&billOf(it,ym)){const df=billOf(it,ym).a-expOf(it,ym);tg.push(df?'청구액 · 내역과 '+won(Math.abs(df))+' 차이':'청구액 ✓ 내역과 같음')}else if(g!=='card'&&v.f===ym&&v.f!==it.st)tg.push('변경');if(it.gs&&D[it.gs])tg.push('🔗');if(cfOf(it.id,ym))tg.push('✓ 결제 확인');
    const nt=g==='card'?((it.mn||{})[ym]||''):(it.nt||'');let an='';if(g==='card'){const o=lbasis==='use'?payOf(it,v,ym):useOf(it,v,ym);if(o)an=(lbasis==='use'?'결제 ':'사용 ')+won(o)}
    row(B,v.d!==pd?dd(v.d):'',it.nm,tg,nt,won(amtOf(it,v,ym)),an,'',()=>openSheet('fx',it.id));pd=v.d})});
  {const B=grp('관리비 · 현금 등','별도 관리',won(c.vt),'v',()=>openSheet('vx'));if(!c.VL.length)B.appendChild(mk('div','fe','이번 달 관리비, 현금 사용액을 입력해 보세요.'));

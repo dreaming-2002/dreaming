@@ -20,8 +20,8 @@ public class NotiService extends NotificationListenerService {
     static final Set<String> MSG_APPS = new HashSet<>(Arrays.asList(
             "com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms"));
     static final Set<String> KAKAO = new HashSet<>(Arrays.asList("com.kakao.talk"));
-    /** 카드 앱 푸시로 볼 결제 글: 금액 + 승인·결제·취소 */
-    static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용)|(승인|결제|취소|사용)[\\s\\S]*?\\d[\\d,]*\\s*원");
+    /** 카드 앱 푸시로 볼 결제 글: 금액 + 승인·결제·취소 (+ 결제예정 청구·대금·명세서, 10.67) */
+    static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용|청구|대금|명세서)|(승인|결제|취소|사용|청구|대금|명세서)[\\s\\S]*?\\d[\\d,]*\\s*원");
 
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
