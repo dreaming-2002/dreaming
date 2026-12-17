@@ -46,6 +46,7 @@ const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
 function dotInfo(s){const m=/^(\d\d)(\d\d)$/.exec(String(s||'').trim());if(!m)return null;const w=+m[1],y=2000+ +m[2];if(w<1||w>53)return null;
  const d=new Date(y,0,1+(w-1)*7+3),now=new Date();if(d>now)return null;let mo=(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();if(now.getDate()<d.getDate())mo--;mo=Math.max(0,mo);
  const yy=Math.floor(mo/12),mm=mo%12;return{ym:d.getFullYear()+'년 '+(d.getMonth()+1)+'월',age:(yy?yy+'년 ':'')+(yy&&!mm?'':mm+'개월'),mo}}
+function kmVis(){const ko=!!$('#tg .kmb.on');$('#sheet .box').classList.toggle('ko',ko);$('#cw label').textContent=ko?'현재 주행거리 (km)':'주행거리 (km, 선택)';$('#tgh').textContent=ko?'항목':'정비 항목 (여러 개 선택)';hintify();dotVis()}
 function dotVis(){const on=[...$$('#tg .on')].some(b=>b.textContent==='타이어');$('#dotw').classList.toggle('hide',!on);const v=$('#dot').value.trim(),i=v?dotInfo(v):null;$('#doti').textContent=i?i.ym+' 제조 · '+i.age+' 지남':v.length===4?'4자리를 확인해 주세요 (앞 2자리 주, 뒤 2자리 연도)':''}
 const sd2=d=>d.slice(2).replace(/-/g,'.');
 function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
@@ -53,8 +54,8 @@ function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w
  const ov=D[VID[cvh]],hv=ov&&ov.km>0,kd=L.filter(x=>x.date&&x.km>0).map(x=>({date:x.date,km:x.km}));if(hv)kd.push({date:ov.date,km:ov.km});kd.sort((a,b)=>a.date<b.date?-1:1);let pd=0,est=0;
  const mxk=Math.max(0,...L.map(x=>x.km||0));est=hv?Math.max(ov.km,mxk):mxk;
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
- $('#cm').textContent=est?fm(est)+' km':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 현재 주행거리를 입력해 주세요':'현재 주행거리를 입력해 주세요';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';
- $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'-';$('#ck').textContent=L.length+'건';
+ $('#cm').textContent=est?fm(est)+' km':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 지금 주행거리는 ＋추가에서':'지금 주행거리는 ＋추가 → 🚗 주행거리';
+ $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?' · 입력 '+sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'';$('#ck').textContent=L.length+'건';
  const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
  const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
   const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,own=HK.length>1,iv=own?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
@@ -86,7 +87,7 @@ function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.datase
  if(kd.length){const l=kd[kd.length-1];est=l.km+pd*Math.max(0,dd(TD(),l.date))}
  est=Math.max(est,...L.map(x=>x.km||0));
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
- $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';if(document.activeElement!==$('#ok'))$('#ok').value=hv?ov.km:'';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
+ $('#cm').textContent=est?((hv&&dd(TD(),ov.date)<=0?'':'약 ')+fm(est)+' km'):'-';$('#cvl').textContent=hv?'현재 주행거리 (입력 '+sd2(ov.date)+')':'현재 예상 주행거리';$('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=pd?Math.round(pd)+' km':'-';$('#ck').textContent=L.length+'건';const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
  const R=[];TAGS.slice(0,7).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&x.km>0);if(!H.length)return;
   const last=H[H.length-1],own=H.length>1,iv=own?(last.km-H[0].km)/(H.length-1):REF[t],nk=last.km+iv;R.push({t,last,own,iv,nk,rem:est?nk-est:null})});
  R.sort((a,b)=>(a.rem==null?1e9:a.rem)-(b.rem==null?1e9:b.rem));
