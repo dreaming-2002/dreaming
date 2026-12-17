@@ -5,7 +5,7 @@ function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dat
 /* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
 $$('#tto button').forEach(b=>b.onclick=()=>{setTo(b.dataset.to);if(KIDS.includes(b.dataset.to)&&$('#c').value==='급여')$('#c').value='용돈';if(!hhT)hhSet(hhDef());hhVis()});
-/* v10.69 수입 구분: 생활비로 씀(기타수입) / 개인 용돈(합계 밖). 임금 분류(급여 등)는 숨김. 직접 누르기 전엔 받은 사람에 따라 자동 */
+/* v10.69 수입 구분: 기타수입(생활비로 씀) / 별도수입(딸 용돈 등, 합계 밖). 임금 분류(급여 등)는 숨김. 직접 누르기 전엔 받은 사람에 따라 자동 */
 let hhT=false;const hhDef=()=>OWN_TO.includes(toVal())?'0':'1';
 function hhSet(v){$$('#thh button').forEach(b=>b.classList.toggle('on',b.dataset.h===v))}
 function hhVis(){$('#thhw').classList.toggle('hide',WAGE.includes($('#c').value)&&!KIDS.includes(toVal()))}
