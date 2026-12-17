@@ -14,6 +14,11 @@
 
 ---
 
+## 10.76 · 2026-12-17
+- 휴대폰 알림을 ★ 주요 일정만이 아니라 **전체 일정**도 받게 함: `zNtf.all`(없으면 전체), 설정 '일정 알림'에 '어떤 일정? 전체 일정 / ★ 주요 일정만'(`#ntk`). `ntDue`도 같은 기준.
+- Apps Script(push-alarm.gs.txt): 전체면 id `e…` 문서만 범위로 읽음, ★ 일정은 제목에 ★, 같은 날 4건 이상은 한 알림으로 묶음.
+- 파일: js/notify.js, index.html, push-alarm.gs.txt, js/config.js, CLAUDE.md
+
 ## 10.75 · 2026-12-17
 - 휴대폰 달력 '일정' 보기에서 일정 이름이 '엄…'처럼 한 글자만 보이던 문제: report.css `.chip`(좌우 11px·12px 글씨)이 달력 칩을 덮어쓰던 것 → 달력 칩 여백·테두리를 줄이고 … 대신 잘라서 3~4글자 보이게, 그날 일정이 1개면 2줄까지(`.day .n+.chip:last-child`).
 - 파일: css/monthpicker.css, js/config.js, CLAUDE.md
