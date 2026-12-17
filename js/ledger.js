@@ -6,7 +6,7 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
  const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  let o=0;const n=inSum(ym).tot,cs={};L.forEach(x=>{if(x.type!=='in'){o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
  $('#lo').textContent=won(o);$('#li').textContent=won(n);$('#lb').textContent=(n-o<0?'-':'')+won(Math.abs(n-o));
- if(lvw==='d')hbGen([{l:'🧾 사용',v:o},{l:'💰 수입',v:n,cls:'hbi'},{l:'수입 − 지출',v:n-o}],isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서');
+ if(lvw==='d'){const ni=incT(inSum(ym)),nl=incv==='w'?'임금':'임금+기타';hbGen([{l:'🧾 사용',v:o},{l:'💰 '+nl+' ⇄',v:ni,cls:'hbi',go:()=>setIncv(incv==='w'?'a':'w')},{l:nl+' − 지출',v:ni-o}],isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서')}
  const Lc=$('#lc');Lc.innerHTML='';const mx=Math.max(1,...Object.values(cs));
  Object.entries(cs).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const b=mk('div','bar'),t=mk('div','tr'),i=mk('i');i.style.width=(v/mx*100)+'%';t.appendChild(i);b.append(mk('span','',k),t,mk('span','',won(v)));Lc.appendChild(b)});
  if(!Object.keys(cs).length)Lc.appendChild(mk('div','empty','이번 달 지출이 없어요.'));

@@ -37,3 +37,6 @@ main{max-width:1480px;padding:22px 32px 60px}
 
 /* v10.56 세부내역 검색줄: 검색칸은 적당히, 금액칸은 글자가 다 보이게 */
 @media(min-width:1024px){.dqr{grid-template-columns:minmax(0,380px) 110px 110px;justify-content:start}#dsv button{padding:8px 22px}}
+
+/* v10.83 PC: 차계부·가입현황 세 칸 카드 */
+@media(min-width:1024px){.hero.h3{display:block}.hero.h3 .hb3{gap:14px}.hero.h3 .hb3 .hb{padding:12px 16px}.hero.h3 .hb3 .hb b{font-size:20px}#car .hero.h3>.hs{margin-right:0}}
