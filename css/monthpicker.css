@@ -263,3 +263,8 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sch>.card.kmin{padding:6px;margin-bottom:8px}#sch>.card.kmin>h2{display:none}#sch>.card.kmin #km{margin:0!important}#sch>.card.kmin #km button{padding:7px 8px;min-height:0;font-size:13.5px}
 .cvs .cin2{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;width:100%;color:#15803D;font-size:12px;letter-spacing:-.3px}.cvs .cin2 .cinb,.cvs .cin2 .cbal b{color:#15803D;font-size:13px}.cvs .cin2 .cbal{margin-left:4px}.cvs .cin2 .cbal.neg b{color:#DC2626}.cvs .cin2 .dot{color:var(--sub)}
 .cvs .isw1{all:unset;cursor:pointer;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:99px;padding:2px 7px}
+/* v10.72 접힌 주요/전체 일정 버튼이 '누르는 버튼'으로 보이게: 테두리·흰 배경·파란 글씨 + ▾ */
+#sch>.card.kmin{background:none;box-shadow:none;border:0;padding:0}#sch>.card.kmin #km{background:none;gap:8px;padding:0}
+#sch>.card.kmin #km button{background:#fff;border:1.5px solid #C7D2FE;color:var(--acc);font-weight:700;border-radius:12px;box-shadow:0 2px 6px rgba(30,64,175,.10);padding:9px 8px}
+#sch>.card.kmin #km button::after{content:' ▾';font-size:11px;opacity:.8}#sch>.card.kmin #km button:active{background:var(--accbg)}
+.cvs .cin2{gap:2px 4px;letter-spacing:-.5px}.cvs .cin2 .cbal{margin-left:2px}.cvs .isw1{padding:2px 6px;letter-spacing:-.4px}.cvs .cin2 b{letter-spacing:-.6px}
