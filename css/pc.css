@@ -12,7 +12,7 @@ main{max-width:1480px;padding:22px 32px 60px}
 #car .hero>.hs{margin-right:170px}
 /* 가계부: 결제금액·사용금액 버튼 나란히 */
 #lhb:not(.hide){display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
-#lhb .hdf{grid-column:1/-1}
+#lhb .hdf,#lhb .hin{grid-column:1/-1}
 /* 일정: 달력(왼쪽, 크게) + 오른쪽에 고른 날짜 목록 → 일정 한눈에 */
 #sch.on{grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);grid-template-rows:auto 1fr;gap:16px}
 #sch.on>.g2>div{grid-column:2;grid-row:1}

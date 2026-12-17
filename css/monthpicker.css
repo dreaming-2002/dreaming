@@ -236,3 +236,20 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .day .chip.late{color:var(--warn)}
 .day .chip.cpay{color:#3046C4}
 .cvs .cbal{color:#15803D;font-weight:600}.cvs .cbal b{color:#15803D;font-size:14px}.cvs .cbal.neg,.cvs .cbal.neg b{color:#DC2626}
+/* v10.69 수입 구분 · 달력 전체 목록 · 12개월 보기 */
+.hin{margin-top:10px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff}
+.hin .hir{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14.5px}.hin .hir b{font-size:20px;color:#BBF7D0;letter-spacing:-.4px}
+.hin small{display:block;margin-top:2px;font-size:11.5px;opacity:.85}
+.cvs .cvt{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:4px;font-size:12.5px;color:var(--sub);border-bottom:1px dashed var(--mc);padding-bottom:1px}
+.cvs .cvt i{font-style:normal;font-size:11px;font-weight:700;color:var(--mc)}
+.cvs .cin small{margin-left:4px;color:var(--sub)}
+.cab{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.cab .seg{flex:1;margin:0}
+.cab .cnf{flex:0 0 auto;padding:7px 12px;font-size:12.5px;border-radius:999px}.cab .cnf.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.fa.own,.tli.own span:last-child{color:var(--sub)!important}
+.yrr{display:grid;grid-template-columns:48px 1fr 1fr 1fr 1.05fr;gap:4px;align-items:baseline;padding:8px 4px 4px;border-bottom:1px solid var(--line,#EEF0F3);font-size:13px;text-align:right;cursor:pointer}
+.yrr>span:first-child{text-align:left}.yrr .ym{font-weight:700}.yrr .in{color:#15803D;font-weight:600}.yrr .in small{display:block;font-size:10.5px;font-weight:400;color:var(--sub)}
+.yrr .df.pos{color:#15803D}.yrr .df.neg{color:#DC2626}.yrr.fut{opacity:.45}.yrr.now{background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:8px}
+.yrr.yrh{font-size:11.5px;color:var(--sub);cursor:default;padding-top:2px}.yrr.yrt{font-weight:800;border-bottom:0;border-top:2px solid var(--ink,#111);cursor:default}
+.yrb{grid-column:1/-1;display:flex;flex-direction:column;gap:2px;margin-top:3px}.yrb i{display:block;height:4px;border-radius:2px;min-width:1px}.yrb i.p{background:#4361EE}.yrb i.n{background:#22C55E}
+#lyr .bnote{margin:4px 2px 8px}
+.lvrow{flex-wrap:wrap}@media(max-width:479px){.lvrow #lv{flex:1 1 100%!important}.lvrow>button{flex:1}}
