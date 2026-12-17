@@ -100,14 +100,14 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
  const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
- {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));{const o=inSum(ym);t3.appendChild(mk('div','tbig','+'+won(o.tot)));t3.appendChild(mk('small','',inBrk(o)+(o.own?' · 개인 '+won(o.own)+' 따로':'')))}
-  const ls3=mk('div','tls');L.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',inLbl(x)+(inKind(x)==='own'?' · 개인':'')),mk('span','','+'+won(x.amt)));if(inKind(x)==='own')r.classList.add('own');r.onclick=()=>openSheet('led',x.id);ls3.appendChild(r)});if(!L.length)ls3.appendChild(mk('div','tli','이번 달 들어온 돈이 없어요.'));
+ {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));{const o=inSum(ym);t3.appendChild(mk('div','tbig','+'+won(o.tot)));t3.appendChild(mk('small','',inBrk(o)+(o.own?' · 별도 '+won(o.own):'')))}
+  const ls3=mk('div','tls');L.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',inLbl(x)+(inKind(x)==='own'?' · 별도':'')),mk('span','','+'+won(x.amt)));if(inKind(x)==='own')r.classList.add('own');r.onclick=()=>openSheet('led',x.id);ls3.appendChild(r)});if(!L.length)ls3.appendChild(mk('div','tli','이번 달 들어온 돈이 없어요.'));
   const ab3=mk('button','','+ 수입 추가');ab3.onclick=inAdd;t3.append(ls3,ab3);grid.appendChild(t3)}
  T.appendChild(grid)}
 const mmOf=ym=>+ym.split('-')[1];
-/* v10.69 가계부 맨 위 '이번 달 수입' 줄: 수입(임금+기타) 크게, 임금·기타 따로, 개인수입은 합계 밖 */
-function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';const a=mk('div','hir');a.append(mk('span','','💰 '+mmOf(ym)+'월 수입'),mk('b','',won(o.tot)));E.appendChild(a);
- E.appendChild(mk('small','',inBrk(o)+(o.own?' · 개인수입 '+won(o.own)+' (합계 밖)':'')))}
+/* v10.69 가계부 맨 위 '이번 달 수입' 줄: 수입(임금만/임금+기타) 크게, 임금·기타 따로, 별도수입은 합계 밖 */
+function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';const a=mk('div','hir');a.append(mk('span','','💰 '+mmOf(ym)+'월 '+incN()),mk('b','',won(incT(o))));E.append(a,incSw());
+ E.appendChild(mk('small','',inBrk(o)+(o.own?' · 별도수입 '+won(o.own):'')))}
 /* 고정비 납부 방법(v10.11~): f.pc = 카드 고정 항목 id → 결제금액 달력에서 다음 달 그 카드 납입일에 합산 */
 const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
 const cAct=(c,m)=>m>=c.st&&(!c.en||m<=c.en)&&curV(c,m);
@@ -146,15 +146,20 @@ const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
 // t.hh = true(생활비로 씀 → 기타수입) / false(개인) / 없음 → 받은 사람이 엄마·큰딸·작은딸이면 개인, 아니면 기타수입
 const WAGE=['급여','초과근무수당','출장비','명절보너스','평가급','소급분','복지포인트'],OWN_TO=['엄마','큰딸','작은딸'];
 const inKind=x=>{const w=whoTo(x);if(KIDS.includes(w))return x.hh===true?'etc':'own';if(WAGE.includes(x.cat))return 'wage';return x.hh===true?'etc':x.hh===false?'own':OWN_TO.includes(w)?'own':'etc'};
-const INK={wage:'임금',etc:'기타수입',own:'개인수입'};
+const INK={wage:'임금',etc:'기타수입',own:'별도수입'};
 const hhIn=x=>!!x&&x.type==='in'&&inKind(x)!=='own';
 function inSum(p){const o={wage:0,etc:0,own:0};by('t').forEach(i=>{const x=D[i];if(x&&x.type==='in'&&x.date&&x.date.startsWith(p))o[inKind(x)]+=x.amt||0});o.tot=o.wage+o.etc;return o}
 const inBrk=o=>'임금 '+won(o.wage)+' · 기타 '+won(o.etc);
+/* v10.70 수입 보기: 임금만(incv='w') / 임금+기타(incv='a', 기본). 달력·가계부 위·월별 비교에 같이 적용, 이 기기에 기억 */
+let incv=(()=>{try{return localStorage.getItem('incv')==='w'?'w':'a'}catch(e){return 'a'}})();
+const incT=o=>incv==='w'?o.wage:o.tot,incN=()=>incv==='w'?'임금':'수입';
+function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}render()}
+function incSw(){const s=mk('div','seg isw');[['w','임금만'],['a','임금+기타']].forEach(([k,t])=>{const b=mk('button',incv===k?'on':'',t);b.onclick=e=>{e.stopPropagation();setIncv(k)};s.appendChild(b)});return s}
 const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
 const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-function rInTbl(T,ym,grp,row){const L=inList(ym),o=inSum(ym),B=grp('들어온 돈',inBrk(o)+(o.own?' · 개인 '+won(o.own)+' 따로':''),'+'+won(o.tot),'n',inAdd);
+function rInTbl(T,ym,grp,row){const L=inList(ym),o=inSum(ym),B=grp('들어온 돈',inBrk(o)+(o.own?' · 별도 '+won(o.own):''),'+'+won(o.tot),'n',inAdd);
  if(!L.length){B.appendChild(mk('div','fe','이번 달 들어온 돈이 없어요. 월급은 자동으로, 용돈 등은 + 추가로 적어요.'));return}
  L.forEach(x=>{const w=whoTo(x),f=fromOf(x),nt=[f?x.cat:'',x.why,x.memo].filter(Boolean).join(' · ');row(B,+x.date.slice(8)+'일',(w?w+' ← ':'')+(f||x.cat),[INK[inKind(x)]],nt,'+'+won(x.amt),'',inKind(x)==='own'?'in own':'in',()=>openSheet('led',x.id))})}
 /* v10.54 자녀통장: 수입 중 받은 사람이 큰딸·작은딸인 내역을 모아 연월·준 사람·준 이유·금액·누적으로 보여 줌(따로 저장 안 함 → 쓰기 0건, 가계부와 항상 같음) */
@@ -277,21 +282,21 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
   const tg=mk('div','tag'),c=mk('span','ddc',x.cat);c.style.setProperty('--c',catC(x.cat));tg.append(c,document.createTextNode(' '+[x.date.slice(2).replace(/-/g,'.'),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ')));w.appendChild(tg);
   w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt',won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
-/* v10.69 '12개월' 보기: 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */
+/* v10.69 '월별 비교' 보기(10.70 이름 바꿈): 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */
 let yrSel=null;
 function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.remove('hide');$('#ln').classList.remove('hide');$('#add').textContent='+ 거래 추가';
- const ms=[];for(let i=1;i<=12;i++){const ym=Y+'-'+P(i),c=ledCalc(ym),o=inSum(ym);ms.push({ym,fut:ym>now,pay:c.pay,use:c.use,o,df:o.tot-c.pay})}
- const A=ms.filter(x=>!x.fut),sm=k=>A.reduce((s,x)=>s+k(x),0),pay=sm(x=>x.pay),use=sm(x=>x.use),wg=sm(x=>x.o.wage),et=sm(x=>x.o.etc),ow=sm(x=>x.o.own),inc=wg+et,df=inc-pay;
- $('#lm').replaceChildren(mk('small','',Y+'년'),mk('b','','12개월 결제 합계'));$('#lo').textContent=won(pay);$('#s1').textContent='수입 (임금 + 기타)';$('#li').textContent=won(inc);$('#s2').textContent='수입 − 결제';$('#lb').textContent=(df<0?'−':'+')+won(Math.abs(df));
- $('#yrt').textContent=Y+'년 월별 결제 · 사용 · 수입';const T=$('#yrl');T.innerHTML='';
- T.appendChild(mk('div','bnote',A.length?(A.length<12?'1~'+A.length+'월':'1년')+' 합계 · 결제 '+won(pay)+' · 사용 '+won(use)+' · 수입 '+won(inc)+' (임금 '+won(wg)+' · 기타 '+won(et)+')'+(ow?' · 개인수입 '+won(ow)+' 따로':''):'아직 지난 달이 없어요.'));
- const mx=Math.max(1,...ms.map(x=>Math.max(x.pay,x.o.tot))),h=mk('div','yrr yrh');['월','결제','사용','수입','수입−결제'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
- ms.forEach(x=>{const r=mk('div','yrr'+(x.fut?' fut':'')+(x.ym===now?' now':'')),bar=mk('div','yrb'),bp=mk('i','p'),bi=mk('i','n');bp.style.width=(x.pay/mx*100)+'%';bi.style.width=(x.o.tot/mx*100)+'%';bar.append(bp,bi);
-  const ic=mk('span','in',x.o.tot?swon(x.o.tot):'–');if(x.o.tot&&x.o.etc)ic.appendChild(mk('small','','기타 '+swon(x.o.etc)));
-  r.append(mk('span','ym',+x.ym.slice(5)+'월'+(x.fut?' 예정':'')),mk('span','',swon(x.pay)),mk('span','',swon(x.use)),ic,mk('span','df'+(x.fut||!x.o.tot?'':x.df<0?' neg':' pos'),x.fut||!x.o.tot?'–':(x.df<0?'−':'+')+swon(Math.abs(x.df))),bar);
+ const ms=[];for(let i=1;i<=12;i++){const ym=Y+'-'+P(i),c=ledCalc(ym),o=inSum(ym);ms.push({ym,fut:ym>now,pay:c.pay,use:c.use,o,it:incT(o),df:incT(o)-c.pay})}
+ const A=ms.filter(x=>!x.fut),sm=k=>A.reduce((s,x)=>s+k(x),0),pay=sm(x=>x.pay),use=sm(x=>x.use),wg=sm(x=>x.o.wage),et=sm(x=>x.o.etc),ow=sm(x=>x.o.own),inc=incv==='w'?wg:wg+et,df=inc-pay;
+ $('#lm').replaceChildren(mk('small','',Y+'년'),mk('b','','결제 합계'));$('#lo').textContent=won(pay);$('#s1').textContent=incv==='w'?'임금':'수입 (임금+기타)';$('#li').textContent=won(inc);$('#s2').textContent=incN()+' − 결제';$('#lb').textContent=(df<0?'−':'+')+won(Math.abs(df));
+ $('#yrt').textContent=Y+'년 월별 비교';const T=$('#yrl');T.innerHTML='';T.appendChild(incSw());
+ T.appendChild(mk('div','bnote',A.length?(A.length<12?'1~'+A.length+'월':'1년')+' 합계 · 결제 '+won(pay)+' · 사용 '+won(use)+' · '+incN()+' '+won(inc)+(incv==='w'?' · 기타 '+won(et):' (임금 '+won(wg)+' · 기타 '+won(et)+')')+(ow?' · 별도수입 '+won(ow):''):'아직 지난 달이 없어요.'));
+ const mx=Math.max(1,...ms.map(x=>Math.max(x.pay,x.it))),h=mk('div','yrr yrh');['월','결제','사용',incN(),incN()+'−결제'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
+ ms.forEach(x=>{const r=mk('div','yrr'+(x.fut?' fut':'')+(x.ym===now?' now':'')),bar=mk('div','yrb'),bp=mk('i','p'),bi=mk('i','n');bp.style.width=(x.pay/mx*100)+'%';bi.style.width=(x.it/mx*100)+'%';bar.append(bp,bi);
+  const ic=mk('span','in',x.it?swon(x.it):'–');if(incv==='a'&&x.it&&x.o.etc)ic.appendChild(mk('small','','기타 '+swon(x.o.etc)));
+  r.append(mk('span','ym',+x.ym.slice(5)+'월'+(x.fut?' 예정':'')),mk('span','',swon(x.pay)),mk('span','',swon(x.use)),ic,mk('span','df'+(x.fut||!x.it?'':x.df<0?' neg':' pos'),x.fut||!x.it?'–':(x.df<0?'−':'+')+swon(Math.abs(x.df))),bar);
   r.onclick=()=>{lvw='s';lmo=prs(x.ym+'-01');render()};T.appendChild(r)});
  const f=mk('div','yrr yrt');f.append(mk('span','ym','합계'),mk('span','',swon(pay)),mk('span','',swon(use)),mk('span','in',swon(inc)),mk('span','df'+(df<0?' neg':' pos'),(df<0?'−':'+')+swon(Math.abs(df))));T.appendChild(f);
- T.appendChild(mk('div','bnote','달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 수입 = 임금 + 생활비로 들어온 기타수입. 개인수입(자녀·배우자 용돈·선물)은 빼고 계산해요.'))}
+ T.appendChild(mk('div','bnote','달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 별도수입(딸 용돈 등)은 빼고 계산해요.'))}
 function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
