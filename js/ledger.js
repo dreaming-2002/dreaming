@@ -166,7 +166,7 @@ let incv=(()=>{try{return localStorage.getItem('incv')==='w'?'w':'a'}catch(e){re
 const incT=o=>incv==='w'?o.wage:o.tot,incN=()=>incv==='w'?'임금':'수입';
 function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}render()}
 function incSw(){const s=mk('div','seg isw');[['w','임금만'],['a','임금+기타']].forEach(([k,t])=>{const b=mk('button',incv===k?'on':'',t);b.onclick=e=>{e.stopPropagation();setIncv(k)};s.appendChild(b)});return s}
-const fromOf=x=>[x.rel,x.shop].filter(Boolean).join(' ');
+const relEtc=r=>/ 기타$/.test(r||''),fromOf=x=>relEtc(x.rel)?(x.shop?x.rel.replace(/ 기타$/,'')+' '+x.shop:x.rel):[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
 const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);

@@ -16,6 +16,7 @@ $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
 $$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;$('#dr1').value='';$('#dr2').value='';render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
 $$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
+$('#trel').onchange=spVis;
 $('#dq').oninput=()=>rDet();
 /* v10.56 검색칸은 🔍를 눌렀을 때만 펼침. 다시 누르면 검색어를 지우고 접음 */
 $('#dqb').onclick=()=>{const w=$('#dqw'),op=w.classList.contains('hide');if(!op){dqClear();return}w.classList.remove('hide');$('#dqb').classList.add('on');$('#dq').focus()};
