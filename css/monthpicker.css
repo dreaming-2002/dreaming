@@ -268,7 +268,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sch>.card.kmin #km button{background:#fff;border:1.5px solid #C7D2FE;color:var(--acc);font-weight:700;border-radius:12px;box-shadow:0 2px 6px rgba(30,64,175,.10);padding:9px 8px}
 #sch>.card.kmin #km button::after{content:' ▾';font-size:11px;opacity:.8}#sch>.card.kmin #km button:active{background:var(--accbg)}
 .cvs .cin2{gap:2px 4px;letter-spacing:-.5px}.cvs .cin2 .cbal{margin-left:2px}.cvs .isw1{padding:2px 6px;letter-spacing:-.4px}.cvs .cin2 b{letter-spacing:-.6px}
-/* v10.74 휴대폰 달력 일정 이름이 '엄…'처럼 한 글자만 보이던 문제: report.css .chip(좌우 11px·12px 글씨)이 덮어써서 → 좌우 여백 줄이고 칸 끝까지 씀, … 대신 잘라서 글자 더 보이게 */
+/* v10.75 휴대폰 달력 일정 이름이 '엄…'처럼 한 글자만 보이던 문제: report.css .chip(좌우 11px·12px 글씨)이 덮어써서 → 좌우 여백 줄이고 칸 끝까지 씀, … 대신 잘라서 글자 더 보이게 */
 .cal:not(.money) .day{padding-left:1px;padding-right:1px}.day .chip{font-size:10.5px;padding:1px 1px 1px 2px;margin:2px 0 0;border-left-width:2px!important;border-radius:4px;letter-spacing:-.6px;text-overflow:clip;line-height:1.3}
 .day .chip+.chip{margin-top:2px}
 .day .n+.chip:last-child{white-space:normal;word-break:break-all;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
