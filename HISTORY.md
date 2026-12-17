@@ -14,6 +14,11 @@
 
 ---
 
+## 10.78 · 2026-12-17
+- 가계부 위 큰 칸 3개(결제·사용·수입)를 **세 칸 한 줄**로 줄임(`#lhb .hb3`, 금액의 '원'은 작게 `hbW`). 결제/사용 칸은 예전처럼 기준 바꾸기, 수입 칸 또는 '전월 대비 ▾' 줄을 누르면 임금만/임금+기타·임금·기타·별도수입·기준 설명이 펼쳐짐(`lhdT`, 기기별 `lhd`).
+- 가계부 보기 위 안내 글(`#lbn`)은 펼친 곳으로 옮김. PC도 같은 세 칸 모양(pc.css).
+- 파일: index.html, js/ledger.js, js/main.js, css/monthpicker.css, css/pc.css, js/config.js, CLAUDE.md
+
 ## 10.77 · 2026-12-17
 - 일정 달력: 위 화살표(‹ ›)를 크게(46×42px), '2026년 12월'을 누르면 연·월 고르기 창(기존 월 선택 달력 `mpOpen` 재사용, 숨은 `#calmp`), 달력을 옆으로 밀면 이전/다음 달(`#cal` touchstart/touchend, 50px 이상 가로로 밀 때만).
 - 파일: index.html, js/main.js, css/monthpicker.css, js/config.js, CLAUDE.md
