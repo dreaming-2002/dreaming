@@ -32,6 +32,8 @@ function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEa
  bar.onclick=()=>{alOpen=!alOpen;alFold()};{const u=A.querySelector(':scope>.upd');if(u)u.after(bar);else A.prepend(bar)}L.forEach(a=>a.classList.toggle('hide',!alOpen))}
 const tile=(c,f)=>{const t=mk('div','tile');t.style.setProperty('--c',c);if(f)t.onclick=f;return t};
 const prevYm=ym=>{const[y,m]=ym.split('-').map(Number);return ymd(new Date(y,m-2,1)).slice(0,7)};
+/* v10.80 2026년 12월까지는 테스트 기간(클로즈베타) → 그 달들은 보이기만 하고 다른 달과 비교(전월 대비·월별·연간)에는 넣지 않음. 자료는 지우지 않음 */
+const LIVE0='2027-01',isTest=ym=>ym<LIVE0,TEST_MSG='테스트 기간 자료라 실제와 안 맞을 수 있어요.';
 const ymAdd=(ym,n)=>{const[a,b]=ym.split('-').map(Number),t=a*12+(b-1)+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
 window.alert=toast;
