@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.70** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.71** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -157,6 +157,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.71 일정 탭 한 화면 정리(사용자 요청 2026-12-17: 위 타일 작게, 합계 2줄, '…날 기준' 글 빼기): 휴대폰에서 결제금액 보기 때 달력 맨 아래 줄까지 한 화면에 보이는지 확인. 다른 정리 후보(임금만/임금+기타 버튼 한 곳으로, 가계부 월간·연간 버튼·안내글 줄이기, 세부내역 버튼 두 줄 → 한 줄)는 사용자 선택 대기.
 - 10.69~10.70 수입 구분·월별 비교·임금만/임금+기타·달력 전체 목록·금액순: 휴대폰에서 확인. 엄마가 받은 돈은 기본 '별도수입'(생활비로 쓰면 입력창 '수입 구분'에서 바꿈) — 이 기본이 맞는지, 결제 전체 목록에서 카드 결제를 한 줄로 보여 주는 게 괜찮은지(카드별 내역은 사용금액 쪽).
 - 10.68 음력 반복 일정: 휴대폰에서 생신·제사를 '매년 음력'으로 넣어 보기. ★로 휴대폰 알림을 받으려면 Apps Script에 새 push-alarm.gs.txt를 붙여넣어야 함(옛 코드는 음력 일정을 매달로 잘못 계산).
 - 10.67 수입·지출 비교: 휴대폰 달력 결제금액 보기에 '수입 − 결제' 줄, 가계부 탭 '📄 연간' 보고서 2쪽이 보기 좋은지 확인.

@@ -259,3 +259,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .hin .isw{margin-top:6px;background:rgba(255,255,255,.14)}.hin .isw button{color:rgba(255,255,255,.85)}.hin .isw button.on{background:#fff;color:#14246b}
 #yrl>.isw{margin:0 2px 6px}
 .cvs .cin{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}.cvs .cin small{flex-basis:100%;margin-left:0}
+/* v10.71 일정 탭 한 화면에: 접힌 '일정 한눈에'는 버튼 한 줄, 달력 위 합계는 2줄 */
+#sch>.card.kmin{padding:6px;margin-bottom:8px}#sch>.card.kmin>h2{display:none}#sch>.card.kmin #km{margin:0!important}#sch>.card.kmin #km button{padding:7px 8px;min-height:0;font-size:13.5px}
+.cvs .cin2{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;width:100%;color:#15803D;font-size:12px;letter-spacing:-.3px}.cvs .cin2 .cinb,.cvs .cin2 .cbal b{color:#15803D;font-size:13px}.cvs .cin2 .cbal{margin-left:4px}.cvs .cin2 .cbal.neg b{color:#DC2626}.cvs .cin2 .dot{color:var(--sub)}
+.cvs .isw1{all:unset;cursor:pointer;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:99px;padding:2px 7px}
