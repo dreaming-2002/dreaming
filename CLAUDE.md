@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.72** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.73** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -127,6 +127,7 @@
 - **수신함은 먼저 앱을 연 기기가 처리** → 옛 버전 기기(배우자 폰)가 열면 옛 규칙으로 분류됨. 10.36부터 옛 버전 기기엔 '새 버전' 안내가 뜸(그 기기가 한 번은 10.36 이상으로 열려야 함). 배우자 폰 MacroDroid는 필요 없음.
 - **KB 'KB국민카드·의료' 원인(10.53 확정)**: 알림 원문의 보이지 않는 글자(U+200B 등) 때문에 카드 이름 거르기(CARDNM)가 안 먹힘 → `unInv`로 지움. 옛 화면 탓이 아니었음. 10.50의 meta/inbox `on` 끄기·`on2`는 해롭지 않아 그대로 둠(`on`을 다시 켜지 말 것). 원문 있는 잘못된 내역은 `fixCardTx`가 자동 수리(사용처만, 분류는 '의료'·'미분류'일 때만 다시 고름 — 10.55, 캐시 말고 서버 내용을 트랜잭션으로 읽고 고침 — 10.57). 자동으로 데이터를 고치는 코드는 앱을 열 때의 `D`(캐시일 수 있음)로 통째 저장하지 말 것.
 - **자동 업데이트(10.58)**: 10.58 이상 기기는 열 때마다(그리고 다시 볼 때·30분마다) 서버 버전을 먼저 확인하고 새 버전이면 업데이트 후 접속(`verGate`). 10.43~10.57 기기는 `zVer` 자동 업데이트로 한 번 10.58이 되면 그 뒤로 계속 자동. 10.43 미만은 직접 한 번 열어야 함. 버전 숫자는 `js/config.js`의 `APP_VERSION='…'` 형식을 읽으므로 이 줄 모양을 바꾸지 말 것.
+- **업데이트가 안 될 때(10.73)**: 원인은 GitHub Pages 앞단 캐시(배포 뒤 최대 10분 옛 파일). 10.73부터 서비스워커가 `?_=시각`을 붙여 항상 원본에서 받음(`fresh`, sw.js) → 이 방식 되돌리지 말 것. 10.72 이하 기기는 배포 직후 몇 분은 옛 버전이 열릴 수 있음(저절로 풀림).
 - **문자 중계 보안**: Apps Script RELAY_KEY 설정 완료(2026-12-10). 앱에서 수신 키를 새로 만들면 RELAY_KEY·MacroDroid 두 매크로 주소도 같이 바꿔야 함.
 - **카드 문자 자동수신**: 지금은 KB 문자(sms)·삼성 카톡(kakao)·KB스타뱅킹 입금(bank)만 매크로로 들어옴. 농협·현대·신한 등은 문자 붙여넣기(자동으로 하려면 MacroDroid 조건 추가). 사용처는 `cardShop`(10.44)이 카드사별 머리말·줄바꿈 차이를 걸러 읽음 — 새 형식이 틀리면 원문('📩 자동 입력 정보')을 받아 `CNOISE`에 규칙 추가.
 - **예전 위치 `items`**: 앱이 더 이상 불러오지 않음(10.27). 컬렉션 자체는 지우지 말 것.
@@ -157,6 +158,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.73 업데이트 버튼: 다음 버전 배포 때 '지금 업데이트' 한 번에 바뀌는지 확인.
 - 10.71~10.72 일정 탭 한 화면 정리(사용자 요청 2026-12-17: 위 타일 작게, 합계 2줄, '…날 기준' 글 빼기, 10.72 접힌 주요/전체 일정은 테두리+▾로 버튼처럼): 휴대폰에서 결제금액 보기 때 달력 맨 아래 줄까지 한 화면에 보이는지 확인. 다른 정리 후보(임금만/임금+기타 버튼 한 곳으로, 가계부 월간·연간 버튼·안내글 줄이기, 세부내역 버튼 두 줄 → 한 줄)는 사용자 선택 대기.
 - 10.69~10.70 수입 구분·월별 비교·임금만/임금+기타·달력 전체 목록·금액순: 휴대폰에서 확인. 엄마가 받은 돈은 기본 '별도수입'(생활비로 쓰면 입력창 '수입 구분'에서 바꿈) — 이 기본이 맞는지, 결제 전체 목록에서 카드 결제를 한 줄로 보여 주는 게 괜찮은지(카드별 내역은 사용금액 쪽).
 - 10.68 음력 반복 일정: 휴대폰에서 생신·제사를 '매년 음력'으로 넣어 보기. ★로 휴대폰 알림을 받으려면 Apps Script에 새 push-alarm.gs.txt를 붙여넣어야 함(옛 코드는 음력 일정을 매달로 잘못 계산).

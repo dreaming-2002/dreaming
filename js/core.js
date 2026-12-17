@@ -49,7 +49,10 @@ function rVerAl(){if(!loaded)return;const v=(D.zVer||{}).v;
  if(vCmp(APP_VERSION,v)>=0)return;
  verAuto(v);
  const w=mk('div','alert upd'),b=mk('button','','지금 업데이트');w.append(mk('b','','⬆️ 새 버전 '+v+'이 있어요'),b);w.title='이 기기는 '+APP_VERSION;
- b.onclick=async()=>{b.disabled=true;b.textContent='업데이트 중…';try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),1200)};
+ // v10.73: 서버에 새 파일이 실제로 있는지 먼저 확인 → 있으면 바로 업데이트(방금 해 본 기록도 무시), 아직 없으면(배포 중) 안내만
+ b.onclick=async()=>{b.disabled=true;b.textContent='확인 중…';const s=await verNet();
+  if(s&&vCmp(s,APP_VERSION)>0){b.textContent='업데이트 중…';try{sessionStorage.removeItem('vgate')}catch(e){}verUpd(s);return}
+  b.disabled=false;b.textContent='지금 업데이트';toast(s?'새 버전이 아직 서버에 올라가는 중이에요. 2~3분 뒤 다시 눌러 주세요':'인터넷 연결을 확인해 주세요')};
  $('#alerts').prepend(w)}
 /* v10.58 접속 전 최신 버전 확인: 앱을 열 때·다시 화면으로 돌아올 때 서버의 js/config.js 버전을 먼저 봄.
    더 새 버전이면 '업데이트 중' 화면 → 휴대폰에 저장된 옛 화면 파일을 지우고 새로 불러온 뒤 접속. 인터넷이 없거나 4초 안에 답이 없으면 그냥 접속 */

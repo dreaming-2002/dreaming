@@ -5,7 +5,9 @@ const C='home-'+V;
 const X='home-ext-1',EXT=/^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/|cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard)/;
 const FB=['app','auth','firestore','messaging'].map(n=>'https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js');
 const preExt=()=>caches.open(X).then(c=>Promise.all(FB.map(u=>c.match(u).then(m=>m||fetch(u,{mode:'no-cors'}).then(res=>c.put(u,res)))))).catch(()=>{});
-self.addEventListener('install',e=>{e.waitUntil(Promise.all([preExt(),caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','css/pc.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>new Request(u,{cache:'reload'})))).catch(()=>{})]));self.skipWaiting()});
+// v10.73: 서버(GitHub Pages) 앞단 캐시는 배포 뒤 최대 10분 옛 파일을 줄 수 있음 → 주소 뒤에 매번 다른 글자(?_=시각)를 붙여 항상 원본에서 받음(저장은 원래 주소로)
+const fresh=u=>{const x=new URL(u,location.href);x.searchParams.set('_',Date.now());return fetch(x.href,{cache:'no-store',credentials:'same-origin'})};
+self.addEventListener('install',e=>{e.waitUntil(Promise.all([preExt(),caches.open(C).then(c=>Promise.all(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','css/pc.css','js/config.js','js/core.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>fresh(u).then(res=>{if(res.ok)return c.put(u,res)})))).catch(()=>{})]));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==X).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
  // 다른 주소의 Firebase 코드·글꼴: 저장된 게 있으면 바로 쓰고(빠름·인터넷 없어도 됨), 없으면 받아서 저장
@@ -15,8 +17,8 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
  if(new URL(r.url).origin!==location.origin)return;
  // 버전 확인 요청(v10.58, ?vc=): 저장하지 않고 항상 서버에서
  if(new URL(r.url).searchParams.has('vc')){e.respondWith(fetch(r.url,{cache:'no-store',credentials:'same-origin'}));return}
- // 네트워크 우선 + 브라우저 HTTP 캐시 무시(no-cache) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
- e.respondWith(fetch(r.url,{cache:'no-cache',credentials:'same-origin'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
+ // 네트워크 우선 + 앞단 캐시도 건너뜀(fresh) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
+ e.respondWith(fresh(r.url).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
 // 주요 일정 알림(v9.6): Apps Script가 FCM으로 보낸 알림을 표시(앱이 꺼져 있어도 동작)
 self.addEventListener('push',e=>{let p={};try{p=e.data?e.data.json():{}}catch(x){p={data:{body:e.data&&e.data.text()}}}
  const d={...(p.notification||{}),...(p.data||{})};
