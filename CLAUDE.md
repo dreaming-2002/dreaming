@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.85** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.86** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -160,6 +160,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.86 차계부 주행거리 입력을 ＋추가 창 '🚗 주행거리' 항목으로 옮김(사용자 2026-12-17: 파란 카드 높이 통일). 차 사진은 카드의 차 그림을 누르면 바꿈 — 휴대폰에서 써 보기.
 - 10.85 자녀통장 연도·월 묶음(사용자 2026-12-17): 연도 상자(누르면 접힘, 올해만 펼침)·월 줄 합계·맨 아래 준 사람별 합계(관계+이름이 같아야 한 줄로 묶임) — 휴대폰에서 입금을 몇 건 넣어 보고 확인.
 - 10.84 세부내역 단순화(사용자 2026-12-17): '＋문자'·'전체'·카드 반영 버튼 뺌. 검색은 한 칸 + 정렬 ▾, 옛날 자료는 🔍 안 '기간'(시작~끝 달). 사용자 결정: 검색은 고른 기간 안에서만(자동 전체 검색 X) — 휴대폰에서 써 보기.
 - 10.82 가계부 탭 네 보기 파란 카드 통일(사용자 2026-12-17: 보기마다 높이가 달라 이상함, 디자인 통일성 중요): 모두 제목+세 칸+한 줄(`#lhb` 가계부·자금 흐름, `#lhg`+`hbGen` 세부내역·자녀통장). 새 보기를 만들 때도 같은 모양으로. 10.83 차계부·가입현황도 같은 모양(`.hero.h3`, 세 칸은 `.hb3 .hb`), 세부내역 수입도 임금↔임금+기타 전환. 일정 탭은 파란 카드 없음(달력 한 화면 유지). 새 화면의 파란 카드도 이 모양으로 만들 것.
