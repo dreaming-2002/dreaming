@@ -235,3 +235,4 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .day .chip{display:block;color:var(--acc);font-weight:600}
 .day .chip.late{color:var(--warn)}
 .day .chip.cpay{color:#3046C4}
+.cvs .cbal{color:#15803D;font-weight:600}.cvs .cbal b{color:#15803D;font-size:14px}.cvs .cbal.neg,.cvs .cbal.neg b{color:#DC2626}
