@@ -14,6 +14,10 @@
 
 ---
 
+## 10.77 · 2026-12-17
+- 일정 달력: 위 화살표(‹ ›)를 크게(46×42px), '2026년 12월'을 누르면 연·월 고르기 창(기존 월 선택 달력 `mpOpen` 재사용, 숨은 `#calmp`), 달력을 옆으로 밀면 이전/다음 달(`#cal` touchstart/touchend, 50px 이상 가로로 밀 때만).
+- 파일: index.html, js/main.js, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.76 · 2026-12-17
 - 휴대폰 알림을 ★ 주요 일정만이 아니라 **전체 일정**도 받게 함: `zNtf.all`(없으면 전체), 설정 '일정 알림'에 '어떤 일정? 전체 일정 / ★ 주요 일정만'(`#ntk`). `ntDue`도 같은 기준.
 - Apps Script(push-alarm.gs.txt): 전체면 id `e…` 문서만 범위로 읽음, ★ 일정은 제목에 ★, 같은 날 4건 이상은 한 알림으로 묶음.
