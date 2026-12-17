@@ -187,9 +187,24 @@ function rKid(){$$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k
   hbGen([...K.map(o=>({l:(o.k==='큰딸'?'👧 ':'🧒 ')+o.k,v:o.t,on:o.k===kdc,go:()=>setKdc(o.k)})),{l:'💰 '+y+'년',v:K[0].y+K[1].y,cls:'hbi'}],kdc+' · '+y+'년 들어온 돈 '+won(yt)+' · '+L.length+'건')}
  $('#kdt').textContent=kdc+' 통장';const T=$('#kdl');T.innerHTML='';
  if(!L.length){T.appendChild(mk('div','empty','아직 '+kdc+'에게 들어온 돈이 없어요. + '+kdc+' 입금 추가 또는 가계부 수입에서 받은 사람을 '+kdc+'로 적어요.'));return}
- const h=mk('div','kdr kdh');['연월','준 사람','준 이유','금액','누적'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
- let c=0,py='';L.forEach(x=>{c+=x.amt||0;const yy=x.date.slice(0,4);if(yy!==py){T.appendChild(mk('div','kdy',yy+'년'));py=yy}
-  const r=mk('div','kdr');r.append(mk('span','kdm',+x.date.slice(5,7)+'월'),mk('span','',fromOf(x)||'–'),mk('span','',x.why||x.cat||'–'),mk('span','amt in',won(x.amt)),mk('span','kdu',won(c)));if(x.memo)r.title=x.memo;r.onclick=()=>openSheet('led',x.id);T.appendChild(r)})}
+ /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 누적은 처음부터 날짜순으로 계산 */
+ let c=0;const cu=new Map();L.forEach(x=>{c+=x.amt||0;cu.set(x.id,c)});
+ const Y=new Map();[...L].reverse().forEach(x=>{const yy=x.date.slice(0,4),mm=x.date.slice(5,7);if(!Y.has(yy))Y.set(yy,new Map());const M=Y.get(yy);if(!M.has(mm))M.set(mm,[]);M.get(mm).push(x)});
+ const y0=Y.has(y)?y:[...Y.keys()][0],sm=A=>A.reduce((a,x)=>a+(x.amt||0),0);
+ Y.forEach((M,yy)=>{const A=[...M.values()].flat(),op=KDO.has(yy)?yy!==y0:yy===y0,g=mk('div','kdg'+(op?'':' fold'));
+  const hd=mk('div','kdy');hd.append(mk('b','',yy+'년'),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))),mk('span','kdv','▾'));
+  hd.onclick=()=>{KDO.has(yy)?KDO.delete(yy):KDO.add(yy);g.classList.toggle('fold')};g.appendChild(hd);
+  const b=mk('div','kdb');const h=mk('div','kdr kdh');['날짜','준 사람','준 이유','금액','누적'].forEach(t=>h.appendChild(mk('span','',t)));b.appendChild(h);
+  M.forEach((R,mm)=>{const mh=mk('div','kdmo');mh.append(mk('span','',+mm+'월'),mk('span','',R.length>1?R.length+'건 · '+won(sm(R)):''));b.appendChild(mh);
+   R.forEach(x=>{const r=mk('div','kdr');r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',fromOf(x)||'–'),mk('span','',x.why||x.cat||'–'),mk('span','amt in',won(x.amt)),mk('span','kdu',won(cu.get(x.id))));if(x.memo)r.title=x.memo;r.onclick=()=>openSheet('led',x.id);b.appendChild(r)})});
+  g.appendChild(b);T.appendChild(g)});
+ /* v10.85 준 사람별 합계(처음부터 전체): 건별 기록은 그대로, 누가 모두 얼마 줬는지 한눈에. 큰 금액 순 */
+ {const W=new Map();L.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});
+  const g=mk('div','kdg kdw'+(KDO.has('who')?' fold':'')),hd=mk('div','kdy');hd.append(mk('b','','👪 준 사람별 합계'),mk('span','kdn','전체 '+L.length+'건'),mk('span','amt in',won(tot)),mk('span','kdv','▾'));
+  hd.onclick=()=>{KDO.has('who')?KDO.delete('who'):KDO.add('who');g.classList.toggle('fold')};g.appendChild(hd);const b=mk('div','kdb');
+  [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('div','kdwr');r.append(mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));b.appendChild(r)});
+  g.appendChild(b);T.appendChild(g)}}
+const KDO=new Set();
 function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  const L=fxList(ym),pm=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),ft=L.reduce((a,x)=>a+x.v.a,0),VL=vxList(ym),vt=VL.reduce((a,x)=>a+x.a,0),tot=ft+vt,df=tot-fxList(pm).reduce((a,x)=>a+x.v.a,0)-vxList(pm).reduce((a,x)=>a+x.a,0);

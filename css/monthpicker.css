@@ -323,3 +323,15 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .dqp{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--sub)}
 .dqp span{flex:none}.dqp input{flex:1;min-width:0;text-align:center;cursor:pointer}
 .dqp button{flex:none;height:36px;padding:0 10px;font-size:12px}
+/* v10.85 자녀통장 연도·월 묶음: 연도 줄(누르면 접기/펴기, 합계) → 월 줄(그 달 합계) → 내역 */
+.kdg{margin-top:8px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.kdg .kdy{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;font-size:14px;color:var(--ink);background:var(--bg);border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+.kdy b{flex:1}.kdy .kdn{font-size:12px;color:var(--sub);font-weight:500}.kdy .amt{font-weight:700}
+.kdy .kdv{color:var(--sub);font-size:12px;transition:transform .15s}
+.kdg.fold .kdy{border-bottom:0}.kdg.fold .kdv{transform:rotate(-90deg)}.kdg.fold .kdb{display:none}
+.kdb{padding:4px 6px 2px}
+.kdmo{display:flex;justify-content:space-between;margin-top:6px;padding:6px 2px 3px;font-size:12.5px;font-weight:700;color:var(--acc);border-bottom:1px solid var(--line)}
+.kdmo span:last-child{font-weight:500;color:var(--sub)}.kdmo+.kdr{border-top:0}
+.kdb .kdr{grid-template-columns:28px minmax(0,1.2fr) minmax(0,1fr) 70px 74px;gap:4px;font-size:13px}
+.kdwr{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid var(--line);font-size:13.5px}.kdwr:first-child{border-top:0}
+.kdwr span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}.kdwr .kdn{font-size:12px;color:var(--sub)}.kdwr .amt{min-width:76px;text-align:right}
