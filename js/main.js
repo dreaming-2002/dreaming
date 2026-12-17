@@ -1,6 +1,12 @@
 /* 버튼 연결·Firebase 시작·앱 실행 (반드시 마지막에 불러오기) */
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
 $('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+/* v10.77 달력: '2026년 12월'을 누르면 연·월 바로 고르기(월 선택 달력 재사용), 옆으로 밀어서 달 넘기기 */
+$('#ttlb').onclick=()=>{const el=$('#calmp');el.value=cur.getFullYear()+'-'+String(cur.getMonth()+1).padStart(2,'0');mpOpen(el)};
+$('#calmp').onchange=e=>{const v=e.target.value;if(!/^\d{4}-\d{2}$/.test(v))return;cur=new Date(+v.slice(0,4),+v.slice(5,7)-1,1);calAll=false;render()};
+(()=>{const C=$('#cal');let x0=null,y0=0;C.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ C.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  cur=new Date(cur.getFullYear(),cur.getMonth()+(dx<0?1:-1),1);calAll=false;render();C.classList.remove('swl','swr');void C.offsetWidth;C.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
 $('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-(lvw==='y'?12:1),1);render()};
 $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?12:1),1);render()};
