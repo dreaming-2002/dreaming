@@ -2,8 +2,8 @@
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
 $('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
 $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
-$('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-1,1);render()};
-$('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+1,1);render()};
+$('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-(lvw==='y'?12:1),1);render()};
+$('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?12:1),1);render()};
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
