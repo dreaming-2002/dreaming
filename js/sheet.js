@@ -1,6 +1,6 @@
 /* 입력창(열기·저장·삭제, 월 선택 달력, 연동 타일 이동) */
 /* sheet */
-function setType(x){type=x;$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));$('#ew').classList.toggle('hide',x!=='range');$('#rw').classList.toggle('hide',x!=='repeat');$('#sdl').textContent=x==='range'?'시작일':x==='repeat'?'기준일(첫 날짜)':'날짜'}
+function setType(x){type=x;$$('#types button').forEach(b=>b.classList.toggle('on',b.dataset.t===x));$('#ew').classList.toggle('hide',x!=='range');$('#rw').classList.toggle('hide',x!=='repeat');$('#sdl').textContent=x==='range'?'시작일':x==='repeat'?'기준일(첫 날짜)':'날짜';lunVis()}
 function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dataset.lt===x));$('#c').innerHTML=LC[x].map(c=>'<option>'+c+'</option>').join('');hbVis();const i=x==='in';$('#inw').classList.toggle('hide',!i);$('#cdkw').style.setProperty('display',i?'none':'flex',i?'important':'');$('#spl').textContent=i?'준 사람 이름 · 보낸 곳 (선택)':'사용처';$('#sp').placeholder=i?'예: 누나 OO, 청주도시공사':'예: 스타벅스, 이마트'}
 /* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
@@ -9,14 +9,14 @@ $$('#tto button').forEach(b=>b.onclick=()=>{setTo(b.dataset.to);if(KIDS.includes
 function trelSet(v){const S=$('#trel');S.querySelectorAll('option.old').forEach(o=>o.remove());if(v&&![...S.options].some(o=>o.value===v)){const o=mk('option','old',v);o.value=v;S.appendChild(o)}S.value=v}
 const toVal=()=>{const b=$('#tto button.on');return b?b.dataset.to:''};
 $('#cdk').onchange=hbVis;$('#hbn').onchange=hbInfo;$('#a').addEventListener('input',()=>{if(mod==='led')hbInfo()});
-function markPre(){$$('#pre button').forEach(b=>b.classList.toggle('on',b.dataset.n===$('#n').value&&b.dataset.u===$('#u').value))}
+function markPre(){lunVis();$$('#pre button').forEach(b=>b.classList.toggle('on',b.dataset.n===$('#n').value&&b.dataset.u===$('#u').value))}
 function hintify(){$$('#sheet label').forEach(l=>{if(l.children.length||l.childNodes.length!==1||l.firstChild.nodeType!==3)return;const t=l.textContent,i=t.search(/[(（]/);if(i>0){l.textContent='';l.append(t.slice(0,i));const h=document.createElement('span');h.className='hint';h.textContent=t.slice(i);l.appendChild(h)}})}
 function openSheet(m,id){dupOk=false;mod=m;edId=id||null;$('#sheet .box').dataset.m=m;const e=id?D[id]:null;$('#sh').textContent=V[m]+(e?' 수정':' 추가');{const rd=$('#rawd'),on=m==='led'&&e&&(e.auto||e.card);rd.classList.toggle('hide',!on);rd.open=false;if(on)$('#rawt').textContent=(e.pv?'처리한 앱 버전 '+e.pv:e.auto?'⚠️ 버전 기록이 없는 자동 입력이에요(옛 앱 또는 앱 밖에서 들어옴).':'직접 입력했거나 붙여넣기로 넣은 내역이에요.')+'\n기록 번호 '+id+' · '+Object.keys(e).filter(k=>k!=='raw').sort().map(k=>k+'='+(typeof e[k]==='object'?'…':String(e[k]).slice(0,20))).join(', ')+(e.raw?'\n\n받은 알림 원문:\n'+e.raw:'')}
  $('#g-sch').classList.toggle('hide',m!=='sch');$('#g-led').classList.toggle('hide',m!=='led');$('#g-car').classList.toggle('hide',m!=='car');const fv=m==='fx'||m==='vx'||m==='sub';$('#g-fx').classList.toggle('hide',!fv);$('#g-fx2').classList.toggle('hide',!fv);$('#few').classList.toggle('hide',m!=='fx');$('#fzw').classList.toggle('hide',m!=='fx');$('#dr').classList.toggle('hide',m==='fx'||m==='vx');$('#g-sub').classList.toggle('hide',m!=='sub');$('#g-sub2').classList.toggle('hide',m!=='sub');$('#g-fx3').classList.toggle('hide',m!=='fx');$('#ew').classList.toggle('hide',m!=='sub');$('#ew label').textContent=m==='sub'?'만기일 (선택)':'종료일';$('#g-fx label').textContent=m==='sub'?'상품명 · 서비스명':'항목명';
  if(m==='led')$('#awled').appendChild($('#aw'));else $('#g-fx3').before($('#aw'));if(m==='sub')$('#g-fx2').after($('#g-lkx'));else $('#g-lk').appendChild($('#g-lkx'));$('#g-lkx').classList.toggle('lkbox',m==='sub');$('#ptd').open=false;$('#aw').classList.toggle('hide',m==='sch');$('#aw label').textContent=m==='car'?'비용(원, 선택)':m==='sub'?'월 납부액 (원)':'금액(원)';$('#cw').classList.toggle('hide',m!=='car');
  const dv=m==='led'?ymd(lmo).slice(0,7)===TD().slice(0,7)?TD():ymd(lmo):m==='car'?TD():sel;
  $('#s').value=e?(e.start||e.date):dv;memoKeep=e&&AUTOM.includes(e.memo)?e.memo:'';$('#m').value=mShow(e&&e.memo);$('#sdl').textContent='날짜';lkRender(m,id);
- if(m==='sch'){$('#ecat').innerHTML=EC.map(c=>'<option>'+c+'</option>').join('');$('#ecat').value=e&&e.cat||'기타';$('#kc').checked=!!(e&&e.key);$('#sk').checked=!!(e&&e.sub&&D[e.sub])||(!e&&['통신','보험'].includes($('#ecat').value));skVis();$('#t').value=e?e.title:'';$('#e').value=e&&e.end||'';$('#n').value=e&&e.n||1;$('#u').value=e&&e.unit||'year';setType(e?e.type:'once');markPre()}
+ if(m==='sch'){$('#ecat').innerHTML=EC.map(c=>'<option>'+c+'</option>').join('');$('#ecat').value=e&&e.cat||'기타';$('#kc').checked=!!(e&&e.key);$('#sk').checked=!!(e&&e.sub&&D[e.sub])||(!e&&['통신','보험'].includes($('#ecat').value));skVis();$('#t').value=e?e.title:'';$('#e').value=e&&e.end||'';$('#n').value=e&&e.n||1;$('#u').value=e&&e.unit||'year';setType(e?e.type:'once');lunSet(e&&e.unit==='lyear'?{m:e.lm,d:e.ld}:sol2lun($('#s').value||TD()));markPre()}
  if(m==='led'){setLt(e?e.type:'out');$('#c').value=e?e.cat:LC[lt][0];$('#a').value=e?e.amt:'';$('#pt').value='';$('#sp').value=e&&e.shop||'';$('#cdk').checked=!!(e&&e.card);setTo(e&&whoTo(e)||'아빠');trelSet(e&&e.rel||'');$('#twhy').value=e&&e.why||'';whyFill();tcnFill(e&&e.cn||'');$('#hbn').value='1';hbVis();const dl=$('#shl');dl.innerHTML='';Object.keys(shopMap()).forEach(s=>{const o=document.createElement('option');o.value=s;dl.appendChild(o)})}
  if(m==='car'){$('#v').value=e?e.veh:cvh;$('#tg').replaceChildren(...TAGS.filter(t=>!HID.includes(t)||(e&&(e.items||[]).includes(t))).map(t=>mk('button','',t)));$$('#tg button').forEach(b=>{if(e&&(e.items||[]).includes(b.textContent))b.classList.add('on');b.onclick=()=>{b.classList.toggle('on');dotVis()}});$('#dot').value=e&&e.dot||'';dotVis();$('#a').value=e&&e.amt||'';$('#o').value=e&&e.km||''}
   if(m==='fx'){const ym=ymd(lmo).slice(0,7),v=e?(curV(e,ym)||e.h[0]):null;$('#fn').value=e?e.nm:'';$('#a').value=v?v.a:'';$('#fd').value=v?v.d:'';$('#fe').value=ym;$('#fz').value=e&&e.en||'';$('#fl').textContent=e?'변경 적용 시작월 (이 달부터 적용)':'시작월';$('#fg').value=e&&e.g==='card'?'card':'ins';$('#fo').value=e?(e.g==='card'?(e.mn||{})[ym]||'':e.nt||''):'';$('#fu').value=e&&e.u&&e.u[ym]!=null?e.u[ym]:'';$('#fp').value=e&&e.p&&e.p[ym]!=null?e.p[ym]:'';$('#fr').checked=!!(e&&e.nm0);pcFill(e,ym);$('#fco').value=e&&e.g==='card'?itCo(e):'';cbFill(e,ym);fgc()}
@@ -28,12 +28,20 @@ function openSheet(m,id){dupOk=false;mod=m;edId=id||null;$('#sheet .box').datase
  {const I=(e&&e.ins)||{};whoX=false;$('#iwho').value=e&&m==='sub'?whoOf(e):'';$('#ik').value='';$('#ir').value=I.r||'';$('#iy').value=I.ry||'';$('#ipe').value=peFb(e,m);$('#iage').value=I.age||'';$('#ipd').checked=!!I.done;$('#gfm').value=TD().slice(0,7)}lkxT=false;$('#lkx').checked=e?(m==='fx'?(!e.ls&&!!((e.gs&&D[e.gs])||e.ins||(!e.nl&&INS_RX.test(e.nm||'')))):!!(e.fx&&D[e.fx])):m==='sub';insVis();$('#pbl').innerHTML='';
  $('#g-ln').classList.toggle('hide',m!=='ln');if(m==='ln'){$('#aw').classList.add('hide');$('#dr').classList.add('hide');lnOpen(e)}
  $('#del').classList.toggle('hide',!e);$('#del2').classList.toggle('hide',!e);hintify();$('#sheet .box').scrollTop=0;$('#sheet').classList.add('open')}
-const kc=()=>$('#lw').classList.toggle('hide',$('#k').value!=='주유');
+const kc=()=>$('#luw').classList.toggle('hide',$('#k').value!=='주유');
 const closeSheet=()=>{$('#sheet').classList.remove('open');rstDel()};
 $$('#types button').forEach(b=>b.onclick=()=>setType(b.dataset.t));
 $$('#lt button').forEach(b=>b.onclick=()=>setLt(b.dataset.lt));
 $$('#pre button').forEach(b=>b.onclick=()=>{$('#n').value=b.dataset.n;$('#u').value=b.dataset.u;markPre()});
 $('#n').oninput=markPre;
+/* 음력 반복(v10.68): 음력 월·일을 고르면 기준일을 올해 양력 날짜로 맞춤. 기준일을 바꾸면 음력 칸도 따라감 */
+$('#lum').innerHTML=Array.from({length:12},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'월</option>').join('');$('#lud').innerHTML=Array.from({length:30},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'일</option>').join('');
+function lunVis(){const on=type==='repeat'&&$('#u').value==='lyear';$('#luw').classList.toggle('hide',!on);if(on)lunHint()}
+function lunSet(p){if(!p)return;$('#lum').value=p.m;$('#lud').value=p.d}
+function lunHint(){const m=+$('#lum').value,d=+$('#lud').value,t=TD(),p=sol2lun(t);let x=p&&lun2sol(p.y,m,d);if(x&&x<t)x=lun2sol(p.y+1,m,d);const W='일월화수목금토',q=x&&prs(x);$('#luh').textContent=x?'다음은 양력 '+q.getFullYear()+'년 '+(q.getMonth()+1)+'월 '+q.getDate()+'일 ('+W[q.getDay()]+')':''}
+function lunPick(){const t=TD(),p=sol2lun(t),m=+$('#lum').value,d=+$('#lud').value;let x=p&&lun2sol(p.y,m,d);if(x&&x<t)x=lun2sol(p.y+1,m,d);if(x)$('#s').value=x;lunHint()}
+$('#lum').onchange=$('#lud').onchange=lunPick;
+$('#s').addEventListener('change',()=>{if(mod==='sch'&&type==='repeat'&&$('#u').value==='lyear'){lunSet(sol2lun($('#s').value));lunHint()}});
 $('#u').onchange=markPre;
 $('#cx').onclick=closeSheet;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
@@ -41,7 +49,7 @@ $('#add').onclick=()=>{if(view==='sub'){if(sgv==='all')addPick();else addIn(sgv)
 $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(!s&&mod!=='car'&&mod!=='fx'&&mod!=='vx'&&mod!=='sub'&&mod!=='cd'&&mod!=='ln'){$('#s').focus();return}let id=edId,doc;
  if(mod==='sch'){const title=$('#t').value.trim();if(!title){$('#t').focus();return}doc={title,type,start:s,memo:m,key:$('#kc').checked,cat:$('#ecat').value,done:edId&&D[edId].done||{}};
   if(type==='range'){const x=$('#e').value;if(x&&x<s){alert('종료일이 시작일보다 빠를 수 없어요.');return}doc.end=x||s}
-  if(type==='repeat'){doc.n=Math.max(1,parseInt($('#n').value)||1);doc.unit=$('#u').value}id=id||'e'+Date.now().toString(36);sel=s;cur=prs(s);if(edId&&D[edId]&&D[edId].nx)doc.nx=true;linkSub(doc,id,edId)}
+  if(type==='repeat'){doc.n=Math.max(1,parseInt($('#n').value)||1);doc.unit=$('#u').value;if(doc.unit==='lyear'){doc.lm=+$('#lum').value;doc.ld=+$('#lud').value;const p=sol2lun(s),x=p&&lun2sol(p.y,doc.lm,doc.ld);if(!x){toast('음력은 2000~2070년만 계산할 수 있어요.');return}doc.start=x}}id=id||'e'+Date.now().toString(36);sel=s;cur=prs(s);if(edId&&D[edId]&&D[edId].nx)doc.nx=true;linkSub(doc,id,edId)}
  else if(mod==='ln'){const k=lnK,nm=$('#lnn').value.trim();if(!nm){$('#lnn').focus();return}const nv=q=>{const v=$(q).value;return v===''?null:Math.round(+v*100)/100};
   const p=nv('#lnp'),b=nv('#lnb'),r=nv('#lnr'),pay=nv('#lnpay'),st=$('#lns').value,en=$('#lne').value;
   if(k==='loan'&&p==null&&b==null){$('#lnp').focus();toast('대출 원금이나 현재 잔액을 입력해 주세요.');return}if(k==='save'&&pay==null){$('#lnpay').focus();toast('월 납입액을 입력해 주세요.');return}if(k==='dep'&&p==null){$('#lnp').focus();toast('예치금을 입력해 주세요.');return}if(k==='asset'&&b==null){$('#lnb').focus();toast('현재 가치를 입력해 주세요.');return}

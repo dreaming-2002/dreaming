@@ -137,8 +137,9 @@
  <div class="row" id="dr"><div><label for="s" id="sdl">날짜</label><input type="date" id="s"></div><div id="ew" class="hide"><label for="e">종료일</label><input type="date" id="e"></div></div>
  <div id="dh" class="hide" style="font-size:11.5px;color:var(--sub);margin:6px 2px 0;line-height:1.5">가입일·만기일은 몰라도 돼요.</div>
  <div id="rw" class="hide"><label>반복 주기</label>
-  <div class="row"><input type="number" id="n" min="1" max="99" value="1"><select id="u"><option value="day">일마다</option><option value="week">주마다</option><option value="month">개월마다</option><option value="year">년마다</option></select></div>
-  <div class="pre" id="pre"><button data-n="1" data-u="year">매년 (생일)</button><button data-n="2" data-u="year">2년마다 (약정)</button><button data-n="1" data-u="month">매월</button><button data-n="1" data-u="week">매주</button></div></div>
+  <div class="row"><input type="number" id="n" min="1" max="99" value="1"><select id="u"><option value="day">일마다</option><option value="week">주마다</option><option value="month">개월마다</option><option value="year">년마다</option><option value="lyear">년마다 (음력)</option></select></div>
+  <div id="luw" class="hide"><label>음력 날짜</label><div class="row"><select id="lum"></select><select id="lud"></select></div><div id="luh" class="sinf" style="font-size:12px;color:var(--sub);margin:6px 2px 0"></div></div>
+  <div class="pre" id="pre"><button data-n="1" data-u="year">매년 (생일)</button><button data-n="1" data-u="lyear">매년 음력 (생신·제사)</button><button data-n="2" data-u="year">2년마다 (약정)</button><button data-n="1" data-u="month">매월</button><button data-n="1" data-u="week">매주</button></div></div>
  <div id="cw" class="hide"><label for="o">주행거리 (km, 선택)</label><input id="o" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
  <div id="g-ins" class="hide"><div class="sec sub on">보험 상세</div><input id="ik" type="hidden">
 <div class="row" style="margin-top:8px"><select id="ir"><option value="">갱신 여부</option><option value="비갱신">비갱신형 (납입 끝나면 보장만)</option><option value="갱신">갱신형 (실손 등 · 만기 없음)</option><option value="mix">일부 갱신 + 납입 혼합형</option></select><input id="iy" type="number" min="1" max="99" placeholder="갱신 주기(년)" class="hide"></div>
