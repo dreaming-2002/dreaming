@@ -7,7 +7,7 @@ const coKey=s=>{s=String(s||'');for(const tail of ['\\s*카드','(?!\\s*은행)'
 const coNm=k=>(CARDCO.find(c=>c.k===k)||{}).nm||'';
 const coDef=k=>(CARDCO.find(c=>c.k===k)||{}).d||14;
 const itCo=it=>it.co||coKey(it.nm);
-const txCo=t=>t.cn||(t.src==='sms'?'kb':t.src==='kakao'?'ss':'');
+const txCo=t=>t.cn||(t.src==='sms'?(/삼성/.test(t.raw||'')?'ss':'kb'):t.src==='kakao'?'ss':'');
 const bmOf=t=>t.bm||t.date.slice(0,7);
 const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
 // m월 사용분을 담을 카드 항목들(그 달 또는 다음 달에 있는 카드 항목, id 순 → 첫 항목이 '카드사 모름' 내역을 받음)

@@ -5,12 +5,12 @@ import android.content.SharedPreferences;
 
 /** 이 폰에만 저장되는 설정 (폰마다 읽을 카드가 다를 수 있음) */
 final class Prefs {
-    static final String DEF_SMS = "KB국민카드";
+    static final String DEF_SMS = "KB국민카드, 삼성카드";
     static final String DEF_KAKAO = "삼성카드";
     static final String DEF_PUSH = "현대카드, 농협, 신한카드, 청주페이";
 
     /** 기본 글자를 바꿀 때마다 1씩 올림 → 예전에 저장한 폰도 앱을 열면 알아서 맞춤 */
-    static final int DEF_VER = 2;
+    static final int DEF_VER = 3;
     private static boolean migrated;
 
     static SharedPreferences sp(Context c) {
@@ -19,21 +19,29 @@ final class Prefs {
         return p;
     }
 
-    /** 예전 저장값 고치기: 앱 푸시 칸에 새 기본 글자(농협·청주페이 등) 더하기,
-     *  농협은 이제 앱 푸시로 받으니 카드 문자 칸에서 빼기(같은 결제 두 번 방지), 쉼표·공백 정리 */
+    /** 예전 저장값 고치기 (앱을 열 때 한 번)
+     *  2: 앱 푸시 칸에 새 기본 글자(농협·청주페이 등) 더하기, 농협은 카드 문자 칸에서 빼기(두 번 방지), 쉼표·공백 정리
+     *  3: 삼성카드 알림이 카톡 → 문자로 바뀜(사용자 2026-12-17) → 카드 문자 칸에 삼성카드 더하기 */
     private static void migrate(SharedPreferences p) {
-        if (p.getInt("defv", 0) >= DEF_VER) return;
+        int v = p.getInt("defv", 0);
+        if (v >= DEF_VER) return;
         SharedPreferences.Editor e = p.edit();
-        if (p.contains("w_push")) e.putString("w_push", tidy(p.getString("w_push", "") + "," + DEF_PUSH));
-        if (p.contains("w_sms")) {
-            StringBuilder b = new StringBuilder();
-            for (String w : words(p.getString("w_sms", ""))) if (!squash(w).contains("농협")) b.append(w).append(',');
-            String v = tidy(b.toString());
-            e.putString("w_sms", v.isEmpty() ? DEF_SMS : v);
+        String sms = p.contains("w_sms") ? p.getString("w_sms", "") : null;
+        if (v < 2) {
+            if (p.contains("w_push")) e.putString("w_push", tidy(p.getString("w_push", "") + "," + DEF_PUSH));
+            if (sms != null) {
+                StringBuilder b = new StringBuilder();
+                for (String w : words(sms)) if (!squash(w).contains("농협")) b.append(w).append(',');
+                sms = tidy(b.toString());
+                if (sms.isEmpty()) sms = DEF_SMS;
+            }
+            if (p.contains("w_kakao")) e.putString("w_kakao", tidy(p.getString("w_kakao", "")));
+            if (p.contains("w_skip")) e.putString("w_skip", tidy(p.getString("w_skip", "")));
+            e.putBoolean("on_push", true);
         }
-        if (p.contains("w_kakao")) e.putString("w_kakao", tidy(p.getString("w_kakao", "")));
-        if (p.contains("w_skip")) e.putString("w_skip", tidy(p.getString("w_skip", "")));
-        e.putBoolean("on_push", true);
+        if (v < 3 && sms != null) sms = tidy(sms + ",삼성카드");
+        if (sms != null) e.putString("w_sms", sms);
+        e.putBoolean("on_sms", true);
         e.putInt("defv", DEF_VER).apply();
     }
 
