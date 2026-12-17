@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.67** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.68** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -54,6 +54,7 @@
 - 수입 거래(v10.45~): `t.type='in'`, `t.to` = 받은 사람('아빠'|'엄마'|'큰딸'|'작은딸', 없으면 은행 자동 입금은 아빠로 봄 `whoTo`), `t.rel` = 준 사람 관계(자녀 기준, 목록은 친가 할머니·삼촌·아빠 친척 / 외가 외할머니·외삼촌·엄마 친척만 — 사용자가 줄이라 함, 10.46), `shop` = 준 사람 이름·보낸 곳. 화면 표시는 `fromOf`=rel+shop. `t.why` = 준 이유(선택, v10.54~).
 - 자녀통장(v10.54~): 가계부 탭 '자녀통장' 보기. 별도 데이터 없이 수입 중 `whoTo(x)`가 큰딸/작은딸인 것을 모아 표시(`kidList`, `rKid`). 마지막 선택한 아이는 localStorage `kdc`.
 - 타이어 제조번호(v10.47~): 차계부 기록 `c.dot`='주주연연' 4자리(정비 항목에 '타이어'가 있을 때만 저장). `dotInfo(dot)`→{ym, age, mo}. 차마다 최신 DOT 1개만 '타이어 연식' 타일로 표시(앞뒤 구분 안 함).
+- 음력 반복 일정(v10.68~): `e.type='repeat'`, `e.unit='lyear'`, `e.lm`·`e.ld`=음력 월·일, `e.start`=첫 양력 날짜. 날짜 계산은 `stepE`/`occurs`(js/schedule.js, 표 `LUN` 2000~2070년 — 2070년 넘으면 표 추가). push-alarm.gs.txt에도 같은 표가 있음(둘 다 고칠 것).
 - 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료}`
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
@@ -155,6 +156,7 @@
 - 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
+- 10.68 음력 반복 일정: 휴대폰에서 생신·제사를 '매년 음력'으로 넣어 보기. ★로 휴대폰 알림을 받으려면 Apps Script에 새 push-alarm.gs.txt를 붙여넣어야 함(옛 코드는 음력 일정을 매달로 잘못 계산).
 - 10.67 수입·지출 비교: 휴대폰 달력 결제금액 보기에 '수입 − 결제' 줄, 가계부 탭 '📄 연간' 보고서 2쪽이 보기 좋은지 확인.
 
 ### 남은 할 일 (우선순위 순, 미구현)

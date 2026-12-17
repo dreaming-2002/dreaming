@@ -125,11 +125,25 @@ function step(s, k, u, n) {
   const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k * n * (u === 'year' ? 12 : 1), 1));
   t.setUTCDate(Math.min(d.getUTCDate(), dim(t.getUTCFullYear(), t.getUTCMonth()))); return ymd(t);
 }
+// 음력 반복(앱 v10.68~, unit 'lyear', lm·ld = 음력 월·일): 앱 js/schedule.js와 같은 표(2000~2070년)
+const LUN0 = 2000, LUN = 'z01ar,n446f,16010r,v021n,l247u,1300oa,s75ed,1c02as,110289,p558z,180239,x010t,m321p,14023x,u94a2,1d015e,1202p1,r55sa,1a02mi,z0239,o446l,16011y,v0245,l24a2,1401ci,s62w5,1b02w5,1102tm,q52hi,1702hn,x0122,m3251,150295,ub4lu,1d01g2,120279,r64ej,190217,y00x7,n5123,16012l,v0295,l25ea,1402oi,t75r9,1b02lh,100219,p5431,1800ja,w014l,m32p5,1502q1,v85ua,1d02vm,1202li,r621i,19021j,y00ye,n41bp,1601cl,w02x5,l32vm,1301ar,s746j,1b010r,z021n,p547u,18012i,x028l,m44ll,150289'.split(',').map(x => ({ o: parseInt(x.slice(0, -4), 36), l: parseInt(x.slice(-4, -3), 36), b: parseInt(x.slice(-3), 36) }));
+const lunLen = (q, i) => (q.b >> i & 1) ? 30 : 29;
+function lun2sol(y, m, d) {
+  const q = LUN[y - LUN0]; if (!q) return null;
+  const k = m - 1 + (q.l && m > q.l ? 1 : 0); let off = q.o;
+  for (let i = 0; i < k; i++) off += lunLen(q, i);
+  return ymd(new Date(Date.UTC(y, 0, 1 + off + Math.min(d, lunLen(q, k)) - 1)));
+}
+function lunYear(s) { const y = +s.slice(0, 4), q = LUN[y - LUN0]; if (!q) return null; return s < ymd(new Date(Date.UTC(y, 0, 1 + q.o))) ? y - 1 : y; }
+function stepE(e, k) {
+  if (e.unit !== 'lyear') return step(e.start, k, e.unit, e.n || 1);
+  const y = lunYear(e.start); return y == null ? null : lun2sol(y + k * (e.n || 1), e.lm, e.ld);
+}
 function nextOcc(e, t) {
   const dn = e.done || {};
   if (e.type === 'once') return e.start >= t && !dn[e.start] ? e.start : null;
   if (e.type === 'range') { const z = e.end || e.start; return z >= t && !dn[e.start] ? (e.start >= t ? e.start : t) : null; }
-  for (let k = 0; k < 3000; k++) { const x = step(e.start, k, e.unit, e.n || 1); if (x >= t) return x; }
+  for (let k = 0; k < 3000; k++) { const x = stepE(e, k); if (!x) return null; if (x >= t) return x; }
   return null;
 }
 

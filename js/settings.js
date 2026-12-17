@@ -156,7 +156,8 @@ function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,''
  by('e').forEach(id=>{const e=D[id];if(onlyKey&&!e.key)return;n++;
   const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);
   L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),'DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd)));
-  if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1))}
+  if(e.type==='repeat'&&e.unit==='lyear'){const R=[];for(let k=1;k<40;k++){const x=stepE(e,k);if(!x)break;R.push(icsD(x))}if(R.length)L.push('RDATE;VALUE=DATE:'+R.join(','))}
+  else if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1))}
   const memo=[e.cat,e.memo].filter(Boolean).join(' · ');if(memo)L.push('DESCRIPTION:'+icsEsc(memo));
   if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT15H','END:VALARM');
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT')});

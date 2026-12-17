@@ -1,17 +1,30 @@
 /* 일정 탭(달력·반복 일정·주요 일정·연동 알림) */
 /* schedule logic */
+/* 음력(v10.68~): 한국천문연구원 기준 2000~2070년 음력 표. 해마다 '설날 위치(1월1일부터 며칠째)+윤달(0=없음)+큰달(30일) 표시'를 36진수로 줄여 둠 */
+const LUN0=2000,LUN='z01ar,n446f,16010r,v021n,l247u,1300oa,s75ed,1c02as,110289,p558z,180239,x010t,m321p,14023x,u94a2,1d015e,1202p1,r55sa,1a02mi,z0239,o446l,16011y,v0245,l24a2,1401ci,s62w5,1b02w5,1102tm,q52hi,1702hn,x0122,m3251,150295,ub4lu,1d01g2,120279,r64ej,190217,y00x7,n5123,16012l,v0295,l25ea,1402oi,t75r9,1b02lh,100219,p5431,1800ja,w014l,m32p5,1502q1,v85ua,1d02vm,1202li,r621i,19021j,y00ye,n41bp,1601cl,w02x5,l32vm,1301ar,s746j,1b010r,z021n,p547u,18012i,x028l,m44ll,150289'.split(',').map(x=>({o:parseInt(x.slice(0,-4),36),l:parseInt(x.slice(-4,-3),36),b:parseInt(x.slice(-3),36)}));
+const lunNy=y=>{const q=LUN[y-LUN0];if(!q)return null;const d=new Date(y,0,1);d.setDate(1+q.o);return d};
+const lunLen=(q,i)=>q.b>>i&1?30:29;
+/* 음력 y년 m월 d일 → 양력 'YYYY-MM-DD' (윤달은 쓰지 않고 평달 기준, 30일이 없는 달은 29일) */
+function lun2sol(y,m,d){const q=LUN[y-LUN0],d0=lunNy(y);if(!q||!d0)return null;const k=m-1+(q.l&&m>q.l?1:0);let off=0;for(let i=0;i<k;i++)off+=lunLen(q,i);d0.setDate(d0.getDate()+off+Math.min(d,lunLen(q,k))-1);return ymd(d0)}
+const LSC={};
+/* 양력 → 음력 {y,m,d,l(윤달)} */
+function sol2lun(s){if(LSC[s]!==undefined)return LSC[s];const t=prs(s);let y=t.getFullYear(),n0=lunNy(y);if(n0&&t<n0){y--;n0=lunNy(y)}let r=null;
+ if(n0){const q=LUN[y-LUN0];let off=Math.round((t-n0)/864e5);for(let i=0;i<(q.l?13:12);i++){const L=lunLen(q,i);if(off<L){const lp=q.l&&i===q.l;r={y,m:i+1-(q.l&&i>=q.l?1:0),d:off+1,l:!!lp};break}off-=L}}
+ return LSC[s]=r}
+/* 반복 일정의 k번째 날짜(음력 반복은 lm·ld로) */
+function stepE(e,k){if(e.unit!=='lyear')return step(e.start,k,e.unit,e.n||1);const p=sol2lun(e.start);return p&&lun2sol(p.y+k*(e.n||1),e.lm,e.ld)}
 function step(s,k,u,n){const d=prs(s);if(u==='day'||u==='week'){d.setDate(d.getDate()+k*n*(u==='week'?7:1));return ymd(d)}
  const t=new Date(d.getFullYear(),d.getMonth()+k*n*(u==='year'?12:1),1);t.setDate(Math.min(d.getDate(),dim(t.getFullYear(),t.getMonth())));return ymd(t)}
 function occurs(e,d){if(e.type==='once')return e.start===d;if(e.type==='range')return e.start<=d&&d<=(e.end||e.start);
- if(d<e.start)return false;const u=e.unit,n=e.n||1;if(u==='day'||u==='week')return dd(d,e.start)%(n*(u==='week'?7:1))===0;
+ if(d<e.start)return false;const u=e.unit,n=e.n||1;if(u==='lyear'){const p=sol2lun(d),a=sol2lun(e.start);return !!(p&&a&&!p.l&&(p.y-a.y)%n===0&&p.m===e.lm&&lun2sol(p.y,e.lm,e.ld)===d)}if(u==='day'||u==='week')return dd(d,e.start)%(n*(u==='week'?7:1))===0;
  const a=prs(e.start),b=prs(d),m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
  return m%(n*(u==='year'?12:1))===0&&b.getDate()===Math.min(a.getDate(),dim(b.getFullYear(),b.getMonth()))}
 function overdue(e,t){const dn=e.done||{};
  if(e.type==='once')return e.start<t&&!dn[e.start]?{key:e.start,date:e.start}:null;
  if(e.type==='range'){const x=e.end||e.start;return x<t&&!dn[e.start]?{key:e.start,date:x}:null}
- let last=null;for(let k=0;k<3000;k++){const x=step(e.start,k,e.unit,e.n||1);if(x>=t)break;last=x}return last&&!dn[last]?{key:last,date:last}:null}
+ let last=null;for(let k=0;k<3000;k++){const x=stepE(e,k);if(!x||x>=t)break;last=x}return last&&!dn[last]?{key:last,date:last}:null}
 const keyOf=(e,d)=>e.type==='range'?e.start:d;
-const rtxt=e=>(e.n||1)===1?UE[e.unit]:(e.n+UN[e.unit]+'마다');
+const rtxt=e=>e.unit==='lyear'?((e.n||1)>1?e.n+'년마다':'매년')+' 음력 '+e.lm+'월 '+e.ld+'일':(e.n||1)===1?UE[e.unit]:(e.n+UN[e.unit]+'마다');
 const tagOf=e=>[e.cat,e.type==='repeat'?'반복 · '+rtxt(e):e.type==='range'?'기간 · '+e.start.slice(5)+' ~ '+(e.end||e.start).slice(5):''].filter(Boolean).join(' · ');
 function mark(id,key){const e=JSON.parse(JSON.stringify(D[id]));e.done=e.done||{};if(e.done[key])delete e.done[key];else e.done[key]=true;persist(id,e)}
 function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id],t);if(o)od.push({id,e:D[id],o})});od.sort((a,b)=>a.o.date<b.o.date?-1:1);
@@ -20,7 +33,7 @@ function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id]
 function nextOcc(e,t){const dn=e.done||{};
  if(e.type==='once')return e.start>=t&&!dn[e.start]?e.start:null;
  if(e.type==='range'){const z=e.end||e.start;return z>=t&&!dn[e.start]?(e.start>=t?e.start:t):null}
- for(let k=0;k<3000;k++){const x=step(e.start,k,e.unit,e.n||1);if(x>=t)return x}return null}
+ for(let k=0;k<3000;k++){const x=stepE(e,k);if(!x)return null;if(x>=t)return x}return null}
 let kpg=0,ksig='',kps=(()=>{try{return +localStorage.getItem('kps')||10}catch(e){return 10}})();
 function kBar(C,n){const pages=Math.max(1,Math.ceil(n/kps));if(kpg>=pages){kpg=pages-1}if(n<=5)return;const w=mk('div','');w.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap';
  const pv=mk('button','','‹'),nx=mk('button','','›'),sl=mk('select','');pv.style.cssText=nx.style.cssText='padding:5px 12px';pv.disabled=kpg<=0;nx.disabled=kpg>=pages-1;pv.onclick=()=>{kpg--;rKey()};nx.onclick=()=>{kpg++;rKey()};
