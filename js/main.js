@@ -13,12 +13,13 @@ $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?1
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
-$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;render()});
+$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;$('#dr1').value='';$('#dr2').value='';render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
 $$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
-['#dq','#dq1','#dq2'].forEach(k=>$(k).oninput=()=>rDet());
+$('#dq').oninput=()=>rDet();
 /* v10.56 검색칸은 🔍를 눌렀을 때만 펼침. 다시 누르면 검색어를 지우고 접음 */
-$('#dqb').onclick=()=>{const w=$('#dqw'),op=w.classList.contains('hide');w.classList.toggle('hide',!op);$('#dqb').classList.toggle('on',op);if(op)$('#dq').focus();else{['#dq','#dq1','#dq2'].forEach(k=>$(k).value='');rDet()}};
+$('#dqb').onclick=()=>{const w=$('#dqw'),op=w.classList.contains('hide');if(!op){dqClear();return}w.classList.remove('hide');$('#dqb').classList.add('on');$('#dq').focus()};
+$('#dqs').onchange=rDet;$('#dr1').onchange=dqRng;$('#dr2').onchange=dqRng;$('#drx').onclick=()=>{$('#dr1').value='';$('#dr2').value='';if(dper==='r')dper='m';rDet()};
 $('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
 $('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};
 $('#fg').onchange=fgc;
@@ -40,7 +41,6 @@ $('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').ch
 $$('#sg button').forEach(b=>b.onclick=()=>{if(b.dataset.sg==='all')sgv='all';else if(sgv==='all'){let k='ins';try{k=localStorage.getItem('sgf')||'ins'}catch(e){}sgv=k}sgSave();render()});
 $('#adx').onclick=()=>$('#addw').classList.remove('open');
 $('#addw').onclick=e=>{if(e.target.id==='addw')$('#addw').classList.remove('open')};
-$('#pastebtn').onclick=()=>{openSheet('led');$('#ptd').open=true;setTimeout(()=>$('#pt').focus(),60)};
 $$('#cv button').forEach(b=>b.onclick=()=>{calv=b.dataset.c;try{localStorage.setItem('calv',calv)}catch(e){}render()});
 $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});
 $$('#fv button').forEach(b=>b.onclick=()=>{fview=b.dataset.fv;render()});
