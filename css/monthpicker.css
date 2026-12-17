@@ -62,7 +62,7 @@ input[data-mp]{cursor:pointer}
 .chu code{flex:1;min-width:0;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-family:inherit;font-size:12px;line-height:1.2;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chu button{flex:none;height:32px;padding:0 12px;font-size:12.5px;font-weight:600}
 /* v10.8 세부내역 검색·금액 필터 */
-.dqr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.8fr);gap:6px;margin-top:10px}
+.dqr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .dqr input{min-width:0}
 .dqh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 6px;font-size:12.5px;color:var(--sub)}
 .dqh button{flex:none;height:28px;padding:0 10px;font-size:12px}
@@ -318,3 +318,8 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 @media(max-width:379px){.hero.h3 .hb3{gap:6px}.hero.h3 .hb3 .hb{padding:8px 8px}.hero.h3 .hb3 .hb b{font-size:14px}}
 #car .hero.h3 #cimg{width:84px;top:12px;right:16px}#car .hero.h3 #cimg.ph{width:70px}#car .hero.h3 #cimg img{height:44px}
 #car .hero.h3 .row{margin-top:10px!important}
+/* v10.84 세부내역 검색: 검색창 하나 + 정렬(▾), 아래 줄 기간 조회(시작~끝 달) */
+.dqr select{width:auto;min-width:104px;padding-right:26px}
+.dqp{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--sub)}
+.dqp span{flex:none}.dqp input{flex:1;min-width:0;text-align:center;cursor:pointer}
+.dqp button{flex:none;height:36px;padding:0 10px;font-size:12px}

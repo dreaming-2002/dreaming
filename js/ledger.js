@@ -2,7 +2,7 @@
 /* ledger */
 /* 가계부 맨 위 '몇 월 가계부' 제목(v10.15): 월을 크게, 연도는 작게 */
 function lmSet(t){const e=$('#lm');e.replaceChildren(mk('small','',lmo.getFullYear()+'년'),mk('b','',(lmo.getMonth()+1)+'월 '+t))}
-function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv===lvw));$('#lsimple').classList.toggle('hide',lvw!=='s');$('#ldet').classList.toggle('hide',lvw!=='d');$('#lkid').classList.toggle('hide',lvw!=='k');$('#lyr').classList.toggle('hide',lvw!=='y');$('#lhg').classList.add('hide');if(lvw==='d'){rDet();rCardMk()}const ym=ymd(lmo).slice(0,7);lmSet('세부내역');
+function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv===lvw));$('#lsimple').classList.toggle('hide',lvw!=='s');$('#ldet').classList.toggle('hide',lvw!=='d');$('#lkid').classList.toggle('hide',lvw!=='k');$('#lyr').classList.toggle('hide',lvw!=='y');$('#lhg').classList.add('hide');if(lvw==='d')rDet();const ym=ymd(lmo).slice(0,7);lmSet('세부내역');
  const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  let o=0;const n=inSum(ym).tot,cs={};L.forEach(x=>{if(x.type!=='in'){o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
  $('#lo').textContent=won(o);$('#li').textContent=won(n);$('#lb').textContent=(n-o<0?'-':'')+won(Math.abs(n-o));
@@ -208,16 +208,21 @@ function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent
 /* ledger detail */
 const shN=x=>x.shop||'(사용처 미입력)';
 function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[unInv(x.shop).trim()]={cat:x.cat,type:x.type}});return M}
+/* v10.84 기간: m=선택한 달, y=올해, r=🔍 안 '기간' 칸에서 고른 시작~끝 달 ('전체' 버튼은 뺌) */
+const perOk=(x,ym,yr)=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):dper==='r'?(m=>m>=$('#dr1').value&&m<=$('#dr2').value)(x.date.slice(0,7)):true;
+const perNm=(ym,yr)=>{if(dper==='m')return mmOf(ym)+'월';if(dper==='y')return yr+'년';if(dper==='r'){const f=v=>v.slice(0,4)+'.'+(+v.slice(5)),a=$('#dr1').value,b=$('#dr2').value;return a===b?f(a):f(a)+'~'+f(b)}return '전체'};
+function dqClear(){['#dq','#dr1','#dr2'].forEach(k=>$(k).value='');$('#dqw').classList.add('hide');$('#dqb').classList.remove('on');if(dper==='r')dper='m';rDet()}
+function dqRng(){const a=$('#dr1'),b=$('#dr2');if(!a.value)a.value=b.value;if(!b.value)b.value=a.value;if(a.value>b.value){const t=a.value;a.value=b.value;b.value=t}dper='r';rDet()}
 function rDet(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
- const a1=Math.max(0,+$('#dq1').value||0),a2=Math.max(0,+$('#dq2').value||0),match=x=>(!q||(shN(x)+' '+(x.memo||'')+' '+x.cat).toLowerCase().includes(q))&&(!a1||x.amt>=a1)&&(!a2||x.amt<=a2);
- const P1=A.filter(x=>(dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true)&&match(x));
+ const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
+ const P1=A.filter(x=>perOk(x,ym,yr)&&match(x));
  const pym=prevYm(ym),PS={};if(dper==='m'&&!isTest(pym))A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
  const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
  const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
- $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));
- if(q||a1||a2)rDetFind(ym,yr,match);else if(dsv==='d')rDetDays(ym,yr,P1);else if(dsv==='a')rDetAmt(ym,yr,P1);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
+ $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));$('#dsv').classList.toggle('hide',!!q);
+ if(q)rDetFind(ym,yr,match);else if(dsv==='d')rDetDays(ym,yr,P1);else if(dsv==='a')rDetAmt(ym,yr,P1);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
  $('#dt').textContent='분류별 지출 · '+won(tot)+' ('+rows.length+'개 분류)';
  const Dl=$('#dl');Dl.innerHTML='';if(!rows.length)Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));
  rows.forEach(([k,v,sum])=>{const open=dsel===k,box=mk('div','cat'+(open?' open':'')),r=mk('div','item'),w=mk('div','it');
@@ -257,11 +262,11 @@ function rDetTiles(ym,rows,tot,PS,sm){const Dl=$('#dl');Dl.innerHTML='';
 /* v10.51 세부내역 '일자별': 고른 기간의 지출+수입을 날짜별로 묶어 최신 날짜부터 (자동 입력 확인용) */
 let dsv=(()=>{try{return localStorage.getItem('dsv')||'c'}catch(e){return 'c'}})();
 const setDsv=v=>{dsv=v;try{localStorage.setItem('dsv',v)}catch(e){}rDet()};
-function rDetDays(ym,yr,P1){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
+function rDetDays(ym,yr,P1){const pf=x=>perOk(x,ym,yr);
  const I=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&pf(x));
  const R=P1.concat(I).filter(x=>x.date).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:a.id>b.id?-1:0));
  const so=P1.reduce((s,x)=>s+x.amt,0),si=I.reduce((s,x)=>s+x.amt,0);
- $('#dt').textContent=(dper==='m'?mmOf(ym)+'월':dper==='y'?yr+'년':'전체')+' 일자별 · '+R.length+'건';
+ $('#dt').textContent=perNm(ym,yr)+' 일자별 · '+R.length+'건';
  const Dl=$('#dl');Dl.innerHTML='';
  const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출'+(si?' · 수입 +'+won(si):'')));hd.appendChild(hl);Dl.appendChild(hd);
  if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 내역이 없어요.'));return}
@@ -272,20 +277,20 @@ function rDetDays(ym,yr,P1){const pf=x=>dper==='m'?x.date.startsWith(ym):dper===
    const tg=mk('div','tag');if(!inn){const c=mk('span','ddc',x.cat);c.style.setProperty('--c',catC(x.cat));tg.appendChild(c)}else tg.appendChild(mk('span','ddc in','수입'));
    const nt=[inn?x.cat:'',x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ');if(nt)tg.appendChild(document.createTextNode(' '+nt));w.appendChild(tg);
    w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));Dl.appendChild(r)})});
- if(R.length>400)Dl.appendChild(mk('div','empty','최근 400건만 보여요. 위에서 기간을 "선택한 달"로 좁혀 보세요.'))}
+ if(R.length>400)Dl.appendChild(mk('div','empty','최근 400건만 보여요. 위에서 기간을 좁혀 보세요.'))}
 /* v10.8 세부내역 검색: 검색어·금액이 있으면 분류별 묶음 대신 찾은 내역을 날짜순으로 바로 보여줌 (수입 포함) */
-function rDetFind(ym,yr,match){const pf=x=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):true;
- const R=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date&&pf(x)&&match(x)).sort((a,b)=>dsv==='a'?(b.amt||0)-(a.amt||0)||(a.date<b.date?1:-1):a.date<b.date?1:a.date>b.date?-1:0);
+function rDetFind(ym,yr,match){const pf=x=>perOk(x,ym,yr);
+ const R=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date&&pf(x)&&match(x)).sort((a,b)=>{const so=$('#dqs').value,dd=a.date<b.date?1:a.date>b.date?-1:0;return so==='h'?(b.amt||0)-(a.amt||0)||dd:so==='l'?(a.amt||0)-(b.amt||0)||dd:so==='o'?-dd:dd});
  const so=R.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amt,0),si=R.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0);
- $('#dt').textContent='검색 결과 '+R.length+'건'+(dsv==='a'?' (금액순)':'')+' · 지출 '+won(so)+(si?' · 수입 '+won(si):'');
+ $('#dt').textContent='검색 결과 '+R.length+'건 · 지출 '+won(so)+(si?' · 수입 '+won(si):'');
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','dqh'),cl=mk('button','','검색 지우기');
- hd.appendChild(mk('span','',(dper==='m'?mmOf(ym)+'월':dper==='y'?yr+'년':'전체 기간')+'에서 찾았어요'+(dper!=='a'?' · 더 찾으려면 위에서 "전체"':'')));
- cl.onclick=()=>{['#dq','#dq1','#dq2'].forEach(k=>$(k).value='');$('#dqw').classList.add('hide');$('#dqb').classList.remove('on');rDet()};hd.appendChild(cl);Dl.appendChild(hd);
+ hd.appendChild(mk('span','',perNm(ym,yr)+'에서 찾았어요'+(dper!=='r'?' · 옛날 내역은 "기간"을 고르세요':'')));
+ cl.onclick=dqClear;hd.appendChild(cl);Dl.appendChild(hd);
  if(!R.length)Dl.appendChild(mk('div','empty','찾는 내역이 없어요.'));
  R.slice(0,300).forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(x.auto?'📩 ':'')+(x.shop||x.cat)));
   w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('led',x.id);
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'')+won(x.amt)));Dl.appendChild(r)});
- if(R.length>300)Dl.appendChild(mk('div','empty','최근 300건만 보여요. 검색어나 금액을 더 좁혀 보세요.'))}
+ if(R.length>300)Dl.appendChild(mk('div','empty','최근 300건만 보여요. 검색어나 기간을 더 좁혀 보세요.'))}
 /* v10.69 세부내역 '금액순': 고른 기간 지출을 큰 금액부터 (할부는 매달 나눈 금액 기준) */
 function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)||(a.date<b.date?1:-1)),so=R.reduce((s,x)=>s+(x.amt||0),0);
  $('#dt').textContent='금액순 · '+R.length+'건';
@@ -360,9 +365,3 @@ function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=l
  w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
  b.onclick=()=>{openSheet('fx');$('#fn').value='학원비';$('#fg').value='ins';$('#fd').value=1;$('#fo').value='청주페이';fgc();setTimeout(()=>$('#a').focus(),80)};
  x.onclick=()=>{try{localStorage.setItem('acadNo','1')}catch(e){}w.remove()};r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}
-let cmArm=false;
-function rCardMk(){const B=$('#cardmk'),ym=ymd(lmo).slice(0,7),X=['주거·통신','보험','대출'];
- const L=by('t').filter(i=>{const x=D[i];return x.type==='out'&&!x.card&&x.date&&x.date.startsWith(ym)&&(x.shop||'').trim()&&!X.includes(x.cat)});
- if(!L.length){B.classList.add('hide');return}B.classList.remove('hide');const sum=L.reduce((a,i)=>a+D[i].amt,0);
- B.textContent=cmArm?'정말 반영할까요? 한 번 더 누르세요 ('+L.length+'건)':'📩 '+mmOf(ym)+'월 사용처 있는 내역 '+L.length+'건 ('+won(sum)+')을 카드 사용액에 반영';
- B.onclick=async()=>{if(!cmArm){cmArm=true;rCardMk();setTimeout(()=>{if(cmArm){cmArm=false;rCardMk()}},5000);return}cmArm=false;B.disabled=true;try{await makeBackup('pre');await bulk(L.map(i=>[i,{...D[i],card:true}]),[]);toast(L.length+'건을 카드 사용액에 반영했어요.')}catch(e){toast('실패: '+(e.code||e.message))}B.disabled=false}}
