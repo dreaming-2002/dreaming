@@ -106,12 +106,14 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
  T.appendChild(grid)}
 const mmOf=ym=>+ym.split('-')[1];
 /* v10.69 가계부 맨 위 '이번 달 수입' 줄: 수입(임금만/임금+기타) 크게, 임금·기타 따로, 별도수입은 합계 밖 */
-/* v10.77 가계부 위 금액은 결제·사용·수입 세 칸 한 줄, 자세한 내용(전월 대비·임금/기타·설명)은 '전월 대비 ▾' 줄이나 수입 칸을 눌러 펼침(이 기기에 기억 lhd) */
+/* v10.77 가계부 위 금액은 결제·사용·수입 세 칸 한 줄, 자세한 내용(전월 대비·임금/기타·설명)은 '전월 대비 ▾' 줄을 눌러 펼침(이 기기에 기억 lhd) */
 let lhdo=(()=>{try{return localStorage.getItem('lhd')==='1'}catch(e){return false}})();
 const hbW=(q,v)=>$(q).replaceChildren(won(v).replace(/원$/,''),mk('i','','원'));
 function lhdT(){lhdo=!lhdo;try{localStorage.setItem('lhd',lhdo?'1':'0')}catch(e){}render()}
-function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';$('#hbil').textContent='💰 '+incN();hbW('#hbim',incT(o));$('#hbib').classList.toggle('op',lhdo);$('#lhd').classList.toggle('hide',!lhdo);const a=mk('div','hir');a.append(mk('span','','💰 '+mmOf(ym)+'월 '+incN()),mk('b','',won(incT(o))));E.append(a,incSw());
- E.appendChild(mk('small','',inBrk(o)+(o.own?' · 별도수입 '+won(o.own):'')))}
+function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';$('#hbil').textContent='💰 '+(incv==='w'?'임금':'임금+기타')+' ⇄';hbW('#hbim',incT(o));$('#lhd').classList.toggle('hide',!lhdo);
+ E.appendChild(mk('small','',mmOf(ym)+'월 수입 · '+inBrk(o)+(o.own?' · 별도수입 '+won(o.own):'')))}
+/* v10.79 수입 칸은 누를 때마다 임금 ↔ 임금+기타 (사용자 요청: 펼치지 말고 바로 바꾸기) */
+const hbInc=()=>setIncv(incv==='w'?'a':'w');
 /* 고정비 납부 방법(v10.11~): f.pc = 카드 고정 항목 id → 결제금액 달력에서 다음 달 그 카드 납입일에 합산 */
 const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
 const cAct=(c,m)=>m>=c.st&&(!c.en||m<=c.en)&&curV(c,m);
