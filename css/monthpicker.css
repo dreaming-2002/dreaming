@@ -330,3 +330,8 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .dtr{gap:6px}.dtr #dnf{flex:none;padding:6px 9px;font-size:12px;border-radius:999px;height:auto;min-height:0;white-space:nowrap}
 .dtr #dnf.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 @media(max-width:1023px){#dsv button{padding:8px 8px;font-size:13.5px}#dsv{padding:3px}}
+/* 차량 관리 (v11.2) */
+.carw{display:flex;align-items:center;gap:6px;padding:8px 0 2px;border-top:1px solid var(--line)}.carw.dim input{opacity:.5}
+.carw input{flex:1;min-width:0;height:38px;padding:6px 9px}.carw select{flex:none;width:auto;height:38px;padding:4px 6px}
+.carw button{flex:none;height:38px;padding:0 11px;border-radius:10px}.carw .cup{width:38px;padding:0}.carw .cup:disabled{opacity:.3}.carw .cdel{color:var(--warn,#E5484D)}
+.tag.cars{margin:2px 0 6px;font-size:11.5px}.carw.cadd{border-top:0;padding-top:2px}.carw.cadd input:nth-child(2){flex:.7}

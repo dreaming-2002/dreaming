@@ -11,7 +11,6 @@ $('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
 $('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-(lvw==='y'?12:1),1);render()};
 $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?12:1),1);render()};
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
-$$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
 $$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
@@ -45,7 +44,7 @@ $$('#cv button').forEach(b=>b.onclick=()=>{calv=b.dataset.c;try{localStorage.set
 $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.dataset.k;render()});
 $$('#lhb .hb[data-b]').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});$('#hbib').onclick=hbInc;$('#lbd').onclick=lhdT;
 $('#cimg').onclick=()=>$('#pf').click();
-$('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist('p'+VID[cvh][1],{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
+$('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist(photoId(cvh),{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
 $('#sp').onchange=()=>{const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
@@ -89,7 +88,7 @@ new MutationObserver(()=>{if(vgPend&&!$('#sheet').classList.contains('open')){vg
 /* 알림 상자를 '닫기'로 지우면 '확인할 것 N건' 숫자도 바로 맞춤(v10.15) */
 new MutationObserver(R=>{if(R.some(r=>[...r.removedNodes].some(n=>n.classList&&n.classList.contains('alert'))))alFold()}).observe($('#alerts'),{childList:true});
 $('#dot').oninput=dotVis;
-$('#v').onchange=()=>{if($('#tg .kmb.on')){const ov=D[VID[$('#v').value]];$('#o').value=ov&&ov.km||''}};
+$('#v').onchange=()=>{if($('#tg .kmb.on')){const ov=D[vidOf($('#v').value)];$('#o').value=ov&&ov.km||''}};
 $('#dpb').onclick=()=>{$('#dqpw').classList.toggle('hide');rDet()};// v10.99 기간은 버튼을 눌러야 펼침
 $('#dnf').onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};// v10.98 세부내역 고정비 빼기
 $('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시

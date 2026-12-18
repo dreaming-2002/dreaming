@@ -42,6 +42,32 @@ function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),a
  b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
  n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
+/* 차량 관리 (v11.2): zCfg.cars=[{k,nm,s,h}] — k=기록(c.veh)에 저장되는 값(옛 차 3대는 이름 그대로, 새 차는 'n…'), nm=보이는 이름(바꿔도 기록은 안 고침), s=그림(CAR 키), h=보관(차 선택에서만 숨김). 주행거리 문서 vidOf, 사진 photoId */
+const CARS0=[{k:'소나타',nm:'소나타',s:'소나타'},{k:'i30',nm:'i30',s:'i30'},{k:'투싼',nm:'투싼',s:'투싼'}],CSHAPE=[['소나타','세단'],['i30','해치백'],['투싼','SUV']];
+const carList=()=>{const c=(D['zCfg']||{}).cars;return Array.isArray(c)&&c.length?c:CARS0},carAct=()=>carList().filter(x=>!x.h);
+const carNm=k=>{const x=carList().find(y=>y.k===k);return x?(x.nm||k):k};
+const vidOf=k=>VID[k]||('v'+k),photoId=k=>'p'+vidOf(k).slice(1);
+const carSvg=k=>{const x=carList().find(y=>y.k===k);return CAR[x&&x.s||k]||CAR['소나타']};
+function carFix(){const A=carAct();if(A.length&&!A.some(x=>x.k===cvh))cvh=A[0].k}
+function carOpts(cur){const L=carList().filter(x=>!x.h||x.k===cur);$('#v').replaceChildren(...L.map(x=>{const o=mk('option','',(x.nm||x.k)+(x.h?' (보관)':''));o.value=x.k;return o}))}
+function carSave(L,msg){persist('zCfg',{...cfgGet(),cars:L.map(x=>({...x}))});if(msg)toast(msg)}
+function rCarm(){const W=$('#carl');if(!W)return;const L=carList().map(x=>({...x})),A=L.filter(x=>!x.h),cnt=k=>by('c').filter(i=>D[i].veh===k).length,nmOf=x=>x.nm||x.k;
+ $('#carst').textContent='차 '+A.length+'대'+(L.length>A.length?' · 보관 '+(L.length-A.length):'');W.innerHTML='';
+ const shSel=v=>{const s=mk('select');CSHAPE.forEach(([k,t])=>{const o=mk('option','',t);o.value=k;s.appendChild(o)});s.value=v;s.title='그림 모양';return s};
+ L.forEach((x,i)=>{const r=mk('div','carw'+(x.h?' dim':'')),n=mk('input'),sh=shSel(x.s||x.k),up=mk('button','cup','↑'),hb=mk('button','',x.h?'꺼내기':'보관'),c=cnt(x.k);
+  n.value=nmOf(x);n.maxLength=12;n.title='이름 (바꿔도 기록은 그대로)';
+  n.onchange=()=>{const v=n.value.trim();if(!v||v===nmOf(x)){n.value=nmOf(x);return}if(L.some((y,j)=>j!==i&&nmOf(y)===v)){toast('같은 이름의 차가 있어요.');n.value=nmOf(x);return}L[i].nm=v;carSave(L,'이름을 바꿨어요.')};
+  sh.onchange=()=>{L[i].s=sh.value;carSave(L)};
+  up.disabled=i===0;up.title='위로';up.onclick=()=>{[L[i-1],L[i]]=[L[i],L[i-1]];carSave(L)};
+  hb.onclick=()=>{if(!x.h&&A.length<2){toast('차가 1대는 있어야 해요.');return}L[i].h=!x.h;carSave(L,nmOf(x)+(x.h?' 다시 꺼냈어요.':' 보관했어요. 기록은 그대로 있어요.'))};
+  r.append(n,sh,up,hb);
+  if(x.h&&!c){const d=mk('button','cdel','삭제');d.title='정비 기록이 없는 차만 지울 수 있어요';d.onclick=()=>{if(!confirm(nmOf(x)+' — 목록에서 지울까요? (정비 기록 없음)'))return;L.splice(i,1);carSave(L,'지웠어요.')};r.appendChild(d)}
+  W.appendChild(r);W.appendChild(mk('div','tag cars',(x.h?'보관 중 · ':'')+'정비 기록 '+c+'건'))});
+ const ad=mk('div','carw cadd'),n=mk('input'),k=mk('input'),sh=shSel('소나타'),b=mk('button','','추가');n.placeholder='새 차 이름';n.maxLength=12;k.type='text';k.inputMode='numeric';k.placeholder='지금 km';k.title='지금 주행거리 (선택)';
+ b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(L.some(y=>nmOf(y)===nm)){toast('같은 이름의 차가 있어요.');return}
+  const key='n'+Date.now().toString(36),km=parseInt(k.value.replace(/[^\d]/g,''))||0;L.push({k:key,nm,s:sh.value});if(km>0)persist(vidOf(key),{veh:key,km,date:TD()});cvh=key;carSave(L,nm+' 추가했어요. 차계부에서 볼 수 있어요.')};
+ W.appendChild(mk('div','nth','새 차 추가'));ad.append(n,k,sh,b);W.appendChild(ad)}
+
 /* 타이어 제조번호(DOT 끝 4자리 '주주연연') → 제조 연월·지난 기간 (v10.47) */
 function dotInfo(s){const m=/^(\d\d)(\d\d)$/.exec(String(s||'').trim());if(!m)return null;const w=+m[1],y=2000+ +m[2];if(w<1||w>53)return null;
  const d=new Date(y,0,1+(w-1)*7+3),now=new Date();if(d>now)return null;let mo=(now.getFullYear()-d.getFullYear())*12+now.getMonth()-d.getMonth();if(now.getDate()<d.getDate())mo--;mo=Math.max(0,mo);
@@ -49,14 +75,14 @@ function dotInfo(s){const m=/^(\d\d)(\d\d)$/.exec(String(s||'').trim());if(!m)re
 function kmVis(){const ko=!!$('#tg .kmb.on');$('#sheet .box').classList.toggle('ko',ko);$('#cw label').textContent=ko?'현재 주행거리 (km)':'주행거리 (km, 선택)';$('#tgh').textContent=ko?'항목':'정비 항목 (여러 개 선택)';hintify();dotVis()}
 function dotVis(){const on=[...$$('#tg .on')].some(b=>b.textContent==='타이어');$('#dotw').classList.toggle('hide',!on);const v=$('#dot').value.trim(),i=v?dotInfo(v):null;$('#doti').textContent=i?i.ym+' 제조 · '+i.age+' 지남':v.length===4?'4자리를 확인해 주세요 (앞 2자리 주, 뒤 2자리 연도)':''}
 const sd2=d=>d.slice(2).replace(/-/g,'.');
-function rCar2(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
+function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=mk('button',x.k===cvh?'on':'',x.nm||x.k);b.onclick=()=>{cvh=x.k;hf='전체';render()};return b}));
  const L=by('c').map(i=>({id:i,...D[i]})).filter(x=>x.veh===cvh).sort((a,b)=>(a.km||0)-(b.km||0)||(a.date<b.date?-1:1));
- const ov=D[VID[cvh]],hv=ov&&ov.km>0,kd=L.filter(x=>x.date&&x.km>0).map(x=>({date:x.date,km:x.km}));if(hv)kd.push({date:ov.date,km:ov.km});kd.sort((a,b)=>a.date<b.date?-1:1);let pd=0,est=0;
+ const ov=D[vidOf(cvh)],hv=ov&&ov.km>0,kd=L.filter(x=>x.date&&x.km>0).map(x=>({date:x.date,km:x.km}));if(hv)kd.push({date:ov.date,km:ov.km});kd.sort((a,b)=>a.date<b.date?-1:1);let pd=0,est=0;
  const mxk=Math.max(0,...L.map(x=>x.km||0));est=hv?Math.max(ov.km,mxk):mxk;
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
  $('#cm').textContent=est?fm(est)+' km':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 지금 주행거리는 ＋추가에서':'지금 주행거리는 ＋추가 → 🚗 주행거리';
  $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?' · 입력 '+sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'';$('#ck').textContent=L.length+'건';
- const im=$('#cimg');im.className='';im.innerHTML=CAR[cvh]||''
+ const im=$('#cimg');im.className='';im.innerHTML=carSvg(cvh)
  const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
   const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,own=HK.length>1,iv=own?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
   const HD=H.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=HD.length?HD[HD.length-1]:null,mo=MO[t]||0,nd=mo>0&&ld?addMo(ld.date,mo):null,dr=nd?dd(nd,TD()):null;
@@ -104,4 +130,4 @@ function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.datase
   w.appendChild(mk('div','tag',[x.date?sd2(x.date):'날짜 미기재',x.km?fm(x.km)+'km':'',hf!=='전체'&&gp(x)?'+'+fm(gp(x))+'km':'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>openSheet('car',x.id);r.append(w);if(x.amt)r.appendChild(mk('div','amt',won(x.amt)));Cl.appendChild(r)})}
 function carPhoto(file){if(!file)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const W=720,sc=Math.min(1,W/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>420000&&q>.4){q-=.1;u=c.toDataURL('image/jpeg',q)}
-  persist('p'+VID[cvh][1],{img:u,veh:cvh});toast(cvh+' 사진을 저장했어요.')};im.onerror=()=>toast('사진을 읽지 못했어요.');im.src=r.result};r.readAsDataURL(file)}
+  persist(photoId(cvh),{img:u,veh:cvh});toast(carNm(cvh)+' 사진을 저장했어요.')};im.onerror=()=>toast('사진을 읽지 못했어요.');im.src=r.result};r.readAsDataURL(file)}
