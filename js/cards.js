@@ -81,9 +81,10 @@ function cbFill(e,ym){const W=$('#cbw');if(!W)return;W.innerHTML='';if(!e||!edId
   if(b.src==='결제예정 문자'){const s2=mk('div','sbt'),rm=mk('button','wide','문자 청구액 지우기');rm.onclick=()=>{const c=D[edId],bl={...(c.bl||{})};delete bl[ym];persist(edId,{...c,bl});cbFill(D[edId],ym)};s2.appendChild(rm);W.appendChild(s2)}}}
 // v11.4 카드 결제 마감: 결제월 19일(카드 대금이 다 빠진 뒤)부터, 명세서와 내역 합계가 1,000원 넘게 다르면 얼마로 마감할지 고름 (사용자 2026-12-18)
 // f.cl[결제월]={k:'b'(명세서)|'t'(내역 합계), df:명세서-내역, at} — 사용 내역은 안 고침. 'b'면 차이는 청구할인(df<0)·연회비/이자 등(df>0)
-const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=df=>df<0?'카드할인':'연회비·이자 등';
+const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=df=>df<0?'카드할인':df<=BILLTOL?'알림서비스':'연회비·이자 등';
 // 명세서로 마감한 달: 사용월(결제월 전달)에 '카드할인'(−)·'연회비·이자 등'(+) 줄 → 사용 합계 = 결제금액 (화면 계산만, 저장 안 함. 사용자 2026-12-18)
-function clAdj(it,m){const py=ymAdd(m,1),o=clOf(it,py);if(!o||o.k!=='b')return 0;const b=billOf(it,py);if(!b)return 0;const df=b.a-expOf(it,py);return billOff(df)?df:0}
+// 11.9 명세서가 1,000원 이하로 더 많으면(카드 문자 알림서비스 300원 등, 사용 내역엔 없음) 마감 질문 없이 사용월에 '알림서비스' 줄을 자동으로(사용자 2026-12-18)
+function clAdj(it,m){const py=ymAdd(m,1),b=billOf(it,py);if(!b)return 0;const df=b.a-expOf(it,py);if(df>0&&billNear(df))return df;const o=clOf(it,py);if(!o||o.k!=='b')return 0;return billOff(df)?df:0}
 function setCl(id,ym,k){const c=D[id],b=billOf({id,...c},ym);if(!b)return;const df=b.a-expOf({id,...c},ym),o=clOf(c,ym);if(o&&o.k===k)return;persist(id,{...c,cl:{...(c.cl||{}),[ym]:{k,df,at:TD()}}})}
 function clRows(ym){const L=[];by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym)||clOf(c,ym))return;const b=(c.bl||{})[ym];if(!b||b.ok)return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
 function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD(),cur=td.slice(0,7),M=[prevYm(cur)];if(+td.slice(8)>=CLDAY)M.push(cur);
