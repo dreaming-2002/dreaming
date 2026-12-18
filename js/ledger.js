@@ -107,7 +107,7 @@ const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g=
 /* v10.12~: 카드 사용 내역은 카드사별 카드 항목에 나눠 담음(cardsIn/txItem, js/cards.js). 결제는 미매입 이월(bm) 반영, 실제 청구액(직접 입력 p / 결제예정 문자 bl)이 있으면 그 금액에서 이 카드 자동납부 고정비를 뺀 만큼 */
 // 10.93 결제 알림으로 확인된 달은 실제 금액(통신비처럼 매달 다른 것)으로 셈
 const cfAmt=(it,v,ym)=>{const c=cfV(it.id,ym);return c&&c.a!=null?c.a:v.a};
-const payOf=(it,v,ym)=>{if(it.g!=='card')return cfAmt(it,v,ym);const b=billOf(it,ym),pm=prevYm(ym);return b?Math.max(0,b.a-pcSum(it.id,pm)):((it.u||{})[pm]||0)+cSum(it,pm,true)};
+const payOf=(it,v,ym)=>{if(it.g!=='card')return cfAmt(it,v,ym);const b=((it.cl||{})[ym]||{}).k==='t'?null:billOf(it,ym),pm=prevYm(ym);return b?Math.max(0,b.a-pcSum(it.id,pm)):((it.u||{})[pm]||0)+cSum(it,pm,true)};
 const useOf=(it,v,ym)=>it.g==='card'?(((it.u||{})[ym]||0)+cSum(it,ym,false)):cfAmt(it,v,ym);
 function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt');
  [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['pcd','카드로 내는 고정비','#0891B2'],['ins','고정비','#D97706']].forEach(([g,nm,col])=>{const L=c.L.filter(x=>fxGk(x.it,ym)===g);if(!L.length)return;
