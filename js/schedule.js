@@ -58,8 +58,8 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
   if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}return}
   if(mode==='pay'&&pcAt(it,ym)&&cAct(D[pcAt(it,ym)],ymAdd(ym,1)))return;
   const a=mode==='use'?useOf(it,v,ym):payOf(it,v,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):{d:v.d},bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.sh?' · '+v.d+'일이 주말이라 다음 영업일':'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(pcAt(it,ym)?'카드 · '+D[pcAt(it,ym)].nm+' · ':'')+'고정비',fx:!cd})});
- if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcAt(it,pm);if(!ci||!(v.a>0))return;const c=D[ci],cv=cAct(c,ym);
-  if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:v.a,ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분',fx:true})})}
+ if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcAt(it,pm);if(!ci||!(cfAmt(it,v,pm)>0))return;const c=D[ci],cv=cAct(c,ym);
+  if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:cfAmt(it,v,pm),ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분',fx:true})})}
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:'별도 관리'})});
  if(mode==='use'&&FL.some(({it})=>it.g==='card'&&cardLead(it,ym)))cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}

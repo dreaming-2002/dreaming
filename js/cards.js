@@ -18,7 +18,7 @@ function cTx(it,m,pay){const L=cardsIn(m);if(!L.includes(it.id))return[];return 
 const cSum=(it,m,pay)=>cTx(it,m,pay).reduce((s,i)=>s+(D[i].amt||0),0);
 // 이 카드로 자동납부되는 고정비(m월분) 합계
 // 10.92: 이번 달 카드 결제 알림으로 확인된 고정비·별도 항목(학원비를 신용카드로 낸 달 등, cf[m].c)도 그 카드 청구에 포함
-const pcSum=(cid,m)=>fxList(m).reduce((s,{it,v})=>{if(pcAt(it,m)!==cid)return s;const c=!pcOf(it)&&cfV(it.id,m);return s+(c&&c.a!=null?c.a:v.a)},0)+vxList(m).reduce((s,x)=>{const c=cfV(x.id,m);return s+(c&&c.c===cid?(c.a!=null?c.a:x.a):0)},0);
+const pcSum=(cid,m)=>fxList(m).reduce((s,{it,v})=>pcAt(it,m)===cid?s+cfAmt(it,v,m):s,0)+vxList(m).reduce((s,x)=>{const c=cfV(x.id,m);return s+(c&&c.c===cid?(c.a!=null?c.a:x.a):0)},0);
 // 실제 청구액: 직접 입력(p) > 결제예정 문자(bl). 둘 다 '카드 자동납부 고정비 포함 총액'
 const billOf=(it,ym)=>{const p=(it.p||{})[ym];if(p!=null)return{a:p,src:'직접 입력'};const b=(it.bl||{})[ym];return b?{a:b.a,src:'결제예정 문자',at:b.at,ok:b.ok}:null};
 const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,true)+pcSum(it.id,pm)};

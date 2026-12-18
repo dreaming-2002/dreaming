@@ -115,7 +115,9 @@ const kwN=s=>String(s||'').replace(/\(주\)|주식회사|㈜|\s/g,'').toLowerCas
 const ACAD=[/(학원비|학원|교습소|교습비)$/,/(어학원|학원비)$/];
 function kwOf(x,vx){let k=x.kw;if(!k&&vx){const p=by('m').map(i=>D[i]).filter(o=>o.nm===x.nm&&o.kw).sort((a,b)=>a.ym<b.ym?1:-1)[0];if(p)k=p.kw}return String(k||'').split(/[,，\n]/).map(kwN).filter(w=>w.length>=2)}
 function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x,vx).some(w=>s.includes(w)||(s.length>=3&&w.includes(s))))return true;
- const n=kwN(x.nm);if(n.length>=2&&s.includes(n))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
+ const n=kwN(x.nm);if(n.length>=2&&s.includes(n))return true;
+ // 10.93 통신비 항목은 통신사 이름으로 알아봄(카드 내역엔 'SK텔레콤-자동납부'처럼 나옴, 사용자 2026-12-18)
+ if(/통신|휴대폰|핸드폰|폰요금|전화/.test(x.nm||'')&&/sk텔레콤|skt|^kt|케이티|kt통신|lgu|유플러스|엘지유플/.test(s))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
