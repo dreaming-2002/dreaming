@@ -140,7 +140,7 @@ const hbInc=()=>setIncv(incv==='w'?'a':'w');
 const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
 const cAct=(c,m)=>m>=c.st&&(!c.en||m<=c.en)&&curV(c,m);
 const pcOf=it=>it.g!=='card'&&it.pc&&D[it.pc]&&D[it.pc].g==='card'?it.pc:'';
-function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','통장·현금 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);
  cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
  S.value=e&&e.pc&&D[e.pc]?e.pc:''}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
