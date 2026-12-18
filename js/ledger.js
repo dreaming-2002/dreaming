@@ -6,7 +6,7 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
  const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  let o=0;const n=inSum(ym).tot,cs={};L.forEach(x=>{if(x.type!=='in'){o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
  $('#lo').textContent=won(o);$('#li').textContent=won(n);$('#lb').textContent=(n-o<0?'-':'')+won(Math.abs(n-o));
- if(lvw==='d'){const ni=incT(inSum(ym)),nl=incv==='w'?'임금':'임금+기타';const o2=o+fxTxSum(ym,calnf);hbGen([{l:'🧾 사용',v:o2},{l:'💰 '+nl+' ⇄',v:ni,cls:'hbi',go:()=>setIncv(incv==='w'?'a':'w')},{l:nl+' − 지출',v:ni-o2}],(calnf?'고정비 뺌 · ':'')+(isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서'))}
+ if(lvw==='d'){const ni=incT(inSum(ym)),nl=incv==='w'?'임금':'임금+기타';const o2=o+fxTxSum(ym,calnf);hbGen([{l:'🧾 사용',v:o2},{l:incTg(mk('small')),v:ni,cls:'hbi',go:()=>setIncv(incv==='w'?'a':'w')},{l:nl+' − 지출',v:ni-o2}],(calnf?'고정비 뺌 · ':'')+(isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서'))}
  const Lc=$('#lc');Lc.innerHTML='';const mx=Math.max(1,...Object.values(cs));
  Object.entries(cs).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const b=mk('div','bar'),t=mk('div','tr'),i=mk('i');i.style.width=(v/mx*100)+'%';t.appendChild(i);b.append(mk('span','',k),t,mk('span','',won(v)));Lc.appendChild(b)});
  if(!Object.keys(cs).length)Lc.appendChild(mk('div','empty','이번 달 지출이 없어요.'));
@@ -128,11 +128,13 @@ const mmOf=ym=>+ym.split('-')[1];
 let lhdo=(()=>{try{return localStorage.getItem('lhd')==='1'}catch(e){return false}})();
 /* v10.82 세부내역·자녀통장 위 파란 카드도 가계부·자금 흐름처럼 세 칸 + 한 줄(높이·모양 통일) */
 function hbGen(T,note){$('#lhb').classList.add('hide');$('#lo').classList.add('hide');$('#lhs').classList.add('hide');const G=$('#lhg3');G.innerHTML='';
- T.forEach(t=>{const b=mk('button','hb'+(t.on?' on':'')+(t.cls?' '+t.cls:'')),v=mk('b');v.append((t.v<0?'−':'')+won(Math.abs(t.v)).replace(/원$/,''),mk('i','','원'));b.append(mk('small','',t.l),v);if(t.go)b.onclick=t.go;else b.style.cursor='default';G.appendChild(b)});
+ T.forEach(t=>{const b=mk('button','hb'+(t.on?' on':'')+(t.cls?' '+t.cls:'')),v=mk('b');v.append((t.v<0?'−':'')+won(Math.abs(t.v)).replace(/원$/,''),mk('i','','원'));b.append(t.l&&t.l.nodeType?t.l:mk('small','',t.l),v);if(t.go)b.onclick=t.go;else b.style.cursor='default';G.appendChild(b)});
  $('#lhgn').textContent=note||'';$('#lhg').classList.remove('hide')}
+/* 11.9 수입 칸 '임금 | +기타' 두 칸 스위치 모양(사용자: ⇄만으론 누르는 건지 모름) — 누를 때마다 바뀜 */
+function incTg(el){el.classList.add('inct');el.replaceChildren(mk('span',incv==='w'?'on':'','임금'),mk('span',incv!=='w'?'on':'','+기타'));return el}
 const hbW=(q,v)=>$(q).replaceChildren(won(v).replace(/원$/,''),mk('i','','원'));
 function lhdT(){if(lvw==='y')return;lhdo=!lhdo;try{localStorage.setItem('lhd',lhdo?'1':'0')}catch(e){}render()}
-function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';$('#hbil').textContent='💰 '+(incv==='w'?'임금':'임금+기타')+' ⇄';hbW('#hbim',incT(o));$('#lhd').classList.toggle('hide',!lhdo);
+function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';incTg($('#hbil'));hbW('#hbim',incT(o));$('#lhd').classList.toggle('hide',!lhdo);
  E.appendChild(mk('small','',mmOf(ym)+'월 수입 · '+inBrk(o)+(o.own?' · 별도수입 '+won(o.own):'')))}
 /* v10.79 수입 칸은 누를 때마다 임금 ↔ 임금+기타 (사용자 요청: 펼치지 말고 바로 바꾸기) */
 const hbInc=()=>setIncv(incv==='w'?'a':'w');
@@ -341,7 +343,7 @@ function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.
  const A=ms.filter(x=>!x.fut&&!x.tst),sm=k=>A.reduce((s,x)=>s+k(x),0),pay=sm(x=>x.pay),use=sm(x=>x.use),wg=sm(x=>x.o.wage),et=sm(x=>x.o.etc),ow=sm(x=>x.o.own),inc=incv==='w'?wg:wg+et,df=inc-pay;
  /* v10.81 위쪽도 가계부처럼 결제·사용·수입 세 칸(수입 칸은 누를 때마다 임금 ↔ 임금+기타) + 수입 − 결제 */
  $('#lm').replaceChildren(mk('small','',Y+'년'),mk('b','','자금 흐름'));$('#lhb').classList.remove('hide');$('#lo').classList.add('hide');$('#lhs').classList.add('hide');$('#lhd').classList.add('hide');
- $$('#lhb .hb[data-b]').forEach(b=>b.classList.remove('on'));hbW('#hbp',pay);hbW('#hbu',use);$('#hbil').textContent='💰 '+(incv==='w'?'임금':'임금+기타')+' ⇄';hbW('#hbim',inc);
+ $$('#lhb .hb[data-b]').forEach(b=>b.classList.remove('on'));hbW('#hbp',pay);hbW('#hbu',use);incTg($('#hbil'));hbW('#hbim',inc);
  $('#lbd').textContent=A.length?incN()+' − 결제 '+(df<0?'−':'+')+won(Math.abs(df))+' · '+(A.length<12?'1~'+A.length+'월':'1년')+' 합계'+(ow?' · 별도수입 '+won(ow)+' 제외':''):(ms.some(x=>x.tst)?'⚠ 테스트 기간이라 합계·비교를 하지 않아요':'아직 지난 달이 없어요');
  $('#yrt').textContent=Y+'년 달마다 보기';const T=$('#yrl');T.innerHTML='';
  if(ms.some(x=>x.tst))T.appendChild(mk('div','bnote','⚠ '+(ms.some(x=>x.sh)?'테스트 기간 달은 확인용으로 금액만 보여요(실제와 안 맞을 수 있어요). 합계·다른 달 비교엔 넣지 않아요.':Y+'년은 테스트 기간이라 달끼리 비교·합계를 하지 않아요.')+' 비교는 2027년 1월부터 나와요.'));
