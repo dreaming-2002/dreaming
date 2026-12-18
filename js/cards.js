@@ -75,13 +75,15 @@ function cbFill(e,ym){const W=$('#cbw');if(!W)return;W.innerHTML='';if(!e||!edId
   list(mmOf(prevYm(pm))+'월 말일 무렵 내역 중 이번 결제에 들어간 것을 체크하세요'+(subsetHit(L,df).length?' (금액이 딱 맞는 내역을 미리 체크했어요)':''),L,'체크한 내역 이번 결제로 가져오기',i=>setBm(i,pm),subsetHit(L,df))}
  if(moved.length)list('다른 달에서 이번 결제로 옮겨 온 내역',moved,'체크한 내역 원래 달로 되돌리기',i=>setBm(i,''));
  if(out.length)list('다음 달 결제로 넘긴 내역',out,'체크한 내역 되돌리기',i=>setBm(i,''));
- if(b&&billOff(df)){const cl=clOf(e,ym);W.appendChild(mk('div','nth','결제 마감'+(cl?' · '+(cl.k==='t'?'내역 합계로':'명세서 금액으로 ('+clWhy(df)+' '+won(Math.abs(df))+')'):' · 아직 안 함')));
+ if(b&&billOff(df)){const cl=clOf(e,ym);W.appendChild(mk('div','nth','결제 마감'+(cl?' · '+(cl.k==='t'?'내역 합계로':'명세서 금액으로 (사용에 '+clWhy(df)+' '+(df<0?'−':'+')+won(Math.abs(df))+')'):' · 아직 안 함')));
   const sb=mk('div','sbt'),pb=mk('button',cl&&cl.k==='b'?'pri':'','명세서 '+won(b.a)),pt=mk('button',cl&&cl.k==='t'?'pri':'','내역 합계 '+won(ex));
   pb.onclick=()=>{setCl(edId,ym,'b');cbFill(D[edId],ym)};pt.onclick=()=>{setCl(edId,ym,'t');cbFill(D[edId],ym)};sb.append(pb,pt);W.appendChild(sb);
   if(b.src==='결제예정 문자'){const s2=mk('div','sbt'),rm=mk('button','wide','문자 청구액 지우기');rm.onclick=()=>{const c=D[edId],bl={...(c.bl||{})};delete bl[ym];persist(edId,{...c,bl});cbFill(D[edId],ym)};s2.appendChild(rm);W.appendChild(s2)}}}
 // v11.4 카드 결제 마감: 결제월 19일(카드 대금이 다 빠진 뒤)부터, 명세서와 내역 합계가 1,000원 넘게 다르면 얼마로 마감할지 고름 (사용자 2026-12-18)
 // f.cl[결제월]={k:'b'(명세서)|'t'(내역 합계), df:명세서-내역, at} — 사용 내역은 안 고침. 'b'면 차이는 청구할인(df<0)·연회비/이자 등(df>0)
-const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=df=>df<0?'청구할인 등':'연회비·이자 등';
+const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=df=>df<0?'카드할인':'연회비·이자 등';
+// 명세서로 마감한 달: 사용월(결제월 전달)에 '카드할인'(−)·'연회비·이자 등'(+) 줄 → 사용 합계 = 결제금액 (화면 계산만, 저장 안 함. 사용자 2026-12-18)
+function clAdj(it,m){const py=ymAdd(m,1),o=clOf(it,py);if(!o||o.k!=='b')return 0;const b=billOf(it,py);if(!b)return 0;const df=b.a-expOf(it,py);return billOff(df)?df:0}
 function setCl(id,ym,k){const c=D[id],b=billOf({id,...c},ym);if(!b)return;const df=b.a-expOf({id,...c},ym),o=clOf(c,ym);if(o&&o.k===k)return;persist(id,{...c,cl:{...(c.cl||{}),[ym]:{k,df,at:TD()}}})}
 function clRows(ym){const L=[];by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym)||clOf(c,ym))return;const b=(c.bl||{})[ym];if(!b||b.ok)return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
 function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD(),cur=td.slice(0,7),M=[prevYm(cur)];if(+td.slice(8)>=CLDAY)M.push(cur);
@@ -90,7 +92,7 @@ function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD()
   L.forEach(({i,c,b,df})=>{const ex=b.a-df,r=mk('div','arow'),s=mk('span','',c.nm+' '),go=mk('button','slnk','자세히 ›');
    go.onclick=()=>{lvw='s';lmo=prs(ym+'-01');setView('led');openSheet('fx',i)};s.appendChild(go);
    s.appendChild(mk('small','','명세서 '+won(b.a)+' · 내역 '+won(ex)+' → '+won(Math.abs(df))+(df<0?' 적게':' 더')+' 청구'));
-   const pk=mk('div','pk'),bb=mk('button','rec'),bt=mk('button');bb.append('명세서 '+won(b.a),mk('small','',"차이는 '"+clWhy(df)+"'"));bt.append('내역 합계 '+won(ex),mk('small','','명세서 대신 내역대로'));
+   const pk=mk('div','pk'),bb=mk('button','rec'),bt=mk('button');bb.append('명세서 '+won(b.a),mk('small','',"사용에 '"+clWhy(df)+"' "+(df<0?'−':'+')+won(Math.abs(df))));bt.append('내역 합계 '+won(ex),mk('small','','명세서 대신 내역대로'));
    bb.onclick=()=>{setCl(i,ym,'b');toast(c.nm+' 명세서 금액으로 마감했어요.');render()};bt.onclick=()=>{setCl(i,ym,'t');toast(c.nm+' 내역 합계로 마감했어요.');render()};
    pk.append(bb,bt);r.append(s,pk);w.appendChild(r)});$('#alerts').appendChild(w)})}
 
