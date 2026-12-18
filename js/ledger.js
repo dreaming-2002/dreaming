@@ -222,6 +222,8 @@ const shN=x=>x.shop||'(사용처 미입력)';
 /* v10.97 세부내역에 고정비·별도 항목도 넣음(사용자 2026-12-18: 현금·청주페이·학원비 등 그 달 나간 돈 모두). 저장하지 않는 화면용 줄(fx:'fx'|'vx'), 카드 항목(g:'card')은 빼고(그 내용은 카드 내역 t), 금액은 확인된 실제 금액(cfAmt). 카드 합계·결제예정 비교(cardSum·payOf)는 그대로 */
 const FXCAT=[[/보험|실비|암|종신/,'보험'],[/대출|적금|상환|이자/,'대출'],[/학원|교육|과외|학습|학교|유치원|어린이집|방과후|급식|교재/,'교육'],[/통신|휴대폰|핸드폰|인터넷|SK|KT|LG|U\+|관리비|월세|전기|가스|수도|난방|아파트/i,'주거·통신'],[/병원|약|치과|의료/,'의료'],[/주유|자동차|차량|주차|하이패스|교통/,'교통·차량'],[/구독|넷플|유튜브|멜론|티빙|웨이브|쿠팡플레이|디즈니|헬스|운동|레슨/,'여가·여행'],[/용돈|회비|경조/,'경조사']];
 function fxCat(it){if(it.cat&&LC.out.includes(it.cat))return it.cat;if(it.gs&&D[it.gs]&&D[it.gs].cat==='보험')return '보험';if(it.ls)return '대출';const n=String(it.nm||'')+' '+String(it.kw||'');const r=FXCAT.find(([re])=>re.test(n));return r?r[1]:'기타'}
+/* v10.98 고정비·별도 입력창 '분류'(#fcat): 빈 값=자동(이름으로 추측, 괄호에 추측값) */
+function fcatFill(e){const S=$('#fcat'),g=fxCat({...(e||{}),nm:$('#fn').value,cat:''});S.innerHTML='';[['','자동 ('+g+')'],...LC.out.filter(c=>c!=='미분류').map(c=>[c,c])].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;S.appendChild(o)});S.value=e&&e.cat&&LC.out.includes(e.cat)?e.cat:''}
 const fxDay=(ym,d)=>{const L=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return ym+'-'+String(Math.min(L,Math.max(1,d||1))).padStart(2,'0')};
 function fxTx(ym){const R=[];
  fxList(ym).forEach(({it,v})=>{if(it.g==='card')return;const a=cfAmt(it,v,ym);if(!a)return;const c=cfV(it.id,ym);R.push({id:'fx:'+it.id+':'+ym,fx:'fx',fid:it.id,type:'out',amt:a,cat:fxCat(D[it.id]||it),shop:it.nm,date:fxDay(ym,v.d),memo:'📌 고정비'+(c?' ✓':'')+(it.memo?' · '+it.memo:'')})});
