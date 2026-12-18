@@ -77,10 +77,13 @@ $('#prs').onclick=()=>{const t=$('#pt').value;{const dp=!/승인|취소/.test(t)
  setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
  toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
-const vxList=ym=>by('m').map(i=>({id:i,...D[i]})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
+const vxList=ym=>by('m').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(x=>x.ym===ym).sort((a,b)=>a.d-b.d);
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
-/* v10.30 보험 고정비 이름 뒤에 피보험자(가입현황 who) 붙여 보여 주기 — 화면만, 저장 안 함 */
-function fxNm(i){const f=D[i]||{},g=f.gs&&D[f.gs];if(!g||g.cat!=='보험')return f.nm||'';const w=whoOf(g);return w&&!(f.nm||'').includes(w)?(f.nm||'')+' · '+w:(f.nm||'')}
+/* v10.30 보험 고정비에 피보험자 표시 → 10.94 사람 이름을 앞으로(사용자 2026-12-18: '아빠 · 실비보험'). 고정비·별도 항목 who(입력창 '누구 것') 우선, 없으면 연결된 보험의 피보험자 — 화면만 */
+function fxWho(i){const f=D[i]||{};if(f.who)return f.who;const g=f.gs&&D[f.gs];return g&&g.cat==='보험'?whoOf(g):''}
+function fxNm(i){const f=D[i]||{},n=f.nm||'',w=fxWho(i);return w&&!n.startsWith(w)?w+' · '+n:n}
+let fwv='';/* 입력창 '누구 것' 고른 값 */
+function fwDraw(){const P=$('#fwp');P.innerHTML='';WHO.forEach(n=>{const b=mk('button',fwv===n?'on':'',n);b.type='button';b.onclick=()=>{fwv=fwv===n?'':n;fwDraw()};P.appendChild(b)})}
 /* v10.31 '확정 고정비'와 '기타 고정 항목'을 '고정비' 하나로 — 카드 아닌 건 모두 같은 묶음(저장값 g는 그대로) */
 /* 10.92 '카드로 내는 고정비'(pcd): 납부 방법이 카드이거나 이번 달 카드 결제 알림으로 확인된 고정비 → 따로 묶어 보여 줌(금액 계산은 그대로) */
 const fxGk=(it,ym)=>it.g==='card'?'card':ym&&pcAt(it,ym)?'pcd':'ins';
