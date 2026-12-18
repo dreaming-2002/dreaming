@@ -62,10 +62,14 @@ async function runMig(){if(!col||!loaded)return;
 /* automatic message receiving (phone -> relay -> Firestore inbox -> this app) */
 const INB=()=>fdb.collection('households').doc('main').collection('inbox');
 const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('inbox');
-const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'삼성카드 카톡 알림'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'현대·신한 등 카드사 앱 알림 (휴대폰 앱에서도 켜야 해요 · 형식 확인 전)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
+const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'카드사 카톡 알림톡 (모든 카드사)'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'카드사·은행 앱 알림 (모든 카드사 · 휴대폰 앱에서도 켜야 해요)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
 let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}};
 const digits=t=>String(t||'').replace(/\D/g,'');
 const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|자동납부|Pay|페이/.test(t||'');
+/* 11.1 광고·안내 문자 거르기(모든 카드사를 받게 되면서): ① (광고)·수신거부·080 번호가 있으면 광고 → 버림
+   ② 이벤트·캐시백·혜택·카드론 같은 말이 있고 승인·취소·결제 시각이 없으면 '안내 문자 같음' → 넣지 않고 '확인이 필요한 문자'로 */
+const adHard=t=>/\(\s*광고\s*\)|\[\s*광고\s*\]|^\s*광고|수신\s*거부|무료\s*거부|080[\s\-]?\d{3,4}[\s\-]?\d{4}/m.test(unInv(t));
+const adSoft=t=>{const s=unInv(t);return /이벤트|캐시백|혜택|경품|응모|프로모션|추첨|카드론|현금\s*서비스|리볼빙|장기\s*카드\s*대출|금리|한도\s*(상향|증액|안내)|신규\s*발급|발급\s*신청|포인트\s*적립\s*안내|청구\s*할인\s*안내|최대\s*[\d,]+\s*(만\s*)?원/.test(s)&&!/승인|취소/.test(s)&&!/\d{1,2}:\d{2}/.test(s)};
 const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
 function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';if(document.activeElement!==$('#inpush'))$('#inpush').value=inbCfg.push||'';
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY를 바꾸고, 폰마다 "이 폰 앱에 연결"을 다시 눌러야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
@@ -139,6 +143,8 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
   if(m.src==='bank'){const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    const r=isKidAlw(dp,m.text)?{c:'아동수당'}:incRule(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=incCat(r,dp);await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+' → 수입('+ic+')');return}
+  if(adHard(m.text)){await d.ref.delete();return}
+  if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?(/삼성/.test(m.text||'')?'ss':'kb'):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
   const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold('카드 승인 문자로 읽지 못했어요');
   const date=r.date||TD(),shop=r.shop&&!CARDNM.test(r.shop)?r.shop:'(사용처 미확인)';
