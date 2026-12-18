@@ -339,3 +339,5 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sheet .box.ko #aw,#sheet .box.ko #dr,#sheet .box.ko #dotw,#sheet .box.ko #ml0,#sheet .box.ko #m{display:none!important}
 #tg .kmb{font-weight:700}
 #car .hero.h3 #cimg{pointer-events:auto;cursor:pointer;z-index:2!important}
+/* 10.92 카드로 내는 고정비 묶음 */
+#ft .fg.p{--fc:#0891B2}
