@@ -14,6 +14,11 @@
 
 ---
 
+## 10.96 · 2026-12-18
+- 세부내역 '선택한 달·올해' 버튼 줄 없앰(사용자: 위 파란 화면 달과 같음, 칸 아끼기). 늘 위에서 고른 달(`dper`='m'), 다른 기간은 🔍 안 '기간'(시작~끝 달, 'r'). 🔍는 분류별·일자별·금액순 옆으로 옮김, 제목은 '12월'처럼 짧게.
+- 🔍를 펼치고 정렬(최신·오래된·금액 높은·낮은순)을 바꾸면 검색어 없이도 그 기간 내역을 정렬해 보여 줌(`rDetFind`). 자료는 그대로.
+- 파일: index.html, js/ledger.js, js/main.js, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.95 · 2026-12-18
 - 가계부 탭 '표 보기' 없앰(사용자: 화면 단순하게). 고정 항목은 늘 타일 보기(`rFx`→`rFxTiles`). 타일/표 전환 버튼(`#fv`)·`fview`·표 그리기·`rInTbl`·표 전용 CSS(.fg/.fr/.fsum) 삭제. 저장된 자료는 그대로.
 - 파일: js/ledger.js, js/main.js, js/core.js, index.html, css/monthpicker.css, js/config.js, CLAUDE.md
