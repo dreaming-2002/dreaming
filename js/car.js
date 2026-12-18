@@ -42,7 +42,7 @@ function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),a
  b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
  n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
-/* 차량 관리 (v11.1): zCfg.cars=[{k,nm,s,h}] — k=기록(c.veh)에 저장되는 값(옛 차 3대는 이름 그대로, 새 차는 'n…'), nm=보이는 이름(바꿔도 기록은 안 고침), s=그림(CAR 키), h=보관(차 선택에서만 숨김). 주행거리 문서 vidOf, 사진 photoId */
+/* 차량 관리 (v11.2): zCfg.cars=[{k,nm,s,h}] — k=기록(c.veh)에 저장되는 값(옛 차 3대는 이름 그대로, 새 차는 'n…'), nm=보이는 이름(바꿔도 기록은 안 고침), s=그림(CAR 키), h=보관(차 선택에서만 숨김). 주행거리 문서 vidOf, 사진 photoId */
 const CARS0=[{k:'소나타',nm:'소나타',s:'소나타'},{k:'i30',nm:'i30',s:'i30'},{k:'투싼',nm:'투싼',s:'투싼'}],CSHAPE=[['소나타','세단'],['i30','해치백'],['투싼','SUV']];
 const carList=()=>{const c=(D['zCfg']||{}).cars;return Array.isArray(c)&&c.length?c:CARS0},carAct=()=>carList().filter(x=>!x.h);
 const carNm=k=>{const x=carList().find(y=>y.k===k);return x?(x.nm||k):k};

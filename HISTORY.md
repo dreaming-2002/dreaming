@@ -14,7 +14,7 @@
 
 ---
 
-## 11.1 · 2026-12-18
+## 11.2 · 2026-12-18
 - 설정에 '차량 관리' 타일(`#stp-car`, `rCarm`): 새 차 추가(이름·지금 km·그림 세단/해치백/SUV), 이름 바꾸기, ↑ 순서, '보관'(차 선택에서만 숨김, 기록 그대로, '꺼내기'로 복귀). 기록 0건인 보관 차만 '삭제'. 저장은 `zCfg.cars=[{k,nm,s,h}]`(없으면 옛 3대 `CARS0`).
 - 차 선택(`#vs`)·입력창 차량 칸(`#v`, `carOpts`)을 목록으로 만듦. 기록의 `veh`는 그대로 키(옛 차는 이름, 새 차 'n…') → 이름을 바꿔도 기록은 안 고침. 주행거리 문서 `vidOf`, 사진 `photoId`.
 - 파일: index.html, js/car.js, js/sheet.js, js/main.js, js/core.js, css/monthpicker.css, js/config.js, CLAUDE.md
