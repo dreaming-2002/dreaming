@@ -90,5 +90,6 @@ new MutationObserver(()=>{if(vgPend&&!$('#sheet').classList.contains('open')){vg
 new MutationObserver(R=>{if(R.some(r=>[...r.removedNodes].some(n=>n.classList&&n.classList.contains('alert'))))alFold()}).observe($('#alerts'),{childList:true});
 $('#dot').oninput=dotVis;
 $('#v').onchange=()=>{if($('#tg .kmb.on')){const ov=D[VID[$('#v').value]];$('#o').value=ov&&ov.km||''}};
+$('#dpb').onclick=()=>{$('#dqpw').classList.toggle('hide');rDet()};// v10.99 기간은 버튼을 눌러야 펼침
 $('#dnf').onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};// v10.98 세부내역 고정비 빼기
 $('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시

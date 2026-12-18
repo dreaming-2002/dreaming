@@ -230,7 +230,7 @@ function fxTx(ym){const R=[];
  vxList(ym).forEach(x=>{if(!x.a)return;const c=cfV(x.id,ym);R.push({id:'vx:'+x.id,fx:'vx',fid:x.id,type:'out',amt:x.a,cat:fxCat(D[x.id]||x),shop:x.nm,date:fxDay(ym,x.d),memo:'📌 별도'+(c?' ✓':'')+(x.memo?' · '+x.memo:'')})});
  return R}
 const fxTxSum=ym=>fxTx(ym).reduce((s,x)=>s+x.amt,0);
-/* v10.98 '고정비 빼기'(🔍 안, 일정 탭 calnf와 같은 설정): 켜면 세부내역에 고정비·별도 줄을 안 넣음 */
+/* v10.98 '고정비 빼기'(10.99부터 보기 버튼 옆, 일정 탭 calnf와 같은 설정): 켜면 세부내역에 고정비·별도 줄을 안 넣음 */
 const detFx=ym=>calnf?[]:detMonths(ym).map(fxTx);
 const detOpen=x=>x.fx?openSheet(x.fx,x.fid):openSheet('led',x.id);
 function detMonths(ym){const S=new Set([ym,prevYm(ym)]);for(let i=1;i<6;i++)S.add(ymAdd(ym,-i));if(dper==='r'){let a=$('#dr1').value,b=$('#dr2').value,n=0;while(a&&b&&a<=b&&n++<240){S.add(a);a=ymAdd(a,1)}}return [...S]}
@@ -238,9 +238,9 @@ function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.tes
 /* v10.84 기간: m=위 파란 화면에서 고른 달, r=🔍 안 '기간' 칸에서 고른 시작~끝 달 (v10.96 '선택한 달·올해' 버튼은 뺌 — y는 옛 값) */
 const perOk=(x,ym,yr)=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):dper==='r'?(m=>m>=$('#dr1').value&&m<=$('#dr2').value)(x.date.slice(0,7)):true;
 const perNm=(ym,yr)=>{if(dper==='m')return mmOf(ym)+'월';if(dper==='y')return yr+'년';if(dper==='r'){const f=v=>v.slice(0,4)+'.'+(+v.slice(5)),a=$('#dr1').value,b=$('#dr2').value;return a===b?f(a):f(a)+'~'+f(b)}return '전체'};
-function dqClear(){['#dq','#dr1','#dr2'].forEach(k=>$(k).value='');$('#dqw').classList.add('hide');$('#dqb').classList.remove('on');if(dper==='r')dper='m';rDet()}
+function dqClear(){['#dq','#dr1','#dr2'].forEach(k=>$(k).value='');$('#dqw').classList.add('hide');$('#dqpw').classList.add('hide');$('#dqb').classList.remove('on');if(dper==='r')dper='m';rDet()}
 function dqRng(){const a=$('#dr1'),b=$('#dr2');if(!a.value)a.value=b.value;if(!b.value)b.value=a.value;if(a.value>b.value){const t=a.value;a.value=b.value;b.value=t}dper='r';rDet()}
-function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=(calnf?'✓ ':'')+'고정비 빼기'}
+function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=(calnf?'✓ ':'')+'고정비 빼기'}{const p=$('#dpb');p.textContent=dper==='r'?'기간 ✓':($('#dqpw').classList.contains('hide')?'기간 ▾':'기간 ▴');p.classList.toggle('on',dper==='r')}
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in').concat(...detFx(ym));
  const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
@@ -248,7 +248,7 @@ function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=
  const pym=prevYm(ym),PS={};if(dper==='m'&&!isTest(pym))A.filter(x=>x.date.startsWith(pym)&&match(x)).forEach(x=>{PS[x.cat]=(PS[x.cat]||0)+x.amt});
  const S={};P1.forEach(x=>{(S[x.cat]||(S[x.cat]=[])).push(x)});
  const sm=L=>L.reduce((s,x)=>s+x.amt,0),tot=sm(P1),rows=Object.entries(S).map(([k,v])=>[k,v,sm(v)]).sort((a,b)=>b[2]-a[2]),mx=rows.length?rows[0][2]:1;
- $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));const srt=!$('#dqw').classList.contains('hide')&&$('#dqs').value!=='n';$('#dsv').classList.toggle('hide',!!q||srt);
+ $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));const srt=!$('#dqw').classList.contains('hide')&&$('#dqs').value!=='n';$('#dsv').classList.toggle('hide',!!q||srt);$('#dt').classList.toggle('hide',!(q||srt));// v10.99 평소엔 제목 숨김(달은 위 파란 카드에)
  if(q||srt)rDetFind(ym,yr,match);// v10.96 🔍을 펼치고 정렬을 바꾸면 검색어 없이도 그 기간 내역을 정렬해 보여 줌
 else if(dsv==='d')rDetDays(ym,yr,P1);else if(dsv==='a')rDetAmt(ym,yr,P1);else if(dper==='m')rDetTiles(ym,rows,tot,PS,sm);else{
  $('#dt').textContent=perNm(ym,yr)+' · '+won(tot);
