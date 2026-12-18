@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.95** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.96** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -145,6 +145,7 @@
 - **웹앱 백업 지점(2026-12-16, 안드로이드 앱 전환 전)**: v10.62 = main 커밋 `88a0f80` (PR 71 병합 직후). 파일 받기: https://github.com/dreaming-2002/dreaming/archive/88a0f80.zip (프로젝트 파일 `backup/dreaming-v10.62-2026-12-16.zip`에도 같은 사본). 되돌리기: `git checkout 88a0f80 -- .` 후 커밋·PR(또는 새 브랜치 `git checkout -b 이름 88a0f80`). git 태그는 Claude 환경에서 못 올림 → 필요하면 사용자가 GitHub 'Releases → Draft a new release'에서 `backup-v10.62-2026-12-16` 태그를 이 커밋에 만들면 됨.
 - **테스트 기간(10.80, 사용자 2026-12-17)**: 2026년 12월까지는 클로즈베타, 2027-01-01부터 본격 운영. 2026년 이전 달은 보이기만 하고 '테스트 기간 자료라 안 맞을 수 있어요' 표시, 전월 대비·월별 비교·연간 보고서 등 **다른 달과 비교에는 안 넣음**(`LIVE0`·`isTest`, js/core.js). 예전 자료는 절대 지우지 말 것. 새 비교 기능을 만들 때도 `isTest` 달은 빼기.
 - **가계부 표 보기 없앰(10.95, 사용자 2026-12-18)**: 고정 항목은 타일 보기 하나만. 다시 만들지 말 것.
+- **세부내역 기간(10.96, 사용자 2026-12-18)**: '선택한 달·올해' 버튼 없앰 → 늘 위 파란 화면의 달. 다른 기간·정렬은 접힌 🔍 안에서만(평소 화면에 버튼 늘리지 말 것).
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기

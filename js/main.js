@@ -13,7 +13,6 @@ $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?1
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#vs button').forEach(b=>b.onclick=()=>{cvh=b.dataset.w;hf='전체';render()});
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
-$$('#dp button').forEach(b=>b.onclick=()=>{dper=b.dataset.p;$('#dr1').value='';$('#dr2').value='';render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
 $$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
 $('#trel').onchange=spVis;

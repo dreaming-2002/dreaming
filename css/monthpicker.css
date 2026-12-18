@@ -197,7 +197,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 
 /* v10.56 세부내역 🔍 검색 버튼 (누르면 검색칸 펼침) */
 #dqb{flex:0 0 auto;padding:5px 10px;font-size:14px;line-height:1}#dqb.on{background:var(--accbg);border-color:var(--acc)}
-#dp button{white-space:nowrap;padding-left:4px;padding-right:4px}#dqw input{padding-left:10px;padding-right:8px}
+#dqw input{padding-left:10px;padding-right:8px}
 
 /* v10.58 접속 전 최신 버전 업데이트 화면 */
 #upw{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg,#f6f7f9)}
@@ -313,3 +313,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sheet .box.ko #aw,#sheet .box.ko #dr,#sheet .box.ko #dotw,#sheet .box.ko #ml0,#sheet .box.ko #m{display:none!important}
 #tg .kmb{font-weight:700}
 #car .hero.h3 #cimg{pointer-events:auto;cursor:pointer;z-index:2!important}
+
+/* v10.96 세부내역: '선택한 달·올해' 줄을 없애고 🔍를 제목 줄 오른쪽(분류별·일자별·금액순 옆)으로 */
+.dtr h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1023px){#dsv button{padding:8px 13px}}
