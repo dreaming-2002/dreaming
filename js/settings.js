@@ -113,9 +113,10 @@ const txId=(date,amt,shop)=>{let h=5381;const k=date+'|'+amt+'|'+shop;for(let i=
    결제 날짜가 납부일과 며칠 달라도 가계부엔 원래 납부일로 셈(사용자 2026-12-18). 같은 날·같은 금액으로 이미 확인된 건 중복 알림 → 버림 */
 const kwN=s=>String(s||'').replace(/\(주\)|주식회사|㈜|\s/g,'').toLowerCase();
 const ACAD=[/(학원비|학원|교습소|교습비)$/,/(어학원|학원비)$/];
-function kwOf(x,vx){let k=x.kw;if(!k&&vx){const p=by('m').map(i=>D[i]).filter(o=>o.nm===x.nm&&o.kw).sort((a,b)=>a.ym<b.ym?1:-1)[0];if(p)k=p.kw}return String(k||'').split(/[,，\n]/).map(kwN).filter(w=>w.length>=2)}
+const rawNm=x=>(x.id&&D[x.id]?D[x.id].nm:x.nm)||'';/* 10.94 목록의 nm엔 사람 이름이 앞에 붙어 있어 원래 이름으로 맞춤 */
+function kwOf(x,vx){let k=x.kw;if(!k&&vx){const p=by('m').map(i=>D[i]).filter(o=>o.nm===rawNm(x)&&o.kw).sort((a,b)=>a.ym<b.ym?1:-1)[0];if(p)k=p.kw}return String(k||'').split(/[,，\n]/).map(kwN).filter(w=>w.length>=2)}
 function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x,vx).some(w=>s.includes(w)||(s.length>=3&&w.includes(s))))return true;
- const n=kwN(x.nm);if(n.length>=2&&s.includes(n))return true;
+ const n=kwN(rawNm(x));if(n.length>=2&&s.includes(n))return true;
  // 10.93 통신비 항목은 통신사 이름으로 알아봄(카드 내역엔 'SK텔레콤-자동납부'처럼 나옴, 사용자 2026-12-18)
  if(/통신|휴대폰|핸드폰|폰요금|전화/.test(x.nm||'')&&/sk텔레콤|skt|^kt|케이티|kt통신|lgu|유플러스|엘지유플/.test(s))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
