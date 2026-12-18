@@ -5,12 +5,18 @@ import android.content.SharedPreferences;
 
 /** 이 폰에만 저장되는 설정 (폰마다 읽을 카드가 다를 수 있음) */
 final class Prefs {
-    static final String DEF_SMS = "KB국민카드, 삼성카드";
-    static final String DEF_KAKAO = "삼성카드";
-    static final String DEF_PUSH = "현대카드, 농협, 신한카드, 청주페이";
+    /** 국내 카드사 모두(11.1, 사용자: 가진 카드만 말고 모든 카드사 공통 — 문자·카톡·앱 푸시 어느 쪽이든).
+     *  가게 이름일 수 있는 은행 이름만은(우체국·신협 등) 뒤에 체크/카드가 붙은 글자로 */
+    static final String ALL_CARDS = "KB국민, 삼성카드, 현대카드, 신한카드, 신한체크, 롯데카드, 하나카드, 하나체크, 우리카드, 우리체크, "
+            + "NH카드, 농협카드, NH농협, BC카드, 비씨카드, 씨티카드, IBK, 카카오뱅크, 토스뱅크, 케이뱅크, "
+            + "수협카드, 광주카드, 전북카드, 제주카드, BNK, 경남카드, 부산카드, iM카드, iM뱅크, DGB, 대구카드, SC제일, "
+            + "우체국체크, MG체크, 새마을금고체크, 신협카드, 신협체크";
+    static final String DEF_SMS = ALL_CARDS;
+    static final String DEF_KAKAO = ALL_CARDS;
+    static final String DEF_PUSH = "농협, " + ALL_CARDS + ", 청주페이";
 
     /** 기본 글자를 바꿀 때마다 1씩 올림 → 예전에 저장한 폰도 앱을 열면 알아서 맞춤 */
-    static final int DEF_VER = 3;
+    static final int DEF_VER = 4;
     private static boolean migrated;
 
     static SharedPreferences sp(Context c) {
@@ -21,7 +27,8 @@ final class Prefs {
 
     /** 예전 저장값 고치기 (앱을 열 때 한 번)
      *  2: 앱 푸시 칸에 새 기본 글자(농협·청주페이 등) 더하기, 농협은 카드 문자 칸에서 빼기(두 번 방지), 쉼표·공백 정리
-     *  3: 삼성카드 알림이 카톡 → 문자로 바뀜(사용자 2026-12-17) → 카드 문자 칸에 삼성카드 더하기 */
+     *  3: 삼성카드 알림이 카톡 → 문자로 바뀜(사용자 2026-12-17) → 카드 문자 칸에 삼성카드 더하기
+     *  4: 모든 카드사(11.1) → 문자·카톡·앱 푸시 칸에 ALL_CARDS 더하기(적어 둔 글자는 그대로 둠) */
     private static void migrate(SharedPreferences p) {
         int v = p.getInt("defv", 0);
         if (v >= DEF_VER) return;
@@ -40,6 +47,13 @@ final class Prefs {
             e.putBoolean("on_push", true);
         }
         if (v < 3 && sms != null) sms = tidy(sms + ",삼성카드");
+        if (v < 4) {
+            if (sms != null) sms = tidy(sms + "," + ALL_CARDS);
+            if (p.contains("w_kakao")) e.putString("w_kakao", tidy(p.getString("w_kakao", "") + "," + ALL_CARDS));
+            if (p.contains("w_push")) e.putString("w_push", tidy(p.getString("w_push", "") + "," + ALL_CARDS));
+            e.putBoolean("on_kakao", true);
+            e.putBoolean("on_push", true);
+        }
         if (sms != null) e.putString("w_sms", sms);
         e.putBoolean("on_sms", true);
         e.putInt("defv", DEF_VER).apply();

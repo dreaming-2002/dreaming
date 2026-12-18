@@ -22,14 +22,18 @@ function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜
 /* 카드 문자에서 사용처 찾기(v10.44): 카드사마다 머리말([Web발신])·줄바꿈·제목 줄이 달라도
    ① '날짜 시각' 바로 뒤 글자 → ② 금액 바로 뒤 글자 → ③ 머리말·카드 이름·승인·이름·금액·날짜 줄을 뺀 첫 줄 순서로 찾음 */
 const CSTOP=/\s*(고객명|승인시각|총\s*누적|누적|잔액|결제금액|한 달 동안|\d{1,2}\/\d{1,2}(?!\d))[\s\S]*$/;
-const CCO='(?:KB|NH)?\\s*(?:국민|신한|삼성|현대|롯데|하나|우리|농협|BC|비씨|씨티|수협|광주|전북|제주)';
-const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
+/* 국내 카드사 이름(11.1, 사용자: 가진 카드 말고 모든 카드사 공통) — 카드 이름 거르기·카드사 찾기·여러 문자 나누기에 같이 씀 */
+const CNM='(?:KB\\s*)?국민|신한|삼성|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|시티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|BNK\\s*경남|BNK\\s*부산|BNK|경남|부산|iM|DGB|대구|SC\\s*제일|우체국|MG|새마을|신협|KDB|산업';
+// 이름만 한 줄로 와도 카드사로 볼 것(우체국·제주처럼 가게 이름일 수 있는 건 뒤에 체크·카드·뱅크가 붙어야)
+const CNM1='KB\\s*국민|KB|국민|신한|삼성|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|BNK\\s*경남|BNK\\s*부산|BNK|DGB|SC\\s*제일';
+const CCO='(?:KB|NH|IBK|BNK)?\\s*(?:'+CNM+')(?:\\s*체크)?';
+const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM1+')\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM+')\\s*(체크카드|체크|뱅크|카드)\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소|결제|사용|결제완료|승인완료|결제\\s*취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
 function cardShop(s,am){
  const t=s.replace(/\[[^\]\n]*발신\]/g,'\n'),ok=v=>v&&!CNOISE.test(v)&&!/^[\d,.\s:()\-]+$/.test(v)&&!CARDNM.test(v);
- const fix=v=>String(v||'').replace(CSTOP,'').replace(/\s*(승인|취소)\s*$/,'').replace(/^[\s:·,\-]+/,'').trim();
+ const fix=v=>String(v||'').replace(/\s*[|·]\s*[^|·]*(카드|체크)\s*$/,'').replace(CSTOP,'').replace(/\s*(승인|취소)\s*$/,'').replace(/^[\s:·,\-]+/,'').trim();
  {const m=t.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(m){const c=fix(m[1]);if(ok(c))return c}}
  {const i=t.indexOf(am[0]);if(i>=0){const c=fix(t.slice(i+am[0].length).split('\n')[0].replace(/^\s*\(?\s*(일시불|\d+\s*개월)\s*\)?/,'').replace(/^\s*(자동납부|정기결제)/,'').replace(/^\s*\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/,''));if(ok(c))return c}}
- const L=t.split('\n').map(x=>x.trim()).filter(Boolean);for(const x of L)if(ok(x))return x;
+ const L=t.split('\n').map(x=>x.trim()).filter(Boolean);for(const x of L)if(ok(x)){const c=x.replace(/\s*[|·]\s*[^|·]*(카드|체크)\s*$/,'').trim();return ok(c)?c:x}
  return t.replace(/[가-힣A-Za-z]*카드\s*\d{0,4}/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[가-힣A-Za-z]{1,2}\*[가-힣A-Za-z*]{0,3}/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/g,'').replace(/자동납부|정기결제|총?누적|고객명|승인시각/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
 /* 보이지 않는 글자(v10.53): RCS 알림 등에 섞인 폭 0 공백·방향 표시 글자 때문에 'KB국민카드'가 카드 이름으로 안 걸러지던 원인 → 먼저 지움 */
 const unInv=t=>String(t||'').replace(/[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'');
@@ -37,7 +41,7 @@ function parseCard(t){const s=unInv(t).replace(/\r/g,'').trim();if(!s)return nul
  const am=s.match(/([\d,]{3,})\s*원/);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
  const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
- const cd=s.match(/((?:KB)?국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*(\d{4})?/)||s.match(/(삼성|신한|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*\(?(\d{4})\)?\s*(?=승인|취소)/);
+ const cd=s.match(new RegExp('('+CNM+')\\s*(?:체크)?\\s*카드\\s*(\\d{4})?'))||s.match(new RegExp('('+CNM+')\\s*(?:체크)?\\s*\\(?(\\d{4})\\)?\\s*(?=승인|취소|결제)'))||s.match(new RegExp('('+CNM+')\\s*\\((\\d{4})\\)'))||s.match(new RegExp('('+CNM+')\\s*체크'));
  const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
  let shop=cardShop(s,am);
  shop=shop.replace(/[\s\-(]*(자동납부|정기결제)\)?$/,'').trim()||shop;
@@ -52,12 +56,12 @@ function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId
 function tcnFill(v){const S=$('#tcn');S.innerHTML='';const o=mk('option','','카드사 모름 (첫 카드 항목에 합산)');o.value='';S.appendChild(o);const ks=[...new Set(by('f').filter(i=>D[i].g==='card').map(i=>itCo(D[i])).filter(Boolean))];if(v&&!ks.includes(v))ks.push(v);ks.forEach(k=>{const x=mk('option','',coNm(k));x.value=k;S.appendChild(x)});S.value=v||''}
 function hbInfo(){const n=+$('#hbn').value||1,a=Math.round(+$('#a').value)||0;$('#hbi').textContent=n>1?'총액을 '+n+'개월로 나눠 이 날짜부터 매달 1건씩 넣어요'+(a?' (월 약 '+won(Math.floor(a/n))+')':'')+'. 카드 결제금액도 달마다 나뉘어 잡혀요.':''}
 function setHb(n){const S=$('#hbn');if(![...S.options].some(o=>+o.value===n)){const o=mk('option','',n+'개월');o.value=n;S.appendChild(o)}S.value=String(n);hbVis()}
-const splitMsgs=t=>t.split(/(?=\[Web발신\])|(?=\[국외발신\])|(?=(?:KB)?(?:국민|신한|삼성|현대|롯데|하나|우리|농협|NH|BC|비씨)\s*카드\s*\d{4})/).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
+const splitMsgs=t=>t.split(new RegExp('(?=\\[Web발신\\])|(?=\\[국외발신\\])|(?=(?:'+CNM+')\\s*(?:체크)?\\s*카드\\s*\\d{4})')).map(x=>x.trim()).filter(x=>/\d\s*원/.test(x));
 /* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
 const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
 const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
-const CARDNM=/^\s*(KB\s*)?(국민|신한|삼성|현대|롯데|하나|우리|NH\s*)?(농협)?(KB|BC|비씨)?\s*카드(\s*\d+)?\s*$/;// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
+const CARDNM=new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$');// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
 const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
 function renderBatch(rows){const B=$('#pbl');B.innerHTML='';pbRows=rows;

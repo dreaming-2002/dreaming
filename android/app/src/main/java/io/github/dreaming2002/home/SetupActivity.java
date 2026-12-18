@@ -149,7 +149,7 @@ public class SetupActivity extends Activity {
         c3.addView(sKakao);
         final EditText eKakao = edit(Prefs.kakaoWords(this), "예: 삼성카드");
         c3.addView(eKakao);
-        final Switch sPush = sw("카드·페이 앱 알림 (현대·농협·청주페이 등)", Prefs.on(this, "push"));
+        final Switch sPush = sw("카드·페이 앱 알림 (모든 카드사·청주페이)", Prefs.on(this, "push"));
         c3.addView(sPush);
         final EditText ePush = edit(Prefs.pushWords(this), "예: 현대카드, 신한카드, 청주페이");
         c3.addView(ePush);
