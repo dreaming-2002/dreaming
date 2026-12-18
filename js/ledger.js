@@ -114,7 +114,7 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0))));
   t.appendChild(mk('small','',L.length+'건'+(g==='card'?(lbasis==='use'?' · '+mmOf(ym)+'월 결제 ':' · '+mmOf(ym)+'월 사용 ')+won(L.reduce((s,x)=>s+(lbasis==='use'?payOf(x.it,x.v,ym):useOf(x.it,x.v,ym)),0)):'')));
   if(g==='card'){const m=lbasis==='use'?ym:prevYm(ym),n=cardTx(m).length;if(n)t.appendChild(mk('small','','📩 '+mmOf(m)+'월 문자로 인식한 '+n+'건 · '+won(cardSum(m))+' 포함'));const ps=L.reduce((s,x)=>s+pcSum(x.it.id,m),0);if(ps)t.appendChild(mk('small','','📌 카드로 내는 고정비 '+won(ps)+' (아래 따로)'))}
-  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+it.nm+(g==='pcd'?' · '+(D[pcAt(it,ym)].nm||'카드'):'')+(cfOf(it.id,ym)?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
+  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const pcx=g==='card'?pcSum(it.id,lbasis==='use'?ym:prevYm(ym)):0,nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름 ('+it.nm+')':it.nm)+(pcx?' (+고정 '+won(pcx)+' 따로)':'')+(g==='pcd'?' · '+(D[pcAt(it,ym)].nm||'카드'):'')+(cfOf(it.id,ym)?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});t.appendChild(ls);grid.appendChild(t)});
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
  const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
@@ -395,6 +395,15 @@ function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
    row.append(inf,sl);bx.appendChild(row)})}
  const cl=mk('button','pri','닫기');cl.onclick=closeUncat;bx.appendChild(cl);
  ov.onclick=e=>{if(e.target===ov)closeUncat()};ov.appendChild(bx)}
+/* 11.8 고정비 겹침 정리: 납부 방법을 정하기 전에 들어온 카드 내역이 '카드로 내는 고정비' 등과 같은 돈이면 위쪽 알림 → 누르면 그 고정비 '결제 확인'으로 합치고 카드 내역은 지움(삭제 전 백업) */
+function fxOvList(){const L=[],used=new Set(),lim=ymAdd(TD().slice(0,7),-1);by('t').forEach(i=>{const x=D[i];if(x.type!=='out'||!x.card||!x.date||x.date.slice(0,7)<lim||x.hb||x.ovNo)return;
+ const h=fxHit({amt:x.amt,card:coNm(txCo(x)),cancel:false},x.shop||'',x.date,false);if(!h||h.dup||!h.o.pc&&!(D[h.o.id]&&D[h.o.id].kw))return;const k=h.o.id+'|'+h.ym;if(used.has(k))return;used.add(k);L.push({i,x,h})});return L}
+function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();if(!L.length)return;const w=mk('div','alert');
+ w.appendChild(mk('b','','📌 고정비와 겹친 카드 내역 '+L.length+'건 · 같은 돈이 두 번 잡혔어요'));
+ L.forEach(({x,h})=>{const r=mk('div','arow');r.appendChild(mk('span','',x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.amt)+' → '+fxNm(h.o.id)));w.appendChild(r)});
+ const r=mk('div','arow'),b=mk('button','','합치기'),n=mk('button','','아니에요');r.appendChild(mk('span','','고정비 결제 확인으로 바꾸고 카드 내역은 지워요.'));
+ b.onclick=()=>{delBackup();L.forEach(({i,x,h})=>{const o=JSON.parse(JSON.stringify(D[h.o.id]));o.cf={...(o.cf||{}),[h.ym]:{d:x.date,a:x.amt,s:x.shop||'',...(h.o.pc?{}:{c:txItem(x,cardsIn(h.ym))})}};persist(h.o.id,o);persist(i,null)});toast('고정비 결제 확인으로 '+L.length+'건 합쳤어요.')};
+ n.onclick=()=>{L.forEach(({i})=>persist(i,{...D[i],ovNo:true}));toast('그대로 둘게요.')};r.append(b,n);w.appendChild(r);$('#alerts').appendChild(w)}
 function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=localStorage.getItem('acadNo')||''}catch(e){}if(no)return;if(by('f').some(i=>/학원/.test(D[i].nm||'')))return;
  const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','학원비 추가'),x=mk('button','','닫기');
  w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
