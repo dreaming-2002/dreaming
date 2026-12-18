@@ -21,7 +21,9 @@ public class NotiService extends NotificationListenerService {
             "com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms"));
     static final Set<String> KAKAO = new HashSet<>(Arrays.asList("com.kakao.talk"));
     /** 카드 앱 푸시로 볼 결제 글: 금액 + 승인·결제·취소 (+ 결제예정 청구·대금·명세서, 10.67) */
-    static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용|청구|대금|명세서)|(승인|결제|취소|사용|청구|대금|명세서)[\\s\\S]*?\\d[\\d,]*\\s*원");
+    static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용|청구|대금|명세서|자동납부)|(승인|결제|취소|사용|청구|대금|명세서|자동납부)[\\s\\S]*?\\d[\\d,]*\\s*원");
+    /** 광고 문자(11.1): (광고)·수신거부·080 번호가 있으면 보내지 않음 */
+    static final java.util.regex.Pattern AD = java.util.regex.Pattern.compile("[(\\[]\\s*광고\\s*[)\\]]|^\\s*광고|수신\\s*거부|무료\\s*거부|080[\\s-]?\\d{3,4}[\\s-]?\\d{4}", java.util.regex.Pattern.MULTILINE);
 
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
@@ -53,14 +55,17 @@ public class NotiService extends NotificationListenerService {
         String all = (title + "\n" + text).trim();
 
         String src = null;
-        if (msg && Prefs.on(this, "sms") && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
-        else if (kakao && Prefs.on(this, "kakao") && Prefs.hasAny(all, Prefs.kakaoWords(this))) src = "kakao";
+        // 11.1 모든 카드사를 읽게 되면서: 카드 글은 금액+결제 말이 있어야 하고, 광고는 안 보냄
+        boolean pay = PAY.matcher(all).find() && !AD.matcher(all).find();
+        if (msg && Prefs.on(this, "sms") && pay && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
+        // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
+        else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";
         else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
-        else if (other && Prefs.on(this, "push") && Prefs.hasAny(all, Prefs.pushWords(this)) && PAY.matcher(all).find()) src = "push";
+        else if (other && Prefs.on(this, "push") && pay && Prefs.hasAny(all, Prefs.pushWords(this))) src = "push";
         if (src == null) {
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
-            if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && PAY.matcher(all).find()
+            if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && pay
                     && !Prefs.hasAny(all, Prefs.skipWords(this).trim().isEmpty() ? "\u0000" : Prefs.skipWords(this))) {
                 String k = "unk|" + Prefs.squash(all);
                 long now = System.currentTimeMillis();

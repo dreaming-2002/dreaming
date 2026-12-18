@@ -1,13 +1,13 @@
 /* 카드사별 결제일 · 결제예정금액 문자 · 미매입 이월 (v10.12~) */
 // 1일~말일 사용분이 다음 달에 청구되는 결제일 (2026-12 카드고릴라·알면좋은 등 정리 기준, 카드사 사정에 따라 바뀔 수 있어 설정에서 고칠 수 있음)
-const CARDCO=[{k:'hd',nm:'현대카드',re:/현대/,d:12},{k:'sh',nm:'신한카드',re:/신한/,d:14},{k:'kb',nm:'KB국민카드',re:/KB|국민/,d:14},{k:'ss',nm:'삼성카드',re:/삼성/,d:13},{k:'nh',nm:'NH농협카드',re:/농협|NH/,d:14},{k:'hn',nm:'하나카드',re:/하나/,d:13},{k:'wr',nm:'우리카드',re:/우리/,d:14},{k:'lt',nm:'롯데카드',re:/롯데/,d:14}];
+const CARDCO=[{k:'hd',nm:'현대카드',re:/현대/,d:12},{k:'sh',nm:'신한카드',re:/신한/,d:14},{k:'kb',nm:'KB국민카드',re:/KB|국민/,d:14},{k:'ss',nm:'삼성카드',re:/삼성/,d:13},{k:'nh',nm:'NH농협카드',re:/농협|NH/,d:14},{k:'hn',nm:'하나카드',re:/하나/,d:13},{k:'wr',nm:'우리카드',re:/우리/,d:14},{k:'lt',nm:'롯데카드',re:/롯데/,d:14},{k:'bc',nm:'BC카드',re:/BC|비씨/,d:14},{k:'ct',nm:'씨티카드',re:/씨티|시티/,d:14},{k:'ib',nm:'IBK기업카드',re:/IBK|기업(?=\s*(카드|체크|BC))/,d:14},{k:'kk',nm:'카카오뱅크',re:/카카오뱅크/,d:14},{k:'tb',nm:'토스뱅크',re:/토스뱅크/,d:14},{k:'kbk',nm:'케이뱅크',re:/케이뱅크/,d:14},{k:'sc',nm:'SC제일카드',re:/SC\s*제일/,d:14},{k:'bnk',nm:'BNK카드',re:/BNK|(경남|부산)(?=\s*(카드|체크))/,d:14},{k:'im',nm:'iM카드',re:/iM(?=\s*(카드|뱅크|체크))|DGB|대구(?=\s*(카드|체크))/,d:14},{k:'sh2',nm:'수협카드',re:/수협(?=\s*(카드|체크|은행))/,d:14},{k:'kj',nm:'광주카드',re:/광주(?=\s*(카드|체크))/,d:14},{k:'jb',nm:'전북카드',re:/전북(?=\s*(카드|체크))/,d:14},{k:'jj',nm:'제주카드',re:/제주(?=\s*(카드|체크))/,d:14},{k:'po',nm:'우체국카드',re:/우체국(?=\s*(카드|체크))/,d:14},{k:'mg',nm:'MG새마을금고',re:/MG(?=\s*(카드|체크|새마을))|새마을(?=\s*금고\s*(카드|체크))/,d:14},{k:'cu',nm:'신협카드',re:/신협(?=\s*(카드|체크))/,d:14}];// 11.1 다른 카드사도(결제일은 설정에서 고침)
 const MYCO=['hd','sh','kb','ss','nh'];
 // 글에서 카드사 찾기: 'OO카드'를 먼저, 없으면 은행 이름(출금 계좌)이 아닌 것 중 가장 앞에 나온 것
 const coKey=s=>{s=String(s||'');for(const tail of ['\\s*카드','(?!\\s*은행)']){let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')'+tail));if(m&&m.index<bi){bi=m.index;best=c.k}});if(best)return best}return ''};
 const coNm=k=>(CARDCO.find(c=>c.k===k)||{}).nm||'';
 const coDef=k=>(CARDCO.find(c=>c.k===k)||{}).d||14;
 const itCo=it=>it.co||coKey(it.nm);
-const txCo=t=>t.cn||(t.src==='sms'?(/삼성/.test(t.raw||'')?'ss':'kb'):t.src==='kakao'?'ss':'');
+const txCo=t=>t.cn||coKey(t.raw)||(t.src==='sms'?(/삼성/.test(t.raw||'')?'ss':'kb'):t.src==='kakao'?'ss':'');
 const bmOf=t=>t.bm||t.date.slice(0,7);
 const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
 // m월 사용분을 담을 카드 항목들(그 달 또는 다음 달에 있는 카드 항목, id 순 → 첫 항목이 '카드사 모름' 내역을 받음)
@@ -31,6 +31,9 @@ function cDay(c,ym,d){const b=(c.bl||{})[ym];if(b&&b.d&&(c.p||{})[ym]==null){con
 const BILL_RE=/카드\s*대금|명세서|결제\s*금액|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
 const bnumOf=()=>(D['zCfg']||{}).bnum||{};
 function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s)||/승인|취소/.test(s.replace(/결제\s*예정/g,'')))return null;
+ // 11.1 '결제 12:30'처럼 시각이 있는 건 결제 알림(체크카드 등) — 명세서·대금·예정·청구 말이 있을 때만 결제예정으로
+ if(/\d{1,2}:\d{2}/.test(s)&&!/명세서|카드\s*대금|결제\s*예정|청구|출금\s*예정|납부\s*하실/.test(s))return null;
+ if(typeof adHard==='function'&&(adHard(s)||adSoft(s)))return null;
  const i=s.search(BILL_RE),am=s.slice(i).match(/([\d,]{2,})\s*원/)||s.match(/([\d,]{2,})\s*원/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>=0))return null;
  let co=coKey(s);if(!co){const dg=digits(s),bn=bnumOf();for(const k in bn){const w=String(bn[k]||'').trim(),n=digits(w);if(n.length>=7?dg.includes(n):w&&s.includes(w)){co=k;break}}}
  const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;let mo=0;
