@@ -115,15 +115,20 @@ const kwN=s=>String(s||'').replace(/\(주\)|주식회사|㈜|\s/g,'').toLowerCas
 const ACAD=[/(학원비|학원|교습소|교습비)$/,/(어학원|학원비)$/];
 function kwOf(x,vx){let k=x.kw;if(!k&&vx){const p=by('m').map(i=>D[i]).filter(o=>o.nm===x.nm&&o.kw).sort((a,b)=>a.ym<b.ym?1:-1)[0];if(p)k=p.kw}return String(k||'').split(/[,，\n]/).map(kwN).filter(w=>w.length>=2)}
 function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x,vx).some(w=>s.includes(w)||(s.length>=3&&w.includes(s))))return true;
- const n=kwN(x.nm);if(n.length>=2&&s.includes(n))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
-function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym=date.slice(0,7),day=+date.slice(8),co=coKey(r.card);
- const C=fxList(ym).filter(({it})=>it.g!=='card').map(({it,v})=>({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it)})).concat(vxList(ym).map(x=>({id:x.id,x,a:x.a,d:x.d,vx:true,pc:''})));
- const N=C.filter(o=>nmHit(o.x,shop,o.vx)),A=C.filter(o=>!N.includes(o)&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)&&Math.abs(Math.min(o.d,28)-Math.min(day,28))<=5));
- const L=[...N,...A];if(!L.length)return null;
- const dup=L.find(o=>{const c=cfV(o.id,ym);return c&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
- const o=L.find(o=>!cfV(o.id,ym));return o?{o}:null}
+ const n=kwN(x.nm);if(n.length>=2&&s.includes(n))return true;
+ // 10.93 통신비 항목은 통신사 이름으로 알아봄(카드 내역엔 'SK텔레콤-자동납부'처럼 나옴, 사용자 2026-12-18)
+ if(/통신|휴대폰|핸드폰|폰요금|전화/.test(x.nm||'')&&/sk텔레콤|skt|^kt|케이티|kt통신|lgu|유플러스|엘지유플/.test(s))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
+function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
+ // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
+ const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
+ [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it),ym}));vxList(ym).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
+ C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
+ const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
+ const L=[...N.sort((a,b)=>a.gap-b.gap),...A.sort((a,b)=>a.gap-b.gap)];if(!L.length)return null;
+ const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
+ const o=L.find(o=>!cfV(o.id,o.ym));return o?{o,ym:o.ym}:null}
 // 취소 알림: 결제 확인으로만 남은 건(새 지출이 없음)이면 그 확인을 지움
-function cfUndo(amt,shop,date){for(const m of [date.slice(0,7),prevYm(date.slice(0,7))])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)return[i,m]}return null}
+function cfUndo(amt,shop,date){for(const m of [date.slice(0,7),prevYm(date.slice(0,7)),ymAdd(date.slice(0,7),1)])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)return[i,m]}return null}
 async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
  try{
   if(m.src==='test'){await d.ref.delete();clearTimeout(tW);$('#inkeyi').textContent='✅ 연결 테스트 성공 · '+new Date().toLocaleTimeString('ko-KR');toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
@@ -144,7 +149,7 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
    return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,LOCALPAY.test(m.text||''));if(h&&h.dup){await d.ref.delete();return}
-   if(h){const o=h.o,ym=date.slice(0,7),local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
+   if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===date&&(x.shop||'')===shop}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
