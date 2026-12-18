@@ -340,3 +340,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .clk .nt{font-size:12px;color:var(--sub);margin:4px 0 2px}.clk .arow{flex-wrap:wrap}.clk .arow>span{flex:1 1 100%}.clk .slnk{margin-left:4px;font-size:12px}
 .clk .pk{display:flex;gap:6px;width:100%}.clk .pk button{flex:1;padding:7px 4px;line-height:1.35;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
 .clk .pk button.rec{border-color:var(--acc);color:var(--acc);font-weight:700}.clk .pk button small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+
+/* v11.7 자금 흐름: 테스트 기간 달(금액은 보이되 합계·비교 밖) */
+.yrr.tst{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(245,158,11,.07) 6px 12px);border-radius:8px}.yrr.tst .ym small{display:block;font-size:10px;font-weight:700;color:#B45309}.yrr.tst .yrb{opacity:.55}
