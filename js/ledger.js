@@ -6,7 +6,7 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
  const L=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  let o=0;const n=inSum(ym).tot,cs={};L.forEach(x=>{if(x.type!=='in'){o+=x.amt;cs[x.cat]=(cs[x.cat]||0)+x.amt}});
  $('#lo').textContent=won(o);$('#li').textContent=won(n);$('#lb').textContent=(n-o<0?'-':'')+won(Math.abs(n-o));
- if(lvw==='d'){const ni=incT(inSum(ym)),nl=incv==='w'?'임금':'임금+기타';const o2=o+(calnf?0:fxTxSum(ym));hbGen([{l:'🧾 사용',v:o2},{l:'💰 '+nl+' ⇄',v:ni,cls:'hbi',go:()=>setIncv(incv==='w'?'a':'w')},{l:nl+' − 지출',v:ni-o2}],(calnf?'고정비 뺌 · ':'')+(isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서'))}
+ if(lvw==='d'){const ni=incT(inSum(ym)),nl=incv==='w'?'임금':'임금+기타';const o2=o+fxTxSum(ym,calnf);hbGen([{l:'🧾 사용',v:o2},{l:'💰 '+nl+' ⇄',v:ni,cls:'hbi',go:()=>setIncv(incv==='w'?'a':'w')},{l:nl+' − 지출',v:ni-o2}],(calnf?'고정비 뺌 · ':'')+(isTest(ym)?'⚠ '+TEST_MSG:'카드는 쓴 날짜 기준 · 결제일 기준 금액은 가계부에서'))}
  const Lc=$('#lc');Lc.innerHTML='';const mx=Math.max(1,...Object.values(cs));
  Object.entries(cs).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>{const b=mk('div','bar'),t=mk('div','tr'),i=mk('i');i.style.width=(v/mx*100)+'%';t.appendChild(i);b.append(mk('span','',k),t,mk('span','',won(v)));Lc.appendChild(b)});
  if(!Object.keys(cs).length)Lc.appendChild(mk('div','empty','이번 달 지출이 없어요.'));
@@ -227,11 +227,11 @@ function fcatFill(e){const S=$('#fcat'),g=fxCat({...(e||{}),nm:$('#fn').value,ca
 const fxDay=(ym,d)=>{const L=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return ym+'-'+String(Math.min(L,Math.max(1,d||1))).padStart(2,'0')};
 function fxTx(ym){const R=[];
  fxList(ym).forEach(({it,v})=>{if(it.g==='card')return;const a=cfAmt(it,v,ym);if(!a)return;const c=cfV(it.id,ym);R.push({id:'fx:'+it.id+':'+ym,fx:'fx',fid:it.id,type:'out',amt:a,cat:fxCat(D[it.id]||it),shop:it.nm,date:fxDay(ym,v.d),memo:'📌 고정비'+(c?' ✓':'')+(it.memo?' · '+it.memo:'')})});
- vxList(ym).forEach(x=>{if(!x.a)return;const c=cfV(x.id,ym);R.push({id:'vx:'+x.id,fx:'vx',fid:x.id,type:'out',amt:x.a,cat:fxCat(D[x.id]||x),shop:x.nm,date:fxDay(ym,x.d),memo:'📌 별도'+(c?' ✓':'')+(x.memo?' · '+x.memo:'')})});
+ vxList(ym).forEach(x=>{if(!x.a)return;const c=cfV(x.id,ym);R.push({id:'vx:'+x.id,fx:'vx',fid:x.id,type:'out',amt:x.a,cat:fxCat(D[x.id]||x),shop:x.nm,date:fxDay(ym,x.d),memo:'💵 별도'+(c?' ✓':'')+(x.memo?' · '+x.memo:'')})});
  return R}
-const fxTxSum=ym=>fxTx(ym).reduce((s,x)=>s+x.amt,0);
-/* v10.98 '고정비 빼기'(10.99부터 보기 버튼 옆, 일정 탭 calnf와 같은 설정): 켜면 세부내역에 고정비·별도 줄을 안 넣음 */
-const detFx=ym=>calnf?[]:detMonths(ym).map(fxTx);
+const fxTxSum=(ym,nf)=>fxTx(ym).filter(x=>!(nf&&x.fx==='fx')).reduce((s,x)=>s+x.amt,0);
+/* v10.98 '고정비 빼기'(10.99부터 보기 버튼 옆, 일정 탭 calnf와 같은 설정): 켜면 고정비 줄만 뺌(11.0부터 별도는 남김) */
+const detFx=ym=>detMonths(ym).map(m=>fxTx(m).filter(x=>!(calnf&&x.fx==='fx')));// 11.0 고정비 빼기는 고정비만 — 별도(현금·청주페이·관리비 등)는 남김(사용자)
 const detOpen=x=>x.fx?openSheet(x.fx,x.fid):openSheet('led',x.id);
 function detMonths(ym){const S=new Set([ym,prevYm(ym)]);for(let i=1;i<6;i++)S.add(ymAdd(ym,-i));if(dper==='r'){let a=$('#dr1').value,b=$('#dr2').value,n=0;while(a&&b&&a<=b&&n++<240){S.add(a);a=ymAdd(a,1)}}return [...S]}
 function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[unInv(x.shop).trim()]={cat:x.cat,type:x.type}});return M}
