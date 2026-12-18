@@ -66,9 +66,13 @@ public class SetupActivity extends Activity {
             toast("연결 주소 모양이 이상해서 저장하지 않았어요.");
             return;
         }
-        if (r.equals(Prefs.relay(this)) && k.equals(Prefs.key(this))) { toast("이미 연결되어 있어요."); return; }
+        // v10.90 가족 폰 알림 주소(p)·이 폰 웹 알림 id(d) — 없으면 빈칸(가족 폰 알림 안 보냄)
+        String p0 = u.getQueryParameter("p"), d0 = u.getQueryParameter("d");
+        final String p = p0 != null && p0.matches("^https://script\\.google\\.com/macros/s/[\\w-]+/exec$") ? p0 : "";
+        final String dv = d0 != null && d0.matches("^[\\w-]{1,40}$") ? d0 : "";
+        if (r.equals(Prefs.relay(this)) && k.equals(Prefs.key(this)) && p.equals(Prefs.push(this)) && dv.equals(Prefs.dev(this))) { toast("이미 연결되어 있어요."); return; }
         Runnable save = () -> {
-            Prefs.sp(this).edit().putString("relay", r).putString("key", k).apply();
+            Prefs.sp(this).edit().putString("relay", r).putString("key", k).putString("push", p).putString("dev", dv).apply();
             toast("가계부와 연결했어요.");
             build();
         };
@@ -99,6 +103,7 @@ public class SetupActivity extends Activity {
         LinearLayout c1 = card("① 가계부 연결");
         boolean linked = Prefs.linked(this);
         c1.addView(status(linked, linked ? "연결됨" : "아직 안 됨"));
+        if (linked) c1.addView(text(Prefs.push(this).isEmpty() ? "가족 폰 알림: 꺼짐 (웹 설정에 '가족 폰 알림 주소'를 넣고 다시 연결하면 켜져요)" : "가족 폰 알림: 켜짐 (다른 휴대폰에도 같은 알림이 떠요)", 13, GRAY));
         if (!linked) c1.addView(text("가계부 열기 → 설정 → 문자·알림 자동입력 → '이 폰 앱에 연결'을 눌러 주세요.", 14, GRAY));
         c1.addView(button("가계부 열기", v -> openWeb()));
 

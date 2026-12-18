@@ -16,6 +16,14 @@
  * 5) 앱 설정 탭 → 주요 일정 알림 → "이 기기에서 알림 받기"를 휴대폰에서 누른 뒤,
  *    여기서 testPush 실행 → 휴대폰에 테스트 알림이 오면 성공.
  *
+ * ── 카드·입금 알림을 가족 폰에도 (v10.90~, 한 번만) ─────────────────
+ * 6) 이 코드를 붙여넣고 저장한 뒤, 오른쪽 위 "배포" → "새 배포" → 톱니(유형) "웹 앱"
+ *    → 실행 계정: 나 / 액세스 권한: 모든 사용자 → 배포 → 나온 "웹 앱 URL"(…/exec) 복사
+ * 7) 우리집 관리 설정 → 문자·알림 자동입력 → 중계 설정 → "가족 폰 알림 주소"에 붙여넣고 저장
+ * 8) 휴대폰마다 같은 화면에서 "이 폰 앱에 연결"을 한 번 더 누름(휴대폰 앱이 새 주소를 받아 감)
+ *    → 한 폰에 카드 문자·입금 알림이 오면, 일정 알림을 등록한 다른 휴대폰에도 같은 알림이 떠요(PC는 빼고).
+ *    코드를 고쳐 다시 붙여넣었을 때는 "배포 관리" → 연필 → 버전 "새 버전" → 배포 (주소는 그대로).
+ *
  * 문제가 생기면: 실행 로그(왼쪽 "실행")의 오류 메시지를 확인하세요.
  */
 const PROJECT = 'dreaming-2002';
@@ -55,6 +63,27 @@ function testPush() {
   const next = dueEvents(c.col, today, Array.from({ length: 366 }, (_, i) => i), c.cfg.all)[0];
   const r = sendAll(c, '일정 알림 (테스트)', next ? '다음 일정: ' + (next.key ? '★ ' : '') + next.title + ' · ' + whenTxt(next.d) : '알림이 이렇게 표시돼요.', 'nt-test');
   Logger.log('테스트 알림: 성공 ' + r.ok + '대, 실패 ' + r.fail + '대');
+}
+
+/* 가족 폰 알림(v10.90): 휴대폰 앱이 카드 문자·입금을 가계부로 보낸 뒤 여기로 알림 글을 보냄
+   → 수신 키(meta/inbox의 key)가 맞으면, 일정 알림에 등록된 휴대폰 중 보낸 폰(dev)을 뺀 모두에게 보냄.
+   하루 300건까지만(잘못된 반복 방지). 받는 글: {"key","dev","title","body"} */
+function doGet() { return ContentService.createTextOutput('push ready'); }
+function doPost(e) {
+  const out = t => ContentService.createTextOutput(t);
+  let q = {};
+  try { q = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return out('bad'); }
+  if (!q.key || !q.title) return out('bad');
+  const m = api(BASE + '/meta/inbox');
+  if (m.code !== 200 || val((m.body.fields || {}).key) !== String(q.key)) return out('key');
+  const P = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  const cnt = P.getProperty('PAYCNT') || '', n = cnt.startsWith(today + ':') ? +cnt.split(':')[1] : 0;
+  if (n >= 300) return out('limit');
+  P.setProperty('PAYCNT', today + ':' + (n + 1));
+  const c = loadCfg(), tk = {};
+  Object.keys(c.cfg.tk).forEach(dev => { const x = c.cfg.tk[dev]; if (dev !== q.dev && x && /갤럭시|안드로이드|아이폰/.test(x.nm || '')) tk[dev] = x; });
+  const r = sendAll({ col: c.col, cfg: { tk } }, String(q.title).slice(0, 80), String(q.body || '').slice(0, 200), 'pay-' + Date.now());
+  return out('ok ' + r.ok);
 }
 
 /* ── 이하 내부 동작 ── */

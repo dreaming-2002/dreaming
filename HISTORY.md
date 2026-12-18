@@ -14,6 +14,15 @@
 
 ---
 
+## 10.90 · 2026-12-18
+- 카드 문자·입금 알림을 **가족 폰에도**: 휴대폰 앱이 가계부로 보낸 뒤 일정 알림 Apps Script(웹 앱 `doPost`)로 알림 글을 보내면, 수신 키 확인 후 일정 알림에 등록된 다른 휴대폰(보낸 폰·PC 제외)에 FCM 알림. 하루 300건 한도(`PAYCNT`).
+- 웹 설정 '중계 설정'에 '가족 폰 알림 주소'(`meta/inbox.push`), '이 폰 앱에 연결' 주소에 `&p=주소&d=ntDev()` 추가. 앱은 `Prefs.push/dev`, `Relay.family`, `Notify.head`.
+- 파일: push-alarm.gs.txt, android/…/(Relay·Notify·Prefs·SetupActivity).java, index.html, js/settings.js, js/config.js, CLAUDE.md
+
+## 10.89 · 2026-12-18
+- 은행 입금 알림에 '아동수당'이 있으면 정한 보낸 사람이 아니어도 수입 분류 **아동수당**으로 넣고 기타수입(생활비, `hh:true`)으로 셈(`isKidAlw`, `depDoc`). 붙여넣기도 같음. 수입 분류 목록에 '아동수당' 추가, 입력창에서 고르면 수입 구분 기본 '기타수입'.
+- 파일: js/cards.js, js/settings.js, js/ledger.js, js/sheet.js, js/core.js, js/config.js, CLAUDE.md
+
 ## 10.88 · 2026-12-17
 - 삼성카드 알림이 카톡 → 문자로 바뀜(사용자): 휴대폰 앱 '카드 문자' 기본 글자에 삼성카드 추가, 예전 저장값도 열 때 자동으로 더함(`Prefs.DEF_VER`=3). 카톡 칸은 그대로(두 번 와도 중복 막기로 한 번만).
 - 웹: 문자(sms)로 온 삼성 결제·결제예정은 카드사를 KB가 아니라 삼성으로 봄(`txCo`, 결제예정 `bl.co`).

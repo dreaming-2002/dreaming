@@ -27,9 +27,7 @@ final class Notify {
             ch.setDescription("카드 문자·입금 알림을 가계부로 보냈을 때");
             nm.createNotificationChannel(ch);
         }
-        String amt = amount(text), shop = shop(text);
-        String title = ("bank".equals(src) ? "💰 " : "📩 ") + (shop.isEmpty() ? Relay.name(src) : shop)
-                + (amt.isEmpty() ? "" : " " + amt) + " → 가계부로 보냈어요";
+        String title = head(src, text) + " → 가계부로 보냈어요";
         Intent open = new Intent(Intent.ACTION_MAIN);
         open.setClassName(c, "com.google.androidbrowserhelper.trusted.LauncherActivity");
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -43,6 +41,12 @@ final class Notify {
                 .setGroup("sent")
                 .build();
         try { nm.notify(id++, n); } catch (SecurityException ignored) { } // 알림 권한이 없으면 조용히 넘어감
+    }
+
+    /** "📩 스타벅스 5,000원" / "💰 청주도시공사 3,000,000원" (가족 폰 알림 제목에도 씀) */
+    static String head(String src, String text) {
+        String amt = amount(text), shop = shop(text);
+        return ("bank".equals(src) ? "💰 " : "📩 ") + (shop.isEmpty() ? Relay.name(src) : shop) + (amt.isEmpty() ? "" : " " + amt);
     }
 
     /** 승인 금액(잔액·누적 말고 첫 금액) */

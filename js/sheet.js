@@ -12,7 +12,7 @@ $$('#tto button').forEach(b=>b.onclick=()=>{setTo(b.dataset.to);if(KIDS.includes
 let hhT=false;const hhDef=()=>OWN_TO.includes(toVal())?'0':'1';
 function hhSet(v){$$('#thh button').forEach(b=>b.classList.toggle('on',b.dataset.h===v))}
 function hhVis(){$('#thhw').classList.toggle('hide',WAGE.includes($('#c').value)&&!KIDS.includes(toVal()))}
-$$('#thh button').forEach(b=>b.onclick=()=>{hhT=true;hhSet(b.dataset.h)});$('#c').addEventListener('change',()=>{if(lt==='in')hhVis()});
+$$('#thh button').forEach(b=>b.onclick=()=>{hhT=true;hhSet(b.dataset.h)});$('#c').addEventListener('change',()=>{if(lt==='in'){if($('#c').value==='아동수당'&&!hhT)hhSet('1');hhVis()}});
 /* 목록에 없는 옛 관계(예: 이모)는 그 내역을 열 때만 잠깐 보여 줘서 저장해도 지워지지 않게 */
 function trelSet(v){const S=$('#trel');S.querySelectorAll('option.old').forEach(o=>o.remove());if(v&&![...S.options].some(o=>o.value===v)){const o=mk('option','old',v);o.value=v;S.appendChild(o)}S.value=v}
 const toVal=()=>{const b=$('#tto button.on');return b?b.dataset.to:''};
