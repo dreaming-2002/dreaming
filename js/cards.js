@@ -112,6 +112,8 @@ function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입�
 const isWdr=t=>{const s=String(t||'').replace(/입출금/g,'');return /출금|이체/.test(s)&&!/입금/.test(s)};
 const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
+// v10.89 아동수당 입금(사용자 2026-12-18): 정한 보낸 사람이 아니어도 수입 '아동수당'으로, 생활비(기타수입, hh:true)로 넣음
+const KIDALW=/아동\s*수당/,isKidAlw=(dp,t)=>KIDALW.test(String((dp&&dp.from)||'')+' '+String(t||''));
 const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
 const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
 // 급여로 등록한 곳(예: 청주도시공사) 입금 나누기(사용자 규칙 2026-12-13). 기준 월급 = 같은 곳에서 들어온 최근 '급여' 3건의 가운데 값(분류를 고치면 그대로 배움)
@@ -125,7 +127,7 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
  if(a<=60000)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=15&&d<=25)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&(mo===10||mo===11))return '평가급';
  if(a>=300000&&(mo===12||mo===1)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=200000&&edge)return '초과근무수당';if(a>=300000&&(mo===12||mo===1))return '소급분';return '기타'}
-function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;return o}
+function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 /* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
