@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **10.90** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **10.91** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -89,7 +89,7 @@
 ```
 - 확인된 채널: KB국민카드(삼성 메시지 앱 알림, 앱 "메시지", 텍스트 포함 `KB국민카드`), 삼성카드(카카오톡 알림톡, 제목 포함 `삼성카드`).
 - MacroDroid: 트리거 "알림을 받으면", Body = `{not_title}` + `{notification}` (text/plain), 배터리 "제한 없음"·알림 접근 허용 필요. (RCS/장문 MMS는 SMS 트리거로 안 잡혀서 알림 트리거 방식 채택)
-- 중계는 120초 내 중복 제거(md5). 채널이 꺼져 있으면 보류했다가 켜면 처리. 분류 불명 문자는 "확인이 필요한 문자"(st:'review').
+- 중계는 120초 내 중복 제거(md5). 앱 쪽은 10.91부터 자동 입력 문서 id = `txId(날짜,금액,사용처)`(입금은 사용처 앞에 'in|') → 두 폰(가족카드)·두 채널에서 동시에 와도 트랜잭션으로 1건만. 이 id 규칙을 바꾸면 중복이 다시 생김. 채널이 꺼져 있으면 보류했다가 켜면 처리. 분류 불명 문자는 "확인이 필요한 문자"(st:'review').
 - 채널 src: sms / kakao / push / bank. 10.64부터 웹의 채널 켜짐/꺼짐은 없앰(모두 받음, `ALLON`) — 읽을지 말지는 폰마다 휴대폰 앱 설정에서.
 - 쇼핑몰 등 '매번 확인' 사용처(v10.0~): `askShop(shop)`이 참이면 `guessCat`은 빈 값 → 자동 입력은 '미분류'. 고른 분류를 학습하지 않음(빠른 분류에서 같은 이름 일괄 적용도 안 함, 직접 입력 시 사용처 자동 분류도 안 함). 목록은 `zCfg.ask`(없으면 기본 `ASK_DEF`: 쿠팡·네이버·카카오페이·토스·11번가·G마켓·SSG·이마트·다이소 등), 설정 탭 '문자 자동수신 → 매번 분류를 확인할 사용처'에서 추가/삭제. `쿠팡이츠`는 예외(식비 자동). `cfgGet`은 `zCfg`의 다른 필드를 보존함.
 - **수신함 처리는 '앱을 연 기기'가 함**: 문자는 서버 수신함에서 기다리다가 같은 가계부를 쓰는 기기 중 먼저 앱을 연 쪽(`startInbox`의 onSnapshot)이 처리. 휴대폰을 켜 둘 필요 없음. 단 옛 버전 앱(예: 업데이트 안 한 배우자 폰)이 먼저 열면 옛 규칙으로 분류됨(2026-12-10 쿠팡이 '의료'로 들어간 원인, 10.0 미만은 지난 분류를 학습). 분류가 이상하면 모든 기기의 버전부터 확인(2026-12-13 KB RCS 승인 2건(홈플러스익스프레스·비바리퍼블리카)이 사용처 'KB국민카드'·'의료'로 들어감 — 사용자는 업데이트했다고 함. 12/14 LG전자 건으로 **옛 버전 기기 확정**(10.42 코드는 그 원문을 LG전자로 읽음). 10.43부터 새 버전이 있으면 그 기기는 수신함 처리를 안 하고 스스로 업데이트 — 단 10.43 미만 기기는 직접 열어 업데이트하거나 닫아야 함. 내역 입력창 '📩 자동 입력 정보'에 처리 버전(`pv`)·원문(`raw`)).
