@@ -67,7 +67,7 @@ let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}};
 const digits=t=>String(t||'').replace(/\D/g,'');
 const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|자동납부|Pay|페이/.test(t||'');
 const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
-function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';
+function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';if(document.activeElement!==$('#inpush'))$('#inpush').value=inbCfg.push||'';
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY를 바꾸고, 폰마다 "이 폰 앱에 연결"을 다시 눌러야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
  $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
  const B=$('#inchan'),U=$('#inurls');B.innerHTML='';U.innerHTML='';rAppBox();
@@ -79,7 +79,7 @@ function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inb
   const cp=mk('button','','주소 복사');cp.disabled=!u;cp.onclick=()=>{navigator.clipboard.writeText(u).then(()=>toast('주소를 복사했어요.'))};
   ub.append(cd,cp);const r2=mk('div','chn');r2.append(mk('b','',c.name),ub);U.appendChild(r2)})}
 /* 휴대폰 앱(v10.63, android/): 앱이 알림을 읽어 같은 중계로 보냄 → MacroDroid 불필요.
-   '이 폰 앱에 연결' = dreamhome://setup?r=중계주소&k=수신키 (앱이 받아서 이 폰에 저장). 폰마다 읽을 카드는 앱 화면에서 */
+   '이 폰 앱에 연결' = dreamhome://setup?r=중계주소&k=수신키[&p=가족 폰 알림 주소&d=이 기기 알림 id(v10.90)] (앱이 받아서 이 폰에 저장). 폰마다 읽을 카드는 앱 화면에서 */
 const APK_URL='https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk';
 const INAPP=(()=>{try{if(/[?&]app=1/.test(location.search)||String(document.referrer).startsWith('android-app://'))sessionStorage.inapp='1';return sessionStorage.inapp==='1'}catch(e){return false}})();
 const isAnd=/Android/i.test(navigator.userAgent);
@@ -88,7 +88,7 @@ function rAppBox(){const B=$('#appbox');if(!B)return;B.innerHTML='';const ok=!!(
  B.appendChild(mk('div','nth','📱 휴대폰 앱'+(INAPP?' (지금 앱에서 보는 중)':'')));
  if(!isAnd){B.append(mk('div','tag','휴대폰(갤럭시)에서 앱을 설치하고, 폰의 이 화면에서 "이 폰 앱에 연결"을 누르면 돼요. 폰마다 읽을 카드는 앱에서 골라요.'));const a=mk('a','slnk','설치 파일 주소 복사');a.href='#';a.onclick=e=>{e.preventDefault();navigator.clipboard.writeText(APK_URL).then(()=>toast('설치 파일 주소를 복사했어요. 휴대폰에서 열어 주세요.'))};B.appendChild(a);return}
  const sb=mk('div','sbt'),c=mk('button','','이 폰 앱에 연결'),o=mk('button','','앱 설정 열기');
- c.disabled=!ok;c.onclick=()=>appGo('dreamhome://setup?r='+encodeURIComponent(inbCfg.relay)+'&k='+encodeURIComponent(inbCfg.key));o.onclick=()=>appGo('dreamhome://setup');sb.append(c,o);B.appendChild(sb);
+ c.disabled=!ok;c.onclick=()=>appGo('dreamhome://setup?r='+encodeURIComponent(inbCfg.relay)+'&k='+encodeURIComponent(inbCfg.key)+(inbCfg.push?'&p='+encodeURIComponent(inbCfg.push)+'&d='+encodeURIComponent(ntDev()):''));o.onclick=()=>appGo('dreamhome://setup');sb.append(c,o);B.appendChild(sb);
  B.appendChild(mk('div','tag',ok?'처음 한 번: 설치 → "이 폰 앱에 연결" → 앱에서 알림 읽기 허용 · 읽을 카드 고르기':'아래 "중계 설정"에 주소와 수신 키가 있어야 연결할 수 있어요.'));
  if(!INAPP){const a=mk('a','slnk','설치 파일(APK) 받기');a.href=APK_URL;B.appendChild(a)}}
 // 'https://script.google.com/macros/s/긴ID/exec?key=..&src=sms' → 'script.google.com/…/exec · sms'
@@ -134,9 +134,10 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
  catch(e){hold('처리 오류: '+e.message)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',on:{...ALLON}};rInbCfg();
+ INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};rInbCfg();
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
+$('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
 $('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
 // 키를 바꾸면 Apps Script RELAY_KEY·MacroDroid 주소도 같이 바꿔야 함 → 바꾸기 전에 경고 (v10.7)
 const KEY_WARN='수신 키를 새로 만들까요?\n\n새 키는 아래 두 곳에도 똑같이 넣어야 해요.\n① Apps Script 문자 중계 → 스크립트 속성 RELAY_KEY\n② 휴대폰마다 이 화면에서 "이 폰 앱에 연결" 다시 누르기 (MacroDroid를 쓰면 그 주소도)\n\n하나라도 다르면 카드 문자가 들어오지 않아요.';

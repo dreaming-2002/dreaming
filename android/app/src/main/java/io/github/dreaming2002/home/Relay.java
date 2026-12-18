@@ -24,7 +24,7 @@ final class Relay {
             flush(c);
             boolean ok = post(c, src, text);
             if (!ok) queue(c, src, text);
-            else Notify.sent(c, src, text);
+            else { Notify.sent(c, src, text); family(c, src, text); }
             Prefs.log(c, time() + " " + name(src) + (ok ? " 보냄 · " : " 실패(나중에 다시) · ") + head(text));
         });
     }
@@ -84,6 +84,32 @@ final class Relay {
         }
     }
 
+    /** v10.90 가족 폰 알림: 일정 알림 Apps Script(웹 앱)에 알림 글만 보냄 → 일정 알림을 등록한 다른 휴대폰에 뜸.
+     *  주소가 없거나 실패하면 조용히 넘어감(가계부 입력과는 상관없음) */
+    private static void family(Context c, String src, String text) {
+        if ("test".equals(src)) return;
+        String u = Prefs.push(c);
+        if (!u.matches("^https://script\\.google\\.com/macros/s/[\\w-]+/exec$")) return;
+        HttpURLConnection h = null;
+        try {
+            org.json.JSONObject j = new org.json.JSONObject();
+            j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("title", Notify.head(src, text))
+                    .put("body", "bank".equals(src) ? "가족 폰에 온 입금 알림이에요 · 가계부에 들어가요" : "가족 폰에 온 카드 알림이에요 · 가계부에 들어가요");
+            h = (HttpURLConnection) new URL(u).openConnection();
+            h.setRequestMethod("POST");
+            h.setConnectTimeout(15000);
+            h.setReadTimeout(20000);
+            h.setInstanceFollowRedirects(false);
+            h.setDoOutput(true);
+            h.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+            try (OutputStream o = h.getOutputStream()) { o.write(j.toString().getBytes(StandardCharsets.UTF_8)); }
+            h.getResponseCode();
+        } catch (Exception ignored) {
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
     private static synchronized void queue(Context c, String src, String text) {
         SharedPreferences sp = Prefs.sp(c);
         String q = sp.getString("queue", "");
@@ -101,7 +127,9 @@ final class Relay {
         for (String it : q.split("\u0002")) {
             int i = it.indexOf('\u0001');
             if (i < 0) continue;
-            if (!post(c, it.substring(0, i), it.substring(i + 1))) {
+            String s0 = it.substring(0, i), t0 = it.substring(i + 1);
+            if (post(c, s0, t0)) family(c, s0, t0);
+            else {
                 if (left.length() > 0) left.append('\u0002');
                 left.append(it);
             }

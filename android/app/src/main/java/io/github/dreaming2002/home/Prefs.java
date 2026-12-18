@@ -54,6 +54,9 @@ final class Prefs {
 
     static String relay(Context c) { return sp(c).getString("relay", ""); }
     static String key(Context c) { return sp(c).getString("key", ""); }
+    /** 가족 폰 알림(v10.90): 일정 알림 Apps Script 웹 앱 주소 + 이 폰 웹 알림 id(그 폰에는 다시 안 보냄) */
+    static String push(Context c) { return sp(c).getString("push", ""); }
+    static String dev(Context c) { return sp(c).getString("dev", ""); }
     static boolean linked(Context c) { return !relay(c).isEmpty() && !key(c).isEmpty(); }
 
     static boolean on(Context c, String ch) {
