@@ -14,6 +14,10 @@
 
 ---
 
+## 10.95 · 2026-12-18
+- 가계부 탭 '표 보기' 없앰(사용자: 화면 단순하게). 고정 항목은 늘 타일 보기(`rFx`→`rFxTiles`). 타일/표 전환 버튼(`#fv`)·`fview`·표 그리기·`rInTbl`·표 전용 CSS(.fg/.fr/.fsum) 삭제. 저장된 자료는 그대로.
+- 파일: js/ledger.js, js/main.js, js/core.js, index.html, css/monthpicker.css, js/config.js, CLAUDE.md
+
 ## 10.94 · 2026-12-18
 - 고정비·별도 항목 이름 앞에 사람 표시('아빠 · 실비보험', '큰딸 · 영어학원'). 입력창 '누구 것'(아빠·엄마·큰딸·작은딸)으로 고름 → `f.who`/`m.who`, 없으면 연결된 보험의 피보험자(`fxWho`, `fxNm`, `fwDraw`). 예전엔 보험만 이름 뒤에 붙였음.
 - 결제 알림 이름 맞추기는 원래 이름으로(`rawNm`, js/settings.js).

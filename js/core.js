@@ -15,7 +15,7 @@ const LC={out:['식비','생활·쇼핑','가전·가구','교통·차량','주�
 const CATMAP={'카페·간식':'식비','교통':'교통·차량','주유·차량':'교통·차량','관리비':'주거·통신','쇼핑':'생활·쇼핑','생활용품':'생활·쇼핑','문화·여가':'여가·여행','현금':'기타'};
 const catFix=(id,x)=>{if(id[0]==='t'&&x&&x.type!=='in'&&CATMAP[x.cat])x.cat=CATMAP[x.cat];return x};
 const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입',set:'설정',cd:'카드 자동결제',ln:'자산·대출'};
-let sgv='a',cgo='',dupOk=false,kcat='전체',fview='g',lbasis='pay',kmode='',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
+let sgv='a',cgo='',dupOk=false,kcat='전체',lbasis='pay',kmode='',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
 const by=p=>Object.keys(D).filter(i=>i[0]===p);
 function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
  if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
