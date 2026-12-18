@@ -122,14 +122,15 @@ function kwOf(x,vx){let k=x.kw;if(!k&&vx){const p=by('m').map(i=>D[i]).filter(o=
 function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x,vx).some(w=>s.includes(w)||(s.length>=3&&w.includes(s))))return true;
  const n=kwN(rawNm(x));if(n.length>=2&&s.includes(n))return true;
  // 10.93 통신비 항목은 통신사 이름으로 알아봄(카드 내역엔 'SK텔레콤-자동납부'처럼 나옴, 사용자 2026-12-18)
- if(/통신|휴대폰|핸드폰|폰요금|전화/.test(x.nm||'')&&/sk텔레콤|skt|^kt|케이티|kt통신|lgu|유플러스|엘지유플/.test(s))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
+ if((/통신|휴대폰|핸드폰|폰요금|전화|약정|요금제/.test(x.nm||'')||(x.gs&&D[x.gs]&&/통신/.test(D[x.gs].cat||'')))&&/sk텔레콤|skt|^kt|케이티|kt통신|lgu|유플러스|엘지유플/.test(s))return true;return /학원|교습/.test(s)&&ACAD.some(re=>{const c=n.replace(re,'');return c!==n&&c.length>=2&&s.includes(c)})}
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
  [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it),ym}));vxList(ym).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
  const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
- const L=[...N.sort((a,b)=>a.gap-b.gap),...A.sort((a,b)=>a.gap-b.gap)];if(!L.length)return null;
+ // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
+ const L=[...N.sort((a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap),...A.sort((a,b)=>a.gap-b.gap)];if(!L.length)return null;
  const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
  const o=L.find(o=>!cfV(o.id,o.ym));return o?{o,ym:o.ym}:null}
 // 취소 알림: 결제 확인으로만 남은 건(새 지출이 없음)이면 그 확인을 지움
