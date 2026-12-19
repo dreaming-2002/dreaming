@@ -370,3 +370,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .tli span{flex:1;min-width:0}
 .ksug{padding:12px 14px}.ksug>b{display:block}.ksug>small{display:block;color:var(--sub);margin:2px 0 6px}
 #cdai{font-size:12.5px;color:var(--sub)}
+/* v11.18 카드 자동결제 입력창: 이 카드로 내는 고정비 체크 목록 */
+#cdfl{display:flex;flex-direction:column;margin-top:4px}
+.cdfi{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px;cursor:pointer}
+.cdfi input{width:18px;height:18px;flex:none;margin:0}.cdfi span{flex:1;min-width:0}.cdfi small{color:var(--sub);white-space:nowrap}

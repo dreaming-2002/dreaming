@@ -8,21 +8,35 @@ const cardLive=i=>!(D[i].en&&D[i].en<TD().slice(0,7));
 const kGuess=nm=>{const k=coKey(nm);if(!k)return'';const C=by('f').filter(i=>D[i].g==='card'&&cardLive(i)&&itCo(D[i])===k);return C.length===1?C[0]:''};
 const kCard=x=>x.fc==='-'?'':x.fc&&D[x.fc]&&D[x.fc].g==='card'?x.fc:kGuess(x.nm);
 const kFx=cid=>cid?by('f').filter(i=>{const f=D[i];return f.g!=='card'&&f.pc===cid&&cardLive(i)}).map(i=>({id:i,nm:fxNm(i)})).sort((a,b)=>a.nm.localeCompare(b.nm)):[];
-const kAuto=x=>{const own=new Set(x.items||[]);return kFx(kCard(x)).filter(o=>!own.has(o.nm))};
+/* v11.18 건별 연결: k.fx = 이 카드로 내는 고정비 id 목록(같은 KB 청구라도 내 카드·가족카드가 다르니 하나씩 고름). 없으면(11.16 저장분) 다른 카드가 고르지 않은 것 전부 */
+const kFxIds=x=>Array.isArray(x.fx)?x.fx:null;
+const kClaim=skip=>{const S=new Set();by('k').forEach(i=>{if(i===skip)return;const L=kFxIds(D[i]);if(L)L.forEach(f=>S.add(f))});return S};
+const kLinked=(x,id)=>{const cid=kCard(x),L=kFxIds(x);if(L)return L.filter(i=>D[i]&&D[i].g!=='card'&&cardLive(i)).map(i=>({id:i,nm:fxNm(i)}));const c=kClaim(id);return kFx(cid).filter(o=>!c.has(o.id))};
+const kId=x=>x.id||by('k').find(i=>D[i]===x)||'';
+const kAuto=x=>{const own=new Set(x.items||[]);return kLinked(x,kId(x)).filter(o=>!own.has(o.nm))};
 const kItems=x=>[...(x.items||[]),...kAuto(x).map(o=>o.nm)];
-/* 가계부에서 카드로 내는 고정비가 있는데 가입현황 카드 자동결제에 등록 안 된 카드 */
-const kSug=()=>{const used=new Set(by('k').map(i=>kCard(D[i])).filter(Boolean));return by('f').filter(i=>D[i].g==='card'&&cardLive(i)&&!used.has(i)).map(i=>({id:i,n:kFx(i).length})).filter(o=>o.n)};
+/* 카드로 내는 고정비 중 어느 카드 자동결제에도 연결 안 된 것 → '등록' 줄 */
+const kUsed=()=>{const S=new Set();by('k').forEach(i=>kLinked(D[i],i).forEach(o=>S.add(o.id)));return S};
+const kSug=()=>{const U=kUsed();return by('f').filter(i=>D[i].g==='card'&&cardLive(i)).map(i=>({id:i,L:kFx(i).filter(o=>!U.has(o.id))})).filter(o=>o.L.length).map(o=>({...o,n:o.L.length,has:by('k').some(k=>kCard(D[k])===o.id)}))};
 function kAdd(cid){openSheet('cd');const c=D[cid];$('#fn').value=coNm(itCo(c))||c.nm;$('#cdf').value=cid;cdAuto()}
 function cdFill(e){const S=$('#cdf');S.innerHTML='';const o=mk('option','','연결 안 함');o.value='-';S.appendChild(o);
  cardFx().forEach(i=>{const x=mk('option','',D[i].nm+(cardLive(i)?'':' (끝남)'));x.value=i;S.appendChild(x)});S.value=(e?kCard(e):'')||'-'}
-function cdAuto(){const L=kFx($('#cdf').value==='-'?'':$('#cdf').value);$('#cdai').textContent=L.length?'가계부에서 이 카드로 내는 고정비 '+L.length+'건은 자동으로 보여요: '+L.map(o=>o.nm).join(', '):($('#cdf').value==='-'?'':'가계부에서 이 카드로 내는 고정비가 아직 없어요. 고정비 입력창 \'납부 방법\'에서 이 카드를 고르면 여기에 자동으로 보여요.')}
+/* 입력창: 고른 가계부 카드의 고정비를 체크 목록으로. 편집이면 지금 연결된 것, 새 카드면 아직 아무 카드에도 연결 안 된 것이 체크됨 */
+function cdAuto(){const W=$('#cdfl');W.innerHTML='';const cid=$('#cdf').value==='-'?'':$('#cdf').value,L=kFx(cid),e=edId&&D[edId];
+ if(!cid){$('#cdai').textContent='';return}
+ if(!L.length){$('#cdai').textContent='가계부에서 이 카드로 내는 고정비가 아직 없어요. 고정비 입력창 \'납부 방법\'에서 이 카드를 고르면 여기서 고를 수 있어요.';return}
+ $('#cdai').textContent='이 카드로 내는 것만 체크하세요 (가족카드 등 다른 카드 것은 빼기)';
+ const same=e&&kCard(e)===cid,on=new Set((same?kLinked(e,edId):[]).map(o=>o.id)),U=kUsed(),nm={};if(!same)L.forEach(o=>{if(!U.has(o.id))on.add(o.id)});
+ by('k').forEach(i=>{if(i!==edId)kLinked(D[i],i).forEach(o=>nm[o.id]=D[i].nm)});
+ L.forEach(o=>{const f=D[o.id],v=curV(f,TD().slice(0,7))||(f.h||[])[0],r=mk('label','cdfi'),c=mk('input');c.type='checkbox';c.value=o.id;c.checked=on.has(o.id);
+  r.append(c,mk('span','',o.nm),mk('small','',(nm[o.id]&&!on.has(o.id)?nm[o.id]+' · ':'')+(v?won(v.a):'')));W.appendChild(r)})}
 function rCardAl(){const t=TD(),A=$('#alerts'),L=by('k').map(i=>({id:i,x:D[i]})).map(o=>({...o,d:dd(cardEnd(o.x),t)})).filter(o=>o.d<=90&&!(kItems(o.x).length&&kItems(o.x).every(n=>(o.x.ok||{})[n]))).sort((a,b)=>a.d-b.d);if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💳 카드 유효기간이 다가와요 · 자동결제 변경이 필요해요'));
  L.forEach(({id,x,d})=>{const r=mk('div','arow'),s=mk('span','',x.nm);s.appendChild(mk('small','',(d<0?'유효기간 지남':'D-'+d)+' · 변경 완료 '+kItems(x).filter(n=>(x.ok||{})[n]).length+'/'+kItems(x).length));const b=mk('button','','확인');b.onclick=()=>{sgv='cd';cgo=id;setView('sub')};r.append(s,b);w.appendChild(r)});A.appendChild(w)}
 function rCards(){const t=TD();$('#add').textContent='+ 카드 추가';
  const K=by('k').map(i=>({id:i,...D[i]})).sort((a,b)=>a.exp<b.exp?-1:1),nx=K[0];
  $('#cm2').textContent=nx?(()=>{const d=dd(cardEnd(nx),t);return d<0?'유효기간 지남':'D-'+d})():'-';$('#cs1').textContent=K.length+'장';$('#cs2').textContent=K.reduce((s,x)=>s+kItems(x).length,0)+'곳';
- const L=$('#cdl');L.innerHTML='';{const S=kSug();if(S.length){const w=mk('div','card ksug');w.appendChild(mk('b','','가계부에 카드로 내는 고정비가 있어요'));w.appendChild(mk('small','','카드를 등록하면 유효기간 전에 바꿀 자동이체를 알려 드려요.'));S.forEach(o=>{const r=mk('div','arow'),b=mk('button','','등록');r.appendChild(mk('span','',D[o.id].nm+' · 고정비 '+o.n+'건'));b.onclick=()=>kAdd(o.id);r.appendChild(b);w.appendChild(r)});L.appendChild(w)}}
+ const L=$('#cdl');L.innerHTML='';{const S=kSug();if(S.length){const w=mk('div','card ksug');w.appendChild(mk('b','','어느 카드인지 안 정한 자동이체가 있어요'));w.appendChild(mk('small','','카드를 등록하면 유효기간 전에 바꿀 자동이체를 알려 드려요.'));S.forEach(o=>{const r=mk('div','arow'),b=mk('button','','등록');r.appendChild(mk('span','',D[o.id].nm+' · '+(o.has?'연결 안 된 ':'')+'고정비 '+o.n+'건'));b.onclick=()=>kAdd(o.id);r.appendChild(b);w.appendChild(r)});L.appendChild(w)}}
  if(!K.length&&!kSug().length)L.appendChild(mk('div','empty','+ 카드 추가로 자동결제가 걸린 카드를 등록해 보세요. (카드 번호는 입력하지 않아요)'));
  K.forEach(x=>{const d=dd(cardEnd(x),t),k=tile(d<=30?'#DC2626':d<=90?'#EA580C':'#16A34A'),open=cgo===x.id,IT=kItems(x),done=IT.filter(n=>(x.ok||{})[n]).length,au=new Set(kAuto(x).map(o=>o.nm));k.classList.add('big');
   const top=mk('div','trow2'),eb=mk('button','','수정');eb.onclick=()=>openSheet('cd',x.id);top.append(mk('b','',x.nm),eb);k.appendChild(top);
@@ -217,7 +231,7 @@ function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=b
    sec(F,A.length,pm?'월 '+won(pm):'',A.map(({id,x,c})=>{const k=x.k,m=k==='loan'||k==='save',[e1,w]=x.k==='asset'?['',false]:enTx(x.e);
     return ovRow(x.nm,[LNN[k],x.co,k==='loan'?'잔액 '+wonK(c.debt):k==='save'?'현재 '+wonK(c.val):''].filter(Boolean).join(' · '),m?'월 '+won(c.pay):won(k==='loan'?c.debt:c.val),e1,w&&dd(x.e,t)>=0,()=>openSheet('ln',id))}))}
   else{const A=K.slice().sort((a,b)=>a.exp<b.exp?-1:1),SG=kSug();sec(F,A.length+SG.length,'',[...A.map(x=>{const IT=kItems(x),d=dd(cardEnd(x),t),n=IT.length,ok=IT.filter(i=>(x.ok||{})[i]).length;
-   return ovRow(x.nm,'자동결제 '+n+'곳'+(d<=90&&n?' · 변경 '+ok+'/'+n:''),d<0?'유효기간 지남':'D-'+d,'유효기간 '+x.exp.replace('-','.'),d<=90,()=>{sgv='cd';cgo=x.id;render();scrollTo(0,0)})}),...SG.map(o=>ovRow(D[o.id].nm,'가계부 자동이체 '+o.n+'곳 · 아직 등록 안 함','등록 ›','유효기간 넣기',false,()=>kAdd(o.id)))])}})}
+   return ovRow(x.nm,'자동결제 '+n+'곳'+(d<=90&&n?' · 변경 '+ok+'/'+n:''),d<0?'유효기간 지남':'D-'+d,'유효기간 '+x.exp.replace('-','.'),d<=90,()=>{sgv='cd';cgo=x.id;render();scrollTo(0,0)})}),...SG.map(o=>ovRow(D[o.id].nm,'가계부 자동이체 '+o.n+'곳 · '+(o.has?'카드 연결 안 됨':'아직 등록 안 함'),'등록 ›','유효기간 넣기',false,()=>kAdd(o.id)))])}})}
 /* + 추가 고르기 (한눈에 보기에서) */
 function addPick(){const g=$('#adg');g.innerHTML='';FLD.forEach(F=>{const b=mk('button','',F.ic+' '+F.nm);b.style.setProperty('--c',F.c);b.onclick=()=>{$('#addw').classList.remove('open');addIn(F.k)};g.appendChild(b)});$('#addw').classList.add('open')}
 function addIn(k){if(k==='cd')openSheet('cd');else if(k==='ln')openSheet('ln');else{openSheet('sub');$('#sc').value=k==='ins'?'보험':(sgv==='tel'&&sf!=='전체'?sf:'통신·인터넷');$('#lkx').checked=k==='ins';insVis()}}
