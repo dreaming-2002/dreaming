@@ -379,3 +379,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sheet .row.r2 input[type=date]{min-width:0;width:100%}
 #sheet #fdr:has(#fpmw:not(.hide)){flex-wrap:wrap;row-gap:0}
 #sheet #fdr:has(#fpmw:not(.hide))>#aw{flex:1 0 100%}
+/* v11.18 카드 자동결제 입력창: 이 카드로 내는 고정비 체크 목록 */
+#cdfl{display:flex;flex-direction:column;margin-top:4px}
+.cdfi{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px;cursor:pointer}
+.cdfi input{width:18px;height:18px;flex:none;margin:0}.cdfi span{flex:1;min-width:0}.cdfi small{color:var(--sub);white-space:nowrap}

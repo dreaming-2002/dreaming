@@ -72,7 +72,7 @@ $('#sv').onclick=()=>{const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(
    if($('#lnfx').checked&&(k==='loan'||k==='save')){const amt=doc.pay||lnCalc(doc).pay||0;if(!(amt>0)){doc.fx=old?doc.fx:'';toast('월 상환·납입액을 입력하면 가계부에도 반영돼요.')}else{const nid=old?doc.fx:'f'+Date.now().toString(36)+'l';persist(nid,lnToF(doc,id,old,amt));doc.fx=nid;if(!old)toast('가계부 고정비에도 함께 올렸어요.')}}
    else if(old){endFxL(doc.fx);doc.fx='';toast('가계부 고정비는 지난달까지만 남기고 연동을 풀었어요.')}}}
  else if(mod==='cd'){const nm=$('#fn').value.trim(),exp=$('#cdx').value;if(!nm){$('#fn').focus();return}if(!exp){$('#cdx').focus();return}
-  const items=$('#cdi').value.split('\n').map(x=>x.trim()).filter(Boolean);doc={nm,exp,items,ok:edId&&D[edId].ok||{},memo:m,ev:edId&&D[edId].ev||''};{const fc=$('#cdf').value;if(fc&&fc!==kGuess(nm))doc.fc=fc}id=id||'k'+Date.now().toString(36);
+  const items=$('#cdi').value.split('\n').map(x=>x.trim()).filter(Boolean);doc={nm,exp,items,ok:edId&&D[edId].ok||{},memo:m,ev:edId&&D[edId].ev||''};{const fc=$('#cdf').value;if(fc&&fc!==kGuess(nm))doc.fc=fc;if(fc&&fc!=='-'&&kFx(fc).length)doc.fx=[...document.querySelectorAll('#cdfl input')].filter(c=>c.checked).map(c=>c.value);else if(edId&&Array.isArray(D[edId].fx))doc.fx=D[edId].fx}id=id||'k'+Date.now().toString(36);
   if($('#lk').checked){const ds=ymd(new Date(+exp.slice(0,4),+exp.slice(5,7),0)),ei=doc.ev||'e'+Date.now().toString(36)+'k',o=D[ei]||{done:{}};persist(ei,{...o,title:nm+' 유효기간 만료',type:'once',start:ds,key:true,cat:'카드',memo:'카드 자동결제 연동'});doc.ev=ei}
   else if(doc.ev){persist(doc.ev,null);doc.ev=''}}
  else if(mod==='sub'){const nm=$('#fn').value.trim(),en=$('#e').value,amt=Math.round(+$('#a').value)||0,pd=Math.min(31,Math.max(0,parseInt($('#fd').value)||0));if(!nm){$('#fn').focus();return}
