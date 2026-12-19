@@ -383,3 +383,8 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #cdfl{display:flex;flex-direction:column;margin-top:4px}
 .cdfi{display:flex;align-items:center;gap:8px;padding:8px 2px;border-top:1px dashed var(--line);font-size:13.5px;cursor:pointer}
 .cdfi input{width:18px;height:18px;flex:none;margin:0}.cdfi span{flex:1;min-width:0}.cdfi small{color:var(--sub);white-space:nowrap}
+/* v11.19 카드 자동결제 타일: 공통 .big(파란 화면 큰 숫자 36px)이 타일에도 걸려 이름·수정 버튼이 커지던 것 바로잡음 */
+.tile.big{font-size:14px;font-weight:400;letter-spacing:normal;margin:0}
+.tile.big .trow2>b{font-size:16px;font-weight:700;letter-spacing:-.3px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.big .trow2>button{flex:none;padding:4px 12px;font-size:13px}
+.tile.big .tbig{font-size:22px}
