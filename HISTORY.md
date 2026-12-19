@@ -7,7 +7,7 @@
 쓰는 형식:
 ```
 
-## 11.16 · 2026-12-19
+## 11.17 · 2026-12-19 · PR 125
 - 입력창 짧은 칸 두 개를 한 줄에(`.row.r2`, css/monthpicker.css 끝): 고정·변동·가입 '금액|납부일'(`#fdr`, 연간이면 금액 한 줄 + '결제 월|결제일'), 고정비 '시작월|종료월'(`#fer`), 가계부·차계부 '금액|날짜'(`#awled`·`#adr`로 `#dr`을 옮김), 대출 '원금|잔액'·'월 상환액|납부일', 보험 '납입 만기|보장 만기 나이'. 긴 예시가 있는 칸(구분·비고·사용처 등)은 그대로 한 줄.
 - `openSheet`가 모드마다 `#aw`·`#dr` 위치를 옮김(led→#awled, car→#adr, fx/vx/sub→#fdr 맨 앞, 그 밖은 `#dh` 앞으로 `#dr` 되돌림).
 - 파일: index.html, js/sheet.js, css/monthpicker.css, js/config.js, CLAUDE.md
