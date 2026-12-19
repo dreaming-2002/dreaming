@@ -198,7 +198,7 @@ function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,''
   if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT15H','END:VALARM');
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT')});
  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
-$('#icsb').onclick=()=>{const r=buildIcs($('#icsk').checked);if(!r.n){toast('내보낼 일정이 없어요. (주요 일정 체크를 풀어 보세요)');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
+$('#icsb').onclick=()=>{const r=buildIcs(false);if(!r.n){toast('내보낼 일정이 없어요.');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
 const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
 async function pickCol(){const root=fdb.collection('households').doc('main');let nd=0,ni=0,err=null;
  try{nd=(await root.collection('data').limit(1).get()).size}catch(e){err=e}
