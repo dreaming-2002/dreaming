@@ -100,7 +100,7 @@ const cfTag=(id,ym)=>{const v=cfV(id,ym);return v?'✓ 결제 확인'+(v.c&&D[v.
 function cfFill(id,ym){const W=$('#cfi');W.innerHTML='';const c=id&&ym&&cfV(id,ym);if(!c)return;
  W.append(mk('span','','✓ '+mmOf(ym)+'월 결제 확인 · '+String(c.d||'').slice(5).replace('-','/')+(c.a!=null?' '+won(c.a):'')+(c.c&&D[c.c]?' · '+D[c.c].nm+' 결제에 포함':'')+' — 이 알림은 새 지출로 안 넣었어요. '));
  const b=mk('button','slnk','확인 지우기');b.onclick=()=>{const o={...D[id],cf:{...D[id].cf}};delete o.cf[ym];persist(id,o);cfFill(id,ym);toast('결제 확인을 지웠어요.')};W.appendChild(b)}
-function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
+function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)&&(it.cy!=='y'||+ym.slice(5)===(it.pm||1))).map(it=>({it,v:curV(it,ym)})).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g==='card'&&ym>=x.st&&(!x.en||ym<=x.en)).sort((a,b)=>a.id<b.id?-1:1);return L.length>0&&L[0].id===it.id};
@@ -125,7 +125,7 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0))));
   // 11.9 카드 칸 설명 줄은 빼고 간단히(사용자: 지저분함). 고정비 칸만 건수
   if(g!=='card')t.appendChild(mk('small','',L.length+'건'));
-  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름':it.nm)+(g==='pcd'?' · '+(D[pcAt(it,ym)].nm||'카드'):'')+(cfOf(it.id,ym)?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r);if(g==='card')unkList(r,ls,it,ym)});t.appendChild(ls);grid.appendChild(t)});
+  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름':it.nm)+(g==='pcd'?' · '+(D[pcAt(it,ym)].nm||'카드'):'')+(it.cy==='y'?' · 연간':'')+(cfOf(it.id,ym)?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r);if(g==='card')unkList(r,ls,it,ym)});t.appendChild(ls);grid.appendChild(t)});
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
  const ls2=mk('div','tls');c.VL.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
