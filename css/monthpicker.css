@@ -354,3 +354,10 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .unr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .unr select{height:28px;font-size:12px;padding:0 4px;border-radius:8px;max-width:96px}
 .unk .slnk{align-self:flex-end;font-size:12px;margin:2px 0}
+
+/* v11.12 '주요 일정' 버튼 하나로 합침(전체 일정 버튼 없앰): 펼쳤을 때 버튼에 ▴ */
+#sch>.card:not(.kmin) #km button.on::after{content:' ▴';font-size:11px;opacity:.8}
+#km button[data-k="key"]{display:flex;align-items:center;gap:10px;justify-content:center}
+#sch>.card.kmin #km button[data-k="key"]{justify-content:flex-start;padding:10px 14px;text-align:left}
+#km .kmt{flex:none}#km .kmn{flex:1;min-width:0;text-align:right;font-weight:600;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sch>.card:not(.kmin)>h2{display:none}
