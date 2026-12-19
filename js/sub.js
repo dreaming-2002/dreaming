@@ -98,9 +98,17 @@ const gAmt=x=>{const f=x.fx&&D[x.fx],v=f&&curV(f,TD().slice(0,7));return v?v.a:(
 /* v11.14 연간 결제: 월로 나눈 금액은 어디에도 안 씀(가계부와 헷갈림) → 월 합계엔 월간만, 연간은 '연 금액 · N월 결제'로 따로 */
 const isYr=x=>!!x&&x.cy==='y',gMon=x=>isYr(x)?0:gAmt(x),gAmtTx=x=>gAmt(x)?(isYr(x)?'연 ':'')+won(gAmt(x)):'-',gPayTx=x=>isYr(x)?'연 1회':x.pd?'매월 '+x.pd+'일':'';
 function yrNext(x){const t=TD(),m=String(x.pm||1).padStart(2,'0');let y=+t.slice(0,4);const mk2=y=>y+'-'+m+'-'+String(Math.min(x.pd||1,dim(y,(x.pm||1)-1))).padStart(2,'0');let d=mk2(y);if(d<t)d=mk2(y+1);return d}
-function yrPayTx(x){if(!isYr(x))return'';const d=dd(yrNext(x),TD());return(x.pm||1)+'월'+(x.pd?' '+x.pd+'일':'')+' 결제'+(d<=60?' · '+(d===0?'D-day':'D-'+d):'')}
-function sumTx(A){const M=A.filter(x=>!isYr(x)),Y=A.filter(isYr),ys=Y.reduce((s,x)=>s+gAmt(x),0);return[M.length||!Y.length?'월 '+won(M.reduce((s,x)=>s+gAmt(x),0)):'',Y.length?'연 '+won(ys):''].filter(Boolean).join(' · ')}
-function yrTx(A){const Y=A.filter(isYr);return Y.length?'연간 결제 '+Y.length+'건 · 연 '+won(Y.reduce((s,x)=>s+gAmt(x),0))+' (월 합계 밖)':''}
+/* v11.15 연간 결제 자동 갱신: g.ar='off' = 갱신 안 함(해지 예정), g.ae = 마지막으로 가계부에 남는 달(다음 결제 달 바로 전), g.ak = '계속 쓸게요'로 확인한 결제일 */
+const yrOff=x=>isYr(x)&&x.ar==='off',yrGone=x=>yrOff(x)&&!!x.ae&&TD()>=ymAdd(x.ae,1)+'-'+String(Math.max(1,x.pd||1)).padStart(2,'0'),yrAct=x=>!yrGone(x);
+const yrStop=x=>prevYm(yrNext(x).slice(0,7));
+function yrPayTx(x){if(!isYr(x))return'';if(yrGone(x))return'해지됨';const n=yrNext(x),d=dd(n,TD()),dl=d<=60?' · '+(d===0?'D-day':'D-'+d):'',md=(+n.slice(5,7))+'월'+(x.pd?' '+x.pd+'일':'');return yrOff(x)?md+' 갱신 안 함'+dl:md+' 자동 갱신'+dl}
+/* 연간 결제를 해지 예정으로: 가계부 고정비는 다음 결제 달 전까지만 */
+function yrSetOff(id,off){const g={...D[id]};if(off){g.ar='off';g.ae=g.ae||yrStop(g)}else{delete g.ar;delete g.ae}persist(id,g);const f=g.fx&&D[g.fx];if(f){const o={...f};if(off)o.en=g.ae;else o.en=insPe(g)||'';persist(g.fx,o)}}
+function rYrAl(){if(!loaded)return;const t=TD(),L=by('g').filter(i=>{const g=D[i];if(!isYr(g)||yrOff(g))return false;const n=yrNext(g),d=dd(n,t);return d>=0&&d<=14&&g.ak!==n});if(!L.length)return;
+ const w=mk('div','alert');w.appendChild(mk('b','','🔁 곧 자동 갱신되는 연간 결제'));L.forEach(i=>{const g=D[i],n=yrNext(g),r=mk('div','arow');r.appendChild(mk('span','',g.nm+' · '+(+n.slice(5,7))+'/'+(+n.slice(8))+' '+won(gAmt(g))+' (D-'+dd(n,t)+')'));
+  const b=mk('button','','계속');b.onclick=()=>{persist(i,{...D[i],ak:n});toast('계속 쓰는 걸로 둘게요. 가계부에도 그대로 나가요.')};const x=mk('button','','해지');x.onclick=()=>{yrSetOff(i,true);toast('해지 예정으로 바꿨어요. 이번 갱신부터 가계부에 안 나가요. 실제 해지는 그 서비스에서 해 주세요.')};r.append(b,x);w.appendChild(r)});$('#alerts').appendChild(w)}
+function sumTx(A){A=A.filter(yrAct);const M=A.filter(x=>!isYr(x)),Y=A.filter(isYr),ys=Y.reduce((s,x)=>s+gAmt(x),0);return[M.length||!Y.length?'월 '+won(M.reduce((s,x)=>s+gAmt(x),0)):'',Y.length?'연 '+won(ys):''].filter(Boolean).join(' · ')}
+function yrTx(A){const Y=A.filter(x=>isYr(x)&&yrAct(x));return Y.length?'연간 결제 '+Y.length+'건 · 연 '+won(Y.reduce((s,x)=>s+gAmt(x),0))+' (월 합계 밖)':''}
 function linkOff(id){const g=D[id];if(!g)return;const fid=g.fx;if(fid&&D[fid]){const o={...D[fid]};delete o.gs;o.nl=true;persist(fid,o)}persist(id,{...g,fx:'',amt:gAmt(g)});toast('가계부 연동을 껐어요. 가계부에는 기존 고정비가 그대로 남아 있어요.')}
 function linkOn(id){const g=D[id];if(!g)return;if(!(g.amt>0)){toast('월 납부액을 먼저 입력해 주세요.');return}gFm='';const old=by('f').find(k=>{const f=D[k];return f.g==='ins'&&!f.gs&&f.nm===g.nm});const nid=old||'f'+Date.now().toString(36)+'i',f=fxFromG(g,id,old?D[old]:null);delete f.nl;persist(nid,f);persist(id,{...g,fx:nid});toast('가계부와 다시 연동했어요.')}
 function lnToF(l,id,old,amt){const ym=TD().slice(0,7),d=Math.min(31,Math.max(1,l.pd||1)),s0=(l.s||'').slice(0,7),e0=(l.e||'').slice(0,7);
@@ -128,7 +136,7 @@ const insRen=g=>{const I=g.ins||{};return I.r==='갱신'||I.r==='mix'||(!I.r&&/�
 function insPe(g){const I=g.ins||{};if(I.pe)return I.pe;const y=/(\d+)\s*년/.exec(I.pp||''),st=(g.st||'').slice(0,7);return y&&st?ymAdd(st,+y[1]*12-1):''}
 function fxFromG(g,id,old){const ym=TD().slice(0,7),d=Math.min(31,Math.max(1,g.pd||1)),a=g.amt||0,gst=(g.st||'').slice(0,7);
  const f=old?JSON.parse(JSON.stringify(old)):{st:gst>ym?gst:ym,en:'',h:[]};
- f.nm=g.nm;f.g=g.cat==='보험'?'ins':(old&&old.g&&old.g!=='ins'?old.g:'');f.gs=id;if(g.pc&&D[g.pc])f.pc=g.pc;else delete f.pc;if(g.cy==='y'){f.cy='y';f.pm=g.pm||1}else{delete f.cy;delete f.pm}if(g.ins)f.ins=g.ins;else delete f.ins;const ren=insRen(g);f.nm0=ren;f.en=ren?'':(insPe(g)||f.en||'');
+ f.nm=g.nm;f.g=g.cat==='보험'?'ins':(old&&old.g&&old.g!=='ins'?old.g:'');f.gs=id;if(g.pc&&D[g.pc])f.pc=g.pc;else delete f.pc;if(g.cy==='y'){f.cy='y';f.pm=g.pm||1}else{delete f.cy;delete f.pm}const yOff=g.cy==='y'&&g.ar==='off'&&g.ae;if(g.ins)f.ins=g.ins;else delete f.ins;const ren=insRen(g);f.nm0=ren;f.en=yOff?g.ae:ren?'':g.cy==='y'?(insPe(g)||''):(insPe(g)||f.en||'');
  const fm=(gFm&&gFm>=f.st)?gFm:(ym<f.st?f.st:ym);f.h=f.h||[];const cv=curV(f,fm);if(!cv||cv.d!==d||cv.a!==a){f.h=f.h.filter(x=>x.f!==fm);f.h.push({f:fm,d,a});f.h.sort((x,y)=>x.f<y.f?-1:1)}return f}
 function gSyncF(g,id){const on=$('#lkx').checked,fid=g.fx||'';
  if(!on){if(fid&&D[fid]){const o={...D[fid]};delete o.gs;o.nl=true;persist(fid,o)}g.fx='';g.nf=true;return}delete g.nf;
