@@ -92,3 +92,4 @@ $('#v').onchange=()=>{if($('#tg .kmb.on')){const ov=D[vidOf($('#v').value)];$('#
 $('#dpb').onclick=()=>{$('#dqpw').classList.toggle('hide');rDet()};// v10.99 기간은 버튼을 눌러야 펼침
 $('#dnf').onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};// v10.98 세부내역 고정비 빼기
 $('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시
+$('#cdf').onchange=cdAuto;$('#fn').addEventListener('change',()=>{if(mod!=='cd'||$('#cdf').value!=='-')return;const g=kGuess($('#fn').value);if(g){$('#cdf').value=g;cdAuto()}});// v11.16 카드 자동결제 ↔ 가계부 카드 연결

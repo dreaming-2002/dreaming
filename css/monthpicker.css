@@ -364,6 +364,12 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 
 /* v11.15 위쪽 알림 버튼 글자가 세로로 쪼개지지 않게 */
 .arow button{white-space:nowrap;flex-shrink:0}
+
+/* v11.16 카드 자동결제: 가계부에서 자동으로 보이는 사용처 표시, 등록 안 된 카드 안내 */
+.tli .kfx{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--sub);align-self:center}
+.tli span{flex:1;min-width:0}
+.ksug{padding:12px 14px}.ksug>b{display:block}.ksug>small{display:block;color:var(--sub);margin:2px 0 6px}
+#cdai{font-size:12.5px;color:var(--sub)}
 /* 11.17 입력창: 짧은 칸 두 개를 한 줄에 (.row.r2) — 라벨은 두 줄까지 허용 */
 #sheet .row.r2{align-items:end}
 #sheet .row.r2:empty{display:none}
