@@ -7,6 +7,10 @@
 쓰는 형식:
 ```
 
+## 11.14 · 2026-12-19
+- 가입현황 입력창에 '결제 주기' 월간/연간 버튼(`g.cy='y'`, `g.pm`=결제 월 1~12). 연간이면 금액은 '연 결제액', 가계부 고정비(`f.cy`/`f.pm`)는 결제 월에만 나옴(`fxList`). 가입현황 목록은 '연 59,400원 · 월 약 4,950원', 월 합계엔 1/12로 넣음(`gMon`).
+- 파일: index.html, js/sheet.js, js/sub.js, js/ledger.js, js/config.js, CLAUDE.md
+
 ## 11.13 · 2026-12-19
 - 일정 입력창 '★ 주요 일정' 체크 없앰(숨은 칸으로 예전 값만 보존), 설정 일정 알림 '어떤 일정?'(전체/★만)·.ics '★만 내보내기' 없앰 → 늘 모든 일정. 예전에 '★만'으로 저장돼 있으면 설정 화면이 한 번 `all:true`로 저장(`ntAllFix`).
 - 파일: index.html, js/notify.js, js/settings.js, js/config.js, CLAUDE.md
