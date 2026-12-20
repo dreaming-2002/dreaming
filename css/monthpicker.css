@@ -446,3 +446,6 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 .cal:not(.money) .day .more{margin-top:5px;line-height:12px;padding-bottom:5px}
 /* 11.33 '+ 추가' 버튼 작게(아래 목록을 덜 가리게) */
 #add{padding:9px 15px;font-size:13.5px;border-radius:16px}
+/* 11.35 가계부 칸: ✓ 대신 글씨 색 — 확인 전 연한 글씨, 결제 확인되면 진한 글씨 */
+.tli.wait span{color:color-mix(in srgb,var(--sub) 70%,var(--card))!important}
+.tli:not(.wait)>span:last-child{font-weight:600}
