@@ -248,14 +248,16 @@ const insCfV=(w,date,h,mt)=>({d:date,a:w.amt,s:(w.lb||w.to||'통장')+' 자동�
 const insWMsg=(w,h)=>h.multi?'✓ '+h.multi.map(o=>fxNm(o.id)).join(' · ')+' 합산 '+won(w.amt)+' 통장 출금 확인':'✓ '+fxNm(h.o.id)+' '+won(w.amt)+' 통장 출금 확인'+(h.q?' · 정해 둔 '+won(h.o.a)+'과 달라요':'');
 // 금액이 달랐던 갱신형 → 새 금액을 기준으로(그 달부터 가격 이력 추가, 이전 달 금액은 그대로). ry=몇 년 주기(처음 물어볼 때)
 function insNewAmt(fid,ym,a,ry){const f=D[fid];if(!f)return;const o=JSON.parse(JSON.stringify(f)),v=curV(o,ym)||o.h[0];o.h=(o.h||[]).filter(x=>x.f!==ym);o.h.push({f:ym,d:v?v.d:1,a});o.h.sort((x,y)=>x.f<y.f?-1:1);
- if(o.cf&&o.cf[ym]&&typeof o.cf[ym]==='object')delete o.cf[ym].q;const g=o.gs&&D[o.gs],I={...((g&&g.ins)||o.ins||{})};if(ry)I.ry=ry;if(!I.r)I.r='갱신';I.rm=ym;o.ins=I;persist(fid,o);
- if(g){const g2={...g,ins:I};if(ym<=TD().slice(0,7))g2.amt=a;if(rvWant(g2)&&g2.rv)subRv(g2,g2.rv);persist(o.gs,g2)}}
-function insKeep(fid,ym){const f=D[fid];if(!f||!f.cf||!f.cf[ym])return;const o={...f,cf:{...f.cf,[ym]:{...f.cf[ym]}}};delete o.cf[ym].q;persist(fid,o)}
-function rInsChgAl(){if(!loaded)return;const t=TD().slice(0,7),L=[];by('f').forEach(i=>{const f=D[i];if(!f||f.g!=='ins'||!f.cf)return;[prevYm(t),t,ymAdd(t,1)].forEach(ym=>{const c=f.cf[ym];if(c&&typeof c==='object'&&c.q&&c.a>0)L.push({i,ym,c})})});if(!L.length)return;
- const w=mk('div','alert icg');w.appendChild(mk('b','','🔁 보험료가 바뀌었어요 '+L.length+'건'));
- L.forEach(({i,ym,c})=>{const f=D[i],v=curV(f,ym)||{a:0},ry=+fxInsI(f).ry||0,ren=renIs(f,ym),r=mk('div','arow');
-  const s=mk('span','',fxNm(i)+' '+won(v.a)+' → '+won(c.a));s.appendChild(mk('small','',!ry?' 갱신이면 몇 년 주기인가요?':ren?' '+ry+'년 갱신 달이에요':' 갱신 달('+renNext(f,ym).replace('-','.')+')이 아닌데 바뀌었어요'));r.appendChild(s);
+ if(o.cf&&o.cf[ym]&&typeof o.cf[ym]==='object')delete o.cf[ym].q;const g=o.gs&&D[o.gs],ren=o.g==='ins'&&fxRen(o),I={...((g&&g.ins)||o.ins||{})};if(ren){if(ry)I.ry=ry;if(!I.r)I.r='갱신';I.rm=ym;o.ins=I}persist(fid,o);
+ if(g){const g2={...g};if(ren)g2.ins=I;if(ym<=TD().slice(0,7))g2.amt=a;if(ren&&rvWant(g2)&&g2.rv)subRv(g2,g2.rv);persist(o.gs,g2)}}// 11.37 갱신형이 아니면(통신비·구독·비갱신 보험 등) 금액만 고침
+function insKeep(fid,ym){const f=D[fid];if(!f||!f.cf||!f.cf[ym])return;const o={...f,cf:{...f.cf,[ym]:{...f.cf[ym],ok:1}}};delete o.cf[ym].q;persist(fid,o)}
+/* 11.37 고정비 금액 바뀜 확인(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격이 올랐는지 보는 게 목적) — 통장 자동이체·카드·청주페이로 낸 고정비 모두.
+   결제 확인(cf[ym])의 실제 금액이 그 달 고정비 금액과 다르면 '새 금액으로 바꿀까요?' → 확인하면 그 달부터 새 금액(지난 달은 그대로), '이번 달만'은 ok:1. 카드 항목·대출 연동·직접 확인(m)은 뺌 */
+function rInsChgAl(){if(!loaded)return;const t=TD().slice(0,7),L=[];by('f').forEach(i=>{const f=D[i];if(!f||f.g==='card'||f.ls||!f.cf)return;[prevYm(t),t,ymAdd(t,1)].forEach(ym=>{const c=f.cf[ym],v=curV(f,ym);if(c&&typeof c==='object'&&c.a>0&&!c.ok&&!c.m&&v&&c.a!==v.a&&ym>=f.st&&(!f.en||ym<=f.en))L.push({i,ym,c})})});if(!L.length)return;
+ const w=mk('div','alert icg');w.appendChild(mk('b','','🔁 고정비 금액이 바뀌었어요 '+L.length+'건'));
+ L.forEach(({i,ym,c})=>{const f=D[i],v=curV(f,ym)||{a:0},isR=f.g==='ins'&&fxRen(f),ry=isR?+fxInsI(f).ry||0:1,ren=isR&&renIs(f,ym),r=mk('div','arow');
+  const s=mk('span','',fxNm(i)+' '+won(v.a)+' → '+won(c.a));s.appendChild(mk('small','',' '+mmOf(ym)+'월 · '+(!isR?(c.a>v.a?'가격이 올랐어요':'가격이 내렸어요')+' · 새 금액으로 바꿀까요?':!ry?'갱신이면 몇 년 주기인가요?':ren?ry+'년 갱신 달이에요':'갱신 달('+renNext(f,ym).replace('-','.')+')이 아닌데 바뀌었어요')));r.appendChild(s);
   const btn=(tx,fn)=>{const b=mk('button','',tx);b.onclick=fn;r.appendChild(b)};
   if(!ry)[1,3,5].forEach(y=>btn(y+'년',()=>{insNewAmt(i,ym,c.a,y);toast(y+'년마다 갱신으로 저장했어요. '+ymAdd(ym,y*12).replace('-','.')+'에 다시 확인할게요.')}));
-  else btn('새 금액으로',()=>{insNewAmt(i,ym,c.a,0);toast('새 금액 '+won(c.a)+'으로 바꿨어요.'+(ren?' 다음 갱신 '+ymAdd(ym,ry*12).replace('-','.'):''))});
+  else btn('새 금액으로',()=>{insNewAmt(i,ym,c.a,0);toast('새 금액 '+won(c.a)+'으로 바꿨어요('+mmOf(ym)+'월부터).'+(ren?' 다음 갱신 '+ymAdd(ym,ry*12).replace('-','.'):''))});
   btn('이번 달만',()=>{insKeep(i,ym);toast('이번 달만 '+won(c.a)+'으로 두고 기준 금액은 그대로예요.')});w.appendChild(r)});$('#alerts').appendChild(w)}
