@@ -41,3 +41,5 @@ main{max-width:1480px;padding:22px 32px 60px}
 /* v10.83 PC: 차계부·가입현황 세 칸 카드 */
 @media(min-width:1024px){.hero.h3{display:block}.hero.h3 .hb3{gap:14px}.hero.h3 .hb3 .hb{padding:12px 16px}.hero.h3 .hb3 .hb b{font-size:20px}#car .hero.h3>.hs{margin-right:0}}
 #cdl>.ksug{grid-column:1/-1}/* v11.19 안 정한 자동이체 안내는 한 줄 전체 */
+/* v11.29 세부내역 일자별 타일: PC에선 두 칸 */
+@media(min-width:1024px){#dl:has(>.dday){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}#dl:has(>.dday)>:not(.dday){grid-column:1/-1}}
