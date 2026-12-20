@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.36** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.37** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -65,7 +65,7 @@
 - 카드 자동결제 ↔ 가계부 카드(v11.16): `k.fc` = 가계부 카드 항목(f, g:'card') id('-'=연결 안 함, 없으면 카드사 이름으로 짐작 — 그 카드사 카드가 1장일 때만). 11.18부터 건별 연결 `k.fx`=고정비 id 목록(사용자 2026-12-19: KB 청구 안에 내 카드·가족카드가 섞임 → 카드마다 따로 등록해 하나씩 고름). `k.fx` 없으면 그 카드 고정비(`f.pc`) 중 다른 카드가 안 고른 것 전부(`kLinked`). 화면 표시는 `kItems`(저장 안 함). `k.items`는 가계부에 없는 곳만 직접 적음. 변경 완료 ✓(`k.ok`)는 이름 기준.
 - 카드값 통장 출금(v11.22): 카드 항목 `f.wd[ym]={a:합계,d:출금일,at,L:[{d,a}]}` — KB 출금 알림에 'OO카드'가 있으면 저장(`parseCdW`·`applyWd`). 청구액은 직접 입력 `p` > `wd` > `bl`(`billOf`). 차이 맞추기 `f.cl[ym]`에 `w`('dc' 청구할인 | 'etc' 다른 이유)·`a`(사용에 더할 보정 금액, 있으면 `clAdj`가 이 값)·`auto`(지난달 청구할인과 같아 자동, `clAuto`). 표시 이름은 `clNm`.
 - 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료, rm:'YYYY-MM'(마지막 갱신 확인 달, 11.20~ — 다음 갱신 = rm+ry년, 없으면 가입월 기준)}`
-- 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말 '현대해'·'DB손'·'메리츠통합001'·'우체 0 0 2건' 포함, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 현대해 번호는 월+회차라 매달 바뀌고 메리츠통합 번호(001·003)는 그대로(사용자 화면 2026-12-20). 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만).
+- 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 11.37부터 이 알림(`rInsChgAl`)은 모든 고정비(통장·카드·청주페이, 카드 항목·대출 연동·직접 확인 제외)의 실제 금액 ≠ 그 달 금액이면 '새 금액으로 바꿀까요?'(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격 인상 확인용). '이번 달만'=`cf.ok`. 별도 항목(관리비·현금·청주페이)은 확인 대상 아님(사용자). 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말 '현대해'·'DB손'·'메리츠통합001'·'우체 0 0 2건' 포함, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 현대해 번호는 월+회차라 매달 바뀌고 메리츠통합 번호(001·003)는 그대로(사용자 화면 2026-12-20). 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만).
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
 `persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, lnToF, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, linkOn/linkOff, markPaid, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
@@ -166,6 +166,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 11.37 고정비 금액 바뀜: 통신비처럼 매달 조금씩 다른 항목은 매달 물어볼 수 있음 — 귀찮다고 하면 그런 항목은 빼는 설정 검토.
 - 11.35~11.36 가계부 결제 확인 글씨 색: 12월은 오늘 전 줄이 모두 진하고, 오늘 이후 줄이 실제 결제 알림이 오면 진해지는지. 휴대폰에서 연한 글씨(아직 안 낸 것)와 진한 글씨(확인된 것) 차이가 잘 보이는지, 다크 모드에서도 괜찮은지 확인.
 - 11.33~11.34 일정 탭: 휴대폰에서 날짜 숫자가 한 줄로 맞는지, 달력 높이가 예전과 같은지(11.34), 작아진 '+ 추가' 버튼, 지난 하루 일정이 위쪽 알림에서 빠졌는지 확인.
 - 11.32 세부내역 지난달 비교: 휴대폰에서 줄 끝 '지난달 +N만원'·회색 막대가 보기 좋은지, 1월에 12월과 비교가 맞는지 확인.
