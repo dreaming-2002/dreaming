@@ -126,7 +126,7 @@ function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
- [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it),ym}));vxList(ym).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
+ [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it),ym}));vxList(ym).filter(x=>!x.au).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
  const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A0=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
  // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
@@ -162,6 +162,8 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
    if(hg){const K=hbOf(hg);await fdb.runTransaction(async tx=>{K.forEach(k=>tx.delete(ITEMS().doc(k)));tx.delete(d.ref)});toast('할부 취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 할부 '+K.length+'건을 지웠어요.');return}
    const hit=by('t').find(k=>{const x=D[k];return x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10});
    if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
+   {const hm=by('m').find(k=>{const x=D[k];return x.au==='lp'&&x.a===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.ym+'-'+P(x.d),date))<=10});
+    if(hm){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hm));tx.delete(d.ref)});toast('취소 문자를 반영해서 청주페이 '+shop+' '+won(r.amt)+'을 지웠어요.');return}}
    {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
    return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
@@ -169,6 +171,11 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
    if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
+  // 11.23 고정비가 아닌 청주페이 결제(장보기 등)는 '관리비·현금·청주페이 (별도 관리)'로(사용자 2026-12-20). 두 폰에서 와도 1건(문서 id = 날짜·금액·사용처)
+  if(LOCALPAY.test(m.text||'')&&!(hbN(r.inst)>1)){const ym=date.slice(0,7),mid='m'+txId(date,r.amt,'lp|'+shop).slice(1),cat=guessCat(shop)||'',
+    dupM=by('m').some(k=>{const x=D[k];return x.au==='lp'&&x.a===r.amt&&x.ym===ym&&x.d===+date.slice(8,10)&&(x.shop||'')===shop});
+   await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(mid));if(!dupM&&!ex.exists)tx.set(ITEMS().doc(mid),{nm:'청주페이 · '+shop,a:r.amt,d:+date.slice(8,10),ym,memo:'',shop,au:'lp',src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(cat?{cat}:{})});tx.delete(d.ref)});
+   if(!dupM)toast('📩 청주페이 '+shop+' '+won(r.amt)+' · 별도 관리에 넣었어요');return}
   const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===date&&(x.shop||'')===shop}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
   {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
