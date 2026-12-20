@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.19** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.20** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -62,7 +62,8 @@
 - 차량 목록(v11.2): `zCfg.cars=[{k,nm,s,h}]` — k=차계부 기록 `c.veh`에 저장되는 값(옛 소나타·i30·투싼은 이름 그대로, 새 차는 'n…'), nm=보이는 이름(이름 바꿔도 기록은 안 고침), s=그림(`CAR` 키), h=보관. 없으면 `CARS0`(옛 3대). 주행거리 문서 id `vidOf(k)`(옛 vS/vI/vT), 사진 `photoId(k)`. 화면 이름은 `carNm`.
 - 연간 결제(v11.14): 가입현황 `g.cy='y'` + `g.pm`(결제 월 1~12), `amt`는 1년 금액. 연동 고정비도 `f.cy`/`f.pm` → `fxList`가 그 달에만 넣음(가계부·리포트·달력 모두). 월로 나눈 금액은 어디에도 쓰지 말 것(사용자 2026-12-19: 가계부와 헷갈림) — 월 합계엔 월간만(`gMon`=연간 0), 연간은 '연간 결제 N건 · 연 X원'(`yrTx`/`sumTx`), 항목엔 '연 금액 · N월 결제 · D-n'(`yrPayTx`). 다른 연간 항목도 같은 방식. 없으면 월간. 11.15 자동 갱신: `g.ar='off'`=갱신 안 함(해지 예정), `g.ae`=가계부 마지막 달(→ `f.en`), `g.ak`=알림에서 '계속' 누른 결제일. 갱신 14일 전 위쪽 알림(`rYrAl`). 실제 해지는 서비스에서 사용자가 직접.
 - 카드 자동결제 ↔ 가계부 카드(v11.16): `k.fc` = 가계부 카드 항목(f, g:'card') id('-'=연결 안 함, 없으면 카드사 이름으로 짐작 — 그 카드사 카드가 1장일 때만). 11.18부터 건별 연결 `k.fx`=고정비 id 목록(사용자 2026-12-19: KB 청구 안에 내 카드·가족카드가 섞임 → 카드마다 따로 등록해 하나씩 고름). `k.fx` 없으면 그 카드 고정비(`f.pc`) 중 다른 카드가 안 고른 것 전부(`kLinked`). 화면 표시는 `kItems`(저장 안 함). `k.items`는 가계부에 없는 곳만 직접 적음. 변경 완료 ✓(`k.ok`)는 이름 기준.
-- 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료}`
+- 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료, rm:'YYYY-MM'(마지막 갱신 확인 달, 11.20~ — 다음 갱신 = rm+ry년, 없으면 가입월 기준)}`
+- 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 보험사 인식은 `INSCO`(js/cards.js) — 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만).
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
 `persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, lnToF, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, linkOn/linkOff, markPaid, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
@@ -158,6 +159,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 11.20 보험료 통장 자동이체(사용자 2026-12-20, 메리츠 3건·우체국 2건이 이번에 분리출금으로 바뀜, 현대해상도 여러 건): **실제 KB 출금 알림 형식은 아직 못 봄**(입금 형식 기준 추측). 다음 출금 때 ✓가 붙는지, 안 붙으면 '확인이 필요한 문자'나 가계부 '📩 붙여넣어 채우기'에 원문을 넣어 확인. 가입현황 보험 '업체'에 보험사 이름이 있어야 잘 맞음. 갱신형은 처음 금액이 바뀐 달에 1·3·5년을 고르면 그 뒤로 자동. 두 폰 앱 다시 설치(APK) 필요.
 - 11.16·11.18 카드 자동결제 ↔ 가계부 고정비 건별 연결(사용자 2026-12-19: 카드 만료 전에 걸린 자동이체 알기, KB 내 카드 2건·가족카드 1건): 휴대폰에서 KB 내 카드를 '수정'해 2건만 체크 → '어느 카드인지 안 정한 자동이체 → 등록'으로 가족카드 등록(1건)이 되는지 확인.
 - 11.17 입력창 두 칸 한 줄: 휴대폰에서 고정비·가입현황·대출·가계부·차계부 입력창이 덜 내려가고 칸이 잘리지 않는지 확인. 다른 칸도 더 줄일지 의견 대기.
 - 11.15 연간 자동 갱신(사용자 2026-12-19, 네이버멤버십 12/25 자동 연장): 위쪽 '곧 자동 갱신' 알림이 뜨는지, '해지'를 누르면 12월 가계부에서 빠지는지 휴대폰에서 확인.

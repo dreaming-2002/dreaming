@@ -153,7 +153,7 @@ public class SetupActivity extends Activity {
         c3.addView(sPush);
         final EditText ePush = edit(Prefs.pushWords(this), "예: 현대카드, 신한카드, 청주페이");
         c3.addView(ePush);
-        final Switch sBank = sw("KB스타뱅킹 입금 알림", Prefs.on(this, "bank"));
+        final Switch sBank = sw("KB스타뱅킹 입금·보험료 출금 알림", Prefs.on(this, "bank"));
         c3.addView(sBank);
         c3.addView(text("이 폰에서 뺄 카드 (가족카드처럼 두 폰에 다 오는 문자는 한 폰에서만 읽게)", 13, GRAY));
         final EditText eSkip = edit(Prefs.skipWords(this), "예: 가족, 1234");

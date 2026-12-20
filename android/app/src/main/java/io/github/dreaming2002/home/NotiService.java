@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 휴대폰 알림을 보고 카드 문자·삼성카드 카톡·KB스타뱅킹 입금만 골라 가계부로 보냄.
+ * 휴대폰 알림을 보고 카드 문자·삼성카드 카톡·KB스타뱅킹 입금(+보험료 출금)만 골라 가계부로 보냄.
  * (문자 앱 알림을 읽으므로 일반 문자·RCS 문자 모두 됨. 다른 알림은 읽기만 하고 보내지 않음)
  */
 public class NotiService extends NotificationListenerService {
@@ -40,6 +40,9 @@ public class NotiService extends NotificationListenerService {
         try { handle(sbn); } catch (Exception ignored) { }
     }
 
+    /** 보험료 통장 자동이체(웹 11.20): 출금 알림은 보험사 이름이 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
+    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|우체국|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     private void handle(StatusBarNotification sbn) {
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
@@ -60,7 +63,7 @@ public class NotiService extends NotificationListenerService {
         if (msg && Prefs.on(this, "sms") && pay && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
         // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
         else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";
-        else if (bank && Prefs.on(this, "bank") && all.contains("입금")) src = "bank";
+        else if (bank && Prefs.on(this, "bank") && (all.contains("입금") || (all.contains("출금") && INS.matcher(all).find()))) src = "bank";
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && pay && Prefs.hasAny(all, Prefs.pushWords(this))) src = "push";
         if (src == null) {

@@ -141,7 +141,12 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
   const ch=CHANNELS.find(c=>c.id===m.src);
   if(!ch||!inbCfg.on[ch.id])return hold(OFFWHY);
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
-  if(m.src==='bank'){const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
+  if(m.src==='bank'){
+   // 11.20 보험료 통장 자동이체: 출금 알림에 보험사 이름이 있으면 그 보험 고정비에 결제 확인(✓)만 — 그 밖의 출금은 예전처럼 버림
+   if(isWdr(m.text)){const w=parseWdr(m.text);if(!w||!w.co.length){await d.ref.delete();return}const date=w.date||TD(),h=insHitW(w,date);
+    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
+    await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(h.o.id),{['cf.'+h.ym]:insCfV(w,date,h)});tx.delete(d.ref)});toast(insWMsg(w,h));return}
+   const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    const r=isKidAlw(dp,m.text)?{c:'아동수당'}:incRule(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=incCat(r,dp);await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+' → 수입('+ic+')');return}
   if(adHard(m.text)){await d.ref.delete();return}
