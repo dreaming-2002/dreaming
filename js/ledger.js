@@ -153,9 +153,11 @@ const hbInc=()=>setIncv(incv==='w'?'a':'w');
 const cardFx=()=>by('f').filter(i=>D[i].g==='card').sort((a,b)=>(D[a].en&&D[a].en<TD().slice(0,7))-(D[b].en&&D[b].en<TD().slice(0,7))||(a<b?-1:1));
 const cAct=(c,m)=>m>=c.st&&(!c.en||m<=c.en)&&curV(c,m);
 const pcOf=it=>it.g!=='card'&&it.pc&&D[it.pc]&&D[it.pc].g==='card'?it.pc:'';
-function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);
+/* 11.23 납부 방법 '청주페이'(f.pc='lp', 사용자 2026-12-20: 계좌이체·카드·청주페이만 정하면 알아서 결제 확인). 카드가 아니라서 pcOf는 ''. 예전 항목은 비고에 '청주페이'가 있으면 청주페이로 봄(저장 안 함) */
+const lpOf=it=>!!it&&!pcOf(it)&&(it.pc==='lp'||(!it.pc&&/청주페이|지역화폐|지역사랑/.test(it.nt||'')));
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','','청주페이 (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
  cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
- S.value=e&&e.pc&&D[e.pc]?e.pc:''}
+ S.value=e&&e.pc&&D[e.pc]?e.pc:lpOf(e)?'lp':''}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
 function fgc(){const c=$('#fg').value==='card';$('#kww').classList.toggle('hide',c);$('#pcw').classList.toggle('hide',c||$('#fpc').options.length<2);$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
 function ledCalc(m){const L=fxList(m),VL=vxList(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,pay:p+vt,use:u+vt}}
@@ -420,5 +422,5 @@ function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();
 function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=localStorage.getItem('acadNo')||''}catch(e){}if(no)return;if(by('f').some(i=>/학원/.test(D[i].nm||'')))return;
  const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','학원비 추가'),x=mk('button','','닫기');
  w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
- b.onclick=()=>{openSheet('fx');$('#fn').value='학원비';$('#fg').value='ins';$('#fd').value=1;$('#fo').value='청주페이';fgc();setTimeout(()=>$('#a').focus(),80)};
+ b.onclick=()=>{openSheet('fx');$('#fn').value='학원비';$('#fg').value='ins';$('#fd').value=1;$('#fpc').value='lp';fgc();setTimeout(()=>$('#a').focus(),80)};
  x.onclick=()=>{try{localStorage.setItem('acadNo','1')}catch(e){}w.remove()};r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}
