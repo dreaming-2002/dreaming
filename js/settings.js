@@ -185,6 +185,23 @@ function startInbox(){
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
+/* 가족 폰 알림 시험(11.38): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
+$('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
+ if(!u){say('❌ 가족 폰 알림 주소가 비어 있어요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 위 칸에 저장해 주세요.');return}
+ if(!inbCfg.key){say('❌ 수신 키가 없어요.');return}
+ const me=ntDev(),tk=ntCfg().tk,ph=Object.entries(tk).filter(([k,v])=>k!==me&&/갤럭시|안드로이드|아이폰/.test((v&&v.nm)||''));
+ const L=Object.entries(tk).map(([k,v])=>((v&&v.nm)||'기기')+(k===me?'(이 기기)':'')+' 등록 '+((v&&v.at)||''));
+ if(!ph.length){say('❌ 받을 휴대폰이 없어요. 등록된 기기: '+(L.join(', ')||'없음')+'\n→ 배우자 폰에서 웹(앱)을 열고 설정 → 일정 알림 → "이 기기에서 알림 받기"를 눌러 주세요.');return}
+ say('보내는 중… (받을 휴대폰: '+ph.map(([,v])=>v.nm+' '+(v.at||'')).join(', ')+')');
+ const body=JSON.stringify({key:inbCfg.key,dev:me,title:'가족 폰 알림 시험',body:'이 알림이 보이면 가족 폰 알림이 잘 돼요'});
+ try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});const t=(await r.text()).trim();
+  if(/^ok\s+0/.test(t))say('⚠️ 서버는 받았는데 보낸 휴대폰이 0대예요. 받을 폰의 알림 등록이 오래돼 지워졌을 수 있어요 → 배우자 폰에서 "이 기기에서 알림 받기"를 다시 눌러 주세요.');
+  else if(/^ok/.test(t))say('✅ 보냈어요 ('+t.replace('ok','').trim()+'대). 배우자 폰에 "가족 폰 알림 시험"이 떴는지 보세요.\n뜨면 서버 쪽은 정상 → 카드 알림 때 안 오면 문자를 받은 폰의 휴대폰 앱에서 "가족 폰 알림: 켜짐"인지 확인(꺼짐이면 그 폰에서 "이 폰 앱에 연결" 다시).');
+  else if(t==='key')say('❌ 수신 키가 안 맞아요. Apps Script가 다른 가계부를 보고 있는지 확인해 주세요.');
+  else if(t==='limit')say('❌ 오늘 보낼 수 있는 300건을 다 썼어요.');
+  else if(/doPost/.test(t))say('❌ Apps Script에 가족 폰 알림 코드(doPost)가 없어요. 새 push-alarm.gs.txt를 붙여넣고 "새 배포"(또는 배포 관리 → 새 버전)를 해 주세요.');
+  else say('❌ 예상 못 한 답이에요: '+t.slice(0,120)+'\n→ Apps Script를 웹 앱으로 배포할 때 "액세스: 모든 사용자"인지, 새 버전으로 배포했는지 확인해 주세요.')}
+ catch(e){try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});say('보냈지만 결과는 못 읽었어요. 배우자 폰에 "가족 폰 알림 시험"이 떴는지 보세요. 안 뜨면 Apps Script 배포(액세스: 모든 사용자·새 버전)를 확인해 주세요.')}catch(e2){say('❌ 주소에 연결하지 못했어요: '+(e2.message||e2))}}};
 $('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
 // 키를 바꾸면 Apps Script RELAY_KEY·MacroDroid 주소도 같이 바꿔야 함 → 바꾸기 전에 경고 (v10.7)
 const KEY_WARN='수신 키를 새로 만들까요?\n\n새 키는 아래 두 곳에도 똑같이 넣어야 해요.\n① Apps Script 문자 중계 → 스크립트 속성 RELAY_KEY\n② 휴대폰마다 이 화면에서 "이 폰 앱에 연결" 다시 누르기 (MacroDroid를 쓰면 그 주소도)\n\n하나라도 다르면 카드 문자가 들어오지 않아요.';
