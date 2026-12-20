@@ -62,7 +62,7 @@ function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>(
   else L.appendChild(mk('div','dh',(isI?'🏷 ':'')+(c||'기타')+' · '+sm));
   G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c0],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');if(isI)k.classList.add('nost');k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',gAmtTx(x)));if(isYr(x))RB.appendChild(mk('small','',yrPayTx(x)));
    if(byK){const w=whoOf(x),bd=mk('span','whot',w||'미지정');bd.style.setProperty('--c',whoC(w));LB.appendChild(bd)}
-   const m1=[x.co,gPayTx(x),x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx]||x.ev&&D[x.ev])LB.appendChild(lkPills('sub',x.id));if(x.fx&&D[x.fx]){{const hh=lkHist(D[x.fx]);if(hh)LB.appendChild(hh)}}
+   const m1=[x.co,gPayTx(x),x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}{const cm=TD().slice(0,7),c=x.fx&&D[x.fx]&&cfV(x.fx,cm);if(c)LB.appendChild(mk('small','tg','✓ '+mmOf(cm)+'월 '+(c.b?'통장 출금':'결제')+' 확인'+(c.a!=null&&c.a!==gAmt(x)?' · 실제 '+won(c.a):'')))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx]||x.ev&&D[x.ev])LB.appendChild(lkPills('sub',x.id));if(x.fx&&D[x.fx]){{const hh=lkHist(D[x.fx]);if(hh)LB.appendChild(hh)}}
    if(x.en){const d=dd(x.en,t);RB.appendChild(mk('small',d<=90?'late':'','만기 '+sd2(x.en)+' · '+(d<0?'만료':d===0?'D-day':'D-'+d)))}
    gr.appendChild(k)});box.appendChild(gr)})}
 const LNC={loan:'#DC2626',save:'#16A34A',dep:'#0891B2',asset:'#7C3AED'},LNN={loan:'대출',save:'적금',dep:'예금',asset:'기타 자산'};
@@ -102,7 +102,7 @@ const INS_RX=/보험|실비|실손|암|종신|운전자|어린이|연금|저축|
 let lkxT=false;
 const readIns=()=>{const r=$('#ir').value,I={k:$('#ik').value.trim(),r,ry:(r==='갱신'||r==='mix')?(+$('#iy').value||0):0,pe:r==='갱신'?'':$('#ipe').value,age:Math.round(+$('#iage').value)||0,done:r!=='갱신'&&$('#ipd').checked};Object.keys(I).forEach(k=>{if(!I[k])delete I[k]});return I};
 const peFb=(e,m)=>{if(!e)return'';const I=e.ins||{};if(I.pe)return I.pe;if(I.r==='갱신')return'';if(m==='fx'&&e.en)return e.en;const y=/(\d+)\s*년/.exec(I.pp||''),st=(e.st||'').slice(0,7);return y&&st?ymAdd(st,+y[1]*12-1):''};
-const insTx=I=>I?[I.r==='갱신'?'갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='mix'?'일부 갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='비갱신'?'비갱신형':'',I.r!=='갱신'&&I.pe?'납입만기 '+I.pe.replace('-','.'):'',I.age?I.age+'세 만기':''].filter(Boolean).join(' · '):'';
+const insTx=I=>I?[I.r==='갱신'?'갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='mix'?'일부 갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='비갱신'?'비갱신형':'',I.ry&&I.rm?'다음 갱신 '+(()=>{let n=I.rm;const t=TD().slice(0,7);while(n<=t)n=ymAdd(n,I.ry*12);return n.replace('-','.')})():'',I.r!=='갱신'&&I.pe?'납입만기 '+I.pe.replace('-','.'):'',I.age?I.age+'세 만기':''].filter(Boolean).join(' · '):'';
 const insPh=(rec,fx)=>{const I=rec.ins||{},nm=rec.nm||'';const isIns=fx?(rec.g==='ins'&&(rec.ins||INS_RX.test(nm))):rec.cat==='보험';if(!isIns)return null;
  const mix=I.r==='mix',ren=I.r==='갱신'||(!I.r&&/실손|실비/.test((I.k||'')+nm)),rn='🔁 '+(mix?'일부 갱신형':'갱신형')+(I.ry?' · '+I.ry+'년마다 갱신':'');
  if(ren&&!mix)return{k:'ren',c:'#7C3AED',t:rn+' · 만기 없이 계속'};
@@ -198,9 +198,9 @@ function rInsAl(){if(view!=='sub'||!(sgv==='ins'||sgv==='all')||!loaded)return;
 
 /* v10.8 갱신형 보험 → 갱신일 반복 일정(★ 주요, '가입현황 연동'). 가입일 + 갱신 주기(년)마다. 알림은 ★ 주요 일정 알림이 그대로 보냄 */
 let rvSeq=0;
-const rvWant=g=>{const I=g&&g.ins||{};return g&&g.cat==='보험'&&(I.r==='갱신'||I.r==='mix')&&I.ry>0&&!!g.st};
+const rvWant=g=>{const I=g&&g.ins||{};return g&&g.cat==='보험'&&(I.r==='갱신'||I.r==='mix')&&I.ry>0&&!!(g.st||I.rm)};
 function subRv(g,rv){const I=g.ins,ex=rv&&D[rv],ei=ex?rv:'e'+Date.now().toString(36)+'r'+(rvSeq++),o=ex?D[rv]:{done:{}};
- const ev={...o,title:g.nm+' 갱신',type:'repeat',unit:'year',n:I.ry,start:step(g.st,1,'year',I.ry),key:ex?o.key!==false:true,cat:'보험',memo:'가입현황 연동'};
+ const ev={...o,title:g.nm+' 갱신',type:'repeat',unit:'year',n:I.ry,start:step(I.rm?I.rm+'-'+(g.st?g.st.slice(8,10):'01'):g.st,1,'year',I.ry),key:ex?o.key!==false:true,cat:'보험',memo:'가입현황 연동'};
  if(!ex||['title','unit','n','start','memo','cat'].some(k=>o[k]!==ev[k]))persist(ei,ev);return ei}
 /* 알림 대상 요약: ★ 일정 중 가입현황·카드·자산대출에서 연결된 것, 빠진 갱신일 */
 function ntSrc(){const t=TD(),E=by('e').filter(i=>D[i].key),lk=E.filter(i=>AUTOM.includes(D[i].memo)),miss=by('g').filter(i=>rvWant(D[i])&&!(D[i].rv&&D[D[i].rv]));

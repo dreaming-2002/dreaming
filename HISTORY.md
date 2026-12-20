@@ -7,6 +7,12 @@
 쓰는 형식:
 ```
 
+## 11.20 · 2026-12-20
+- 보험료 통장 자동이체 인식: KB스타뱅킹 **출금** 알림에 보험사 이름(메리츠·현대해상·우체국 등 `INSCO`, 뒤 숫자 '1101'은 무시)이 있으면 그 보험 고정비에 '✓ 결제 확인'(`cf[ym]`, `b:1`=통장)만 — 새 지출은 안 만듦(`parseWdr`·`insHitW`, js/cards.js). 비갱신형은 금액이 같아야, 갱신형은 ±10%(갱신 달이면 ±30%). 맞는 보험이 없으면 '확인이 필요한 문자'.
+- 갱신형 금액이 다르면 위쪽 '🔁 보험료가 바뀌었어요'(`rInsChgAl`): 주기를 모르면 1년/3년/5년/이번 달만, 알면 새 금액으로/이번 달만, 갱신 달이 아니면 '갱신 달이 아닌데 바뀌었어요'. 고르면 그 달부터 가격 이력 추가 + `ins.ry`·`ins.rm`(마지막 갱신 달) 저장 → 다음 갱신 달 자동 계산(`renIs`/`renNext`), 가입현황에 '다음 갱신 YYYY.MM'·'✓ 12월 통장 출금 확인'.
+- 안드로이드 앱: KB스타뱅킹 출금 알림은 보험 글자가 있을 때만 보냄(APK 다시 설치 필요).
+- 파일: js/cards.js, js/settings.js, js/ledger.js, js/sub.js, js/sheet.js, js/core.js, css/monthpicker.css, index.html, js/config.js, android/…/NotiService.java, android/…/SetupActivity.java, CLAUDE.md
+
 ## 11.19 · 2026-12-19
 - 카드 자동결제 타일 글자가 비정상적으로 크던 것 고침: 타일 클래스 `big`에 파란 화면용 공통 `.big`(36px·자간 -1.4px)이 같이 걸려 카드 이름·'수정' 버튼이 커지고 작은 글씨 띄어쓰기가 붙어 보였음 → `.tile.big`에서 되돌림. PC에선 '안 정한 자동이체' 안내를 한 줄 전체로.
 - 파일: css/monthpicker.css, css/pc.css, js/config.js, CLAUDE.md

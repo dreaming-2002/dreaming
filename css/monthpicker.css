@@ -388,3 +388,5 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .tile.big .trow2>b{font-size:16px;font-weight:700;letter-spacing:-.3px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile.big .trow2>button{flex:none;padding:4px 12px;font-size:13px}
 .tile.big .tbig{font-size:22px}
+/* 11.20 보험료 바뀜 알림: 글은 한 줄 전체, 버튼은 아래 줄 */
+.icg .arow{flex-wrap:wrap;justify-content:flex-start}.icg .arow>span{flex:1 1 100%}
