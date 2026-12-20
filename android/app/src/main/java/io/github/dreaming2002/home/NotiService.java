@@ -40,8 +40,8 @@ public class NotiService extends NotificationListenerService {
         try { handle(sbn); } catch (Exception ignored) { }
     }
 
-    /** 보험료 통장 자동이체(웹 11.20): 출금 알림은 보험사 이름이 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
-    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브", java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
+    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private void handle(StatusBarNotification sbn) {
         Notification n = sbn.getNotification();

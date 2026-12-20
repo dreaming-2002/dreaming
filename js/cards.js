@@ -19,13 +19,13 @@ const cSum=(it,m,pay)=>cTx(it,m,pay).reduce((s,i)=>s+(D[i].amt||0),0);
 // 이 카드로 자동납부되는 고정비(m월분) 합계
 // 10.92: 이번 달 카드 결제 알림으로 확인된 고정비·별도 항목(학원비를 신용카드로 낸 달 등, cf[m].c)도 그 카드 청구에 포함
 const pcSum=(cid,m)=>fxList(m).reduce((s,{it,v})=>pcAt(it,m)===cid?s+cfAmt(it,v,m):s,0)+vxList(m).reduce((s,x)=>{const c=cfV(x.id,m);return s+(c&&c.c===cid?(c.a!=null?c.a:x.a):0)},0);
-// 실제 청구액: 직접 입력(p) > 결제예정 문자(bl). 둘 다 '카드 자동납부 고정비 포함 총액'
-const billOf=(it,ym)=>{const p=(it.p||{})[ym];if(p!=null)return{a:p,src:'직접 입력'};const b=(it.bl||{})[ym];return b?{a:b.a,src:'결제예정 문자',at:b.at,ok:b.ok}:null};
+// 실제 청구액: 직접 입력(p) > 통장 출금(wd, 11.22 — 실제로 빠져나간 돈) > 결제예정 문자(bl). 모두 '카드 자동납부 고정비 포함 총액'
+const billOf=(it,ym)=>{const p=(it.p||{})[ym];if(p!=null)return{a:p,src:'직접 입력'};const w=(it.wd||{})[ym],b=(it.bl||{})[ym];if(w)return{a:w.a,src:'통장 출금',at:w.at,wd:1,...(b?{ba:b.a}:{})};return b?{a:b.a,src:'결제예정 문자',at:b.at,ok:b.ok}:null};
 const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,true)+pcSum(it.id,pm)};
 // 결제일이 토·일이면 다음 월요일로 (공휴일은 반영 안 함)
 function bday(ym,d){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1);d=Math.min(Math.max(1,+d||1),last);const w=new Date(y,m-1,d).getDay(),n=w===6?2:w===0?1:0;return n&&d+n<=last?{d:d+n,sh:true}:{d,sh:false}}
 // 카드 출금일: 결제예정 문자에 적힌 출금일(bl.d)이 있으면 그 날, 없으면 결제일(주말이면 다음 월요일)
-function cDay(c,ym,d){const b=(c.bl||{})[ym];if(b&&b.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(b.d,dim(y,m-1)),sh:false,wd:true}}return bday(ym,d)}
+function cDay(c,ym,d){const w=(c.wd||{})[ym];if(w&&w.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(w.d,dim(y,m-1)),sh:false,wd:true}}const b=(c.bl||{})[ym];if(b&&b.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(b.d,dim(y,m-1)),sh:false,wd:true}}return bday(ym,d)}
 
 /* 결제예정금액 문자 */
 const BILL_RE=/카드\s*대금|명세서|결제\s*금액|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
@@ -46,7 +46,7 @@ function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s
 // 결제예정 문자를 그 카드 항목의 그 달 청구액으로 저장 (쓰기 1번)
 function applyBill(r){const L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],r.ym)).sort(),id=r.co?L.find(i=>itCo(D[i])===r.co):(L.length===1?L[0]:'');
  if(!id)return{why:r.co?coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일에서 등록)':'어느 카드사 문자인지 모르겠어요'};
- const c=D[id],b=(c.bl||{})[r.ym];if(!(b&&b.a===r.amt&&(b.d||0)===(r.wd||0)))persist(id,{...c,bl:{...(c.bl||{}),[r.ym]:{a:r.amt,at:TD(),...(r.wd?{d:r.wd}:{})}}});
+ const c=D[id],b=(c.bl||{})[r.ym];if(!(b&&b.a===r.amt&&(b.d||0)===(r.wd||0)))persist(id,clAuto({...c,bl:{...(c.bl||{}),[r.ym]:{a:r.amt,at:TD(),...(r.wd?{d:r.wd}:{})}}},id,r.ym));
  const it={id,...D[id]},df=r.amt-expOf(it,r.ym);return{id,nm:c.nm,df}}
 // v11.3 결제예정금액과 앱 계산 차이가 1,000원 이하면 맞는 걸로 봄 (카드 문자 알림 이용료 월 300원 안팎·몇백 원 할인 — 명세서에만 찍힘, 사용자 2026-12-18)
 const BILLTOL=1000,billNear=df=>!!df&&Math.abs(df)<=BILLTOL,billOff=df=>Math.abs(df||0)>BILLTOL,dfTxt=df=>(df>0?'+':'-')+won(Math.abs(df));
@@ -61,41 +61,68 @@ function cbFill(e,ym){const W=$('#cbw');if(!W)return;W.innerHTML='';if(!e||!edId
  const bx=mk('div','sbox cbx'),row=(a,b2,cl)=>{const r=mk('div','cbr'+(cl?' '+cl:''));r.append(mk('span','',a),mk('b','',b2));bx.appendChild(r)};
  row('앱 계산',won(ex));
  bx.appendChild(mk('small','',[cs?'문자·직접 입력 내역 '+won(cs):'',u?'직접 입력 사용액 '+won(u):'',ps?'카드 자동납부 고정비 '+won(ps):''].filter(Boolean).join(' + ')||'잡힌 사용 내역 없음'));
- row('실제 청구액',b?won(b.a):'아직 없음');if(b)bx.appendChild(mk('small','',b.src+(b.at?' · '+b.at.slice(5).replace('-','/')+' 받음':'')));
+ row(b&&b.wd?'통장 출금 ✓':'실제 청구액',b?won(b.a):'아직 없음');if(b)bx.appendChild(mk('small','',b.src+(b.at?' · '+b.at.slice(5).replace('-','/')+' 받음':'')+(b.wd&&((it.wd||{})[ym].L||[]).length>1?' · '+it.wd[ym].L.length+'번 나눠 빠짐':'')+(b.ba!=null?' · 결제예정 문자 '+won(b.ba)+(b.ba===b.a?' (같아요)':''):'')));
  const df=b?b.a-ex:0;if(b)row('차이',!df?'같아요 👍':billNear(df)?'✓ 거의 같음 ('+dfTxt(df)+')':dfTxt(df),billOff(df)?'warn':'');if(billNear(df))bx.appendChild(mk('small','','카드 문자 알림 이용료(월 300원 안팎)·몇백 원 할인처럼 명세서에만 찍히는 차이라 맞는 걸로 봐요.'));W.appendChild(bx);
- if(!b){W.appendChild(mk('div','tag sinf','매달 초에 오는 카드사 "결제예정금액" 문자가 자동 수신되거나, 가계부 → 거래 추가 → 문자 붙여넣기에 넣으면 여기서 비교해요.'));}
+ if(!b){W.appendChild(mk('div','tag sinf','매달 초에 오는 카드사 "결제예정금액" 문자나 통장에서 카드값이 빠질 때 오는 출금 알림이 자동 수신되거나, 가계부 → 거래 추가 → 문자 붙여넣기에 넣으면 여기서 비교해요.'));}
  const moved=cTx(it,pm,true).filter(i=>D[i].date.slice(0,7)!==pm),out=by('t').filter(i=>{const x=D[i];return x.card&&x.bm===ym&&x.date&&x.date.startsWith(pm)&&txItem(x,cardsIn(pm))===edId});
  const list=(ttl,L,btn,fn,pre)=>{if(!L.length)return;W.appendChild(mk('div','tag',ttl));const B=mk('div','sbox cbl'),ck={};
   L.forEach(i=>{const x=D[i],lb=mk('label','cbt'),c=document.createElement('input');c.type='checkbox';c.checked=!!(pre&&pre.includes(i));ck[i]=c;lb.append(c,mk('span','',x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)),mk('b','',won(x.amt)));B.appendChild(lb)});
   const bt=mk('button','',btn);bt.onclick=()=>{const S=L.filter(i=>ck[i].checked);if(!S.length){toast('옮길 내역을 체크해 주세요.');return}S.forEach(i=>fn(i));cbFill(D[edId],ym)};const sb=mk('div','sbt');sb.appendChild(bt);B.appendChild(sb);W.appendChild(B)};
  const setBm=(i,v)=>{const o={...D[i]};if(v&&v!==o.date.slice(0,7))o.bm=v;else delete o.bm;persist(i,o)};
- if(b&&billOff(df)&&df<0){const L=lateTx(it,pm);W.appendChild(mk('div','tag sinf','앱 계산보다 '+won(-df)+' 적게 청구됐어요. '+mmOf(pm)+'월 말일 무렵 사용분이 아직 매입되지 않아 다음 달로 넘어갔거나, 청구할인일 수 있어요(청구할인이면 아래 결제 마감에서 명세서 금액).'+(L.length?'':' 말일 무렵(마지막 5일) 이 카드 내역이 없어요.')));
+ if(b&&billOff(df)&&df<0){const L=lateTx(it,pm);W.appendChild(mk('div','tag sinf','앱 계산보다 '+won(-df)+' 적게 청구됐어요. '+mmOf(pm)+'월 말일 무렵 사용분이 아직 매입되지 않아 다음 달로 넘어갔거나, 청구할인일 수 있어요(청구할인이면 아래 차이 맞추기에서 "청구할인").'+(L.length?'':' 말일 무렵(마지막 5일) 이 카드 내역이 없어요.')));
   list('넘어간 내역을 체크하면 '+mmOf(ymAdd(ym,1))+'월 결제로 옮겨요'+(subsetHit(L,-df).length?' (금액이 딱 맞는 내역을 미리 체크했어요)':''),L,'체크한 내역 다음 달 결제로 넘기기',i=>setBm(i,ym),subsetHit(L,-df))}
  if(b&&billOff(df)&&df>0){const L=lateTx(it,prevYm(pm)).filter(i=>!D[i].bm);W.appendChild(mk('div','tag sinf','앱 계산보다 '+won(df)+' 더 청구됐어요. 지난달 말일 사용분이 이번에 같이 청구됐거나, 연회비·해외 결제·할부 이자일 수 있어요.'));
   list(mmOf(prevYm(pm))+'월 말일 무렵 내역 중 이번 결제에 들어간 것을 체크하세요'+(subsetHit(L,df).length?' (금액이 딱 맞는 내역을 미리 체크했어요)':''),L,'체크한 내역 이번 결제로 가져오기',i=>setBm(i,pm),subsetHit(L,df))}
  if(moved.length)list('다른 달에서 이번 결제로 옮겨 온 내역',moved,'체크한 내역 원래 달로 되돌리기',i=>setBm(i,''));
  if(out.length)list('다음 달 결제로 넘긴 내역',out,'체크한 내역 되돌리기',i=>setBm(i,''));
- if(b&&billOff(df)){const cl=clOf(e,ym);W.appendChild(mk('div','nth','결제 마감'+(cl?' · '+(cl.k==='t'?'내역 합계로':'명세서 금액으로 (사용에 '+clWhy(df)+' '+(df<0?'−':'+')+won(Math.abs(df))+')'):' · 아직 안 함')));
-  const sb=mk('div','sbt'),pb=mk('button',cl&&cl.k==='b'?'pri':'','명세서 '+won(b.a)),pt=mk('button',cl&&cl.k==='t'?'pri':'','내역 합계 '+won(ex));
-  pb.onclick=()=>{setCl(edId,ym,'b');cbFill(D[edId],ym)};pt.onclick=()=>{setCl(edId,ym,'t');cbFill(D[edId],ym)};sb.append(pb,pt);W.appendChild(sb);
+ if(b&&billOff(df)){const cl=clOf(e,ym),aj=cl&&cl.k==='b'?(cl.a!=null?cl.a:df):0;W.appendChild(mk('div','nth','차이 맞추기'+(cl?' · '+(cl.k==='t'?'내역 합계로':(aj?"사용에 '"+clWhy(aj,cl)+"' "+(aj<0?'−':'+')+won(Math.abs(aj)):'보정 없이')+(cl.auto?' (지난달과 같아 자동)':'')):' · 아직 안 함')));
+  if(cl&&cl.k==='b'&&cl.a!=null&&cl.a!==df)W.appendChild(mk('div','tag sinf','보정하고 남은 차이 '+dfTxt(df-cl.a)));
+  W.appendChild(clPick(edId,ym,b,df,()=>cbFill(D[edId],ym)));
+  if(!b.wd){const sb=mk('div','sbt'),pt=mk('button',cl&&cl.k==='t'?'pri':'','명세서 대신 내역 합계 '+won(ex)+'로 결제');pt.classList.add('wide');pt.onclick=()=>{setCl(edId,ym,'t');cbFill(D[edId],ym)};sb.append(pt);W.appendChild(sb)}
+  if(cl){const sb=mk('div','sbt'),un=mk('button','wide','마감 취소');un.onclick=()=>{const c=D[edId],o={...(c.cl||{})};delete o[ym];persist(edId,{...c,cl:o});cbFill(D[edId],ym)};sb.appendChild(un);W.appendChild(sb)}
+  if(b.wd){const s2=mk('div','sbt'),rm=mk('button','wide','통장 출금 기록 지우기');rm.onclick=()=>{const c=D[edId],o={...(c.wd||{})};delete o[ym];persist(edId,{...c,wd:o});cbFill(D[edId],ym)};s2.appendChild(rm);W.appendChild(s2)}
   if(b.src==='결제예정 문자'){const s2=mk('div','sbt'),rm=mk('button','wide','문자 청구액 지우기');rm.onclick=()=>{const c=D[edId],bl={...(c.bl||{})};delete bl[ym];persist(edId,{...c,bl});cbFill(D[edId],ym)};s2.appendChild(rm);W.appendChild(s2)}}}
 // v11.4 카드 결제 마감: 결제월 19일(카드 대금이 다 빠진 뒤)부터, 명세서와 내역 합계가 1,000원 넘게 다르면 얼마로 마감할지 고름 (사용자 2026-12-18)
 // f.cl[결제월]={k:'b'(명세서)|'t'(내역 합계), df:명세서-내역, at} — 사용 내역은 안 고침. 'b'면 차이는 청구할인(df<0)·연회비/이자 등(df>0)
-const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=df=>df<0?'카드할인':df<=BILLTOL?'알림서비스':'연회비·이자 등';
+// 11.22 cl에 이유(w:'dc' 청구할인 | 'etc' 다른 이유)와 직접 넣은 보정 금액(a, 사용에 더할 ±금액)이 붙을 수 있음
+const CLDAY=19,clOf=(it,ym)=>(it.cl||{})[ym],clWhy=(df,o)=>o&&o.w==='dc'?'카드할인':o&&o.w==='etc'?(df>0?'연회비·이자 등':'카드 보정'):df<0?'카드할인':df<=BILLTOL?'알림서비스':'연회비·이자 등';
+const clNm=(it,m,j)=>clWhy(j,clOf(it,ymAdd(m,1)));
 // 명세서로 마감한 달: 사용월(결제월 전달)에 '카드할인'(−)·'연회비·이자 등'(+) 줄 → 사용 합계 = 결제금액 (화면 계산만, 저장 안 함. 사용자 2026-12-18)
 // 11.9 명세서가 1,000원 이하로 더 많으면(카드 문자 알림서비스 300원 등, 사용 내역엔 없음) 마감 질문 없이 사용월에 '알림서비스' 줄을 자동으로(사용자 2026-12-18)
-function clAdj(it,m){const py=ymAdd(m,1),b=billOf(it,py);if(!b)return 0;const df=b.a-expOf(it,py);if(df>0&&billNear(df))return df;const o=clOf(it,py);if(!o||o.k!=='b')return 0;return billOff(df)?df:0}
-function setCl(id,ym,k){const c=D[id],b=billOf({id,...c},ym);if(!b)return;const df=b.a-expOf({id,...c},ym),o=clOf(c,ym);if(o&&o.k===k)return;persist(id,{...c,cl:{...(c.cl||{}),[ym]:{k,df,at:TD()}}})}
-function clRows(ym){const L=[];by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym)||clOf(c,ym))return;const b=(c.bl||{})[ym];if(!b||b.ok)return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
-function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD(),cur=td.slice(0,7),M=[prevYm(cur)];if(+td.slice(8)>=CLDAY)M.push(cur);
- M.forEach(ym=>{const L=clRows(ym);if(!L.length)return;const w=mk('div','alert clk');w.appendChild(mk('b','','💳 '+mmOf(prevYm(ym))+'월 사용분 카드 결제, 얼마로 마감할까요?'));
-  w.appendChild(mk('div','nt','카드 대금이 다 빠졌어요. 명세서와 내역 합계가 다른 카드만 보여요. 사용 내역은 그대로 두고 결제금액만 정해요.'));
+function clAdj(it,m){const py=ymAdd(m,1),b=billOf(it,py);if(!b)return 0;const df=b.a-expOf(it,py),o=clOf(it,py);if(o&&o.k==='b'&&o.a!=null)return o.a;if(df>0&&billNear(df))return df;if(!o||o.k!=='b')return 0;return billOff(df)?df:0}
+function setCl(id,ym,k,x){const c=D[id],b=billOf({id,...c},ym);if(!b)return;const df=b.a-expOf({id,...c},ym),o=clOf(c,ym),n={k,df,at:TD(),...(x||{})};if(o&&o.k===n.k&&o.w===n.w&&o.a===n.a)return;persist(id,{...c,cl:{...(c.cl||{}),[ym]:n}})}
+// 11.22 지난달 같은 카드에 '청구할인'으로 마감한 금액과 이번 차이가 거의 같으면(±1,000원) 알아서 청구할인으로 마감 (새 청구액을 저장할 때 같이, 쓰기 추가 없음)
+function clAuto(c,id,ym){if(clOf(c,ym))return c;const b=billOf({id,...c},ym);if(!b||b.src==='직접 입력')return c;const df=b.a-expOf({id,...c},ym);if(!billOff(df)||df>0)return c;
+ const o=clOf(c,prevYm(ym));if(!o||o.k!=='b'||o.w==='etc')return c;const pa=o.a!=null?o.a:o.df;if(!(pa<0)||Math.abs(pa-df)>BILLTOL)return c;return{...c,cl:{...(c.cl||{}),[ym]:{k:'b',w:'dc',df,at:TD(),auto:1}}}}
+// 마감할 카드: 통장 출금(wd)이 있으면 바로, 결제예정 문자만 있으면 결제월 19일부터(now=false면 문자도)
+function clRows(ym,wdOnly){const L=[];by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym)||clOf(c,ym))return;const b=billOf({id:i,...c},ym);if(!b||b.src==='직접 입력'||b.ok||(wdOnly&&!b.wd))return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
+// 마감 고르기: 청구할인(차액 전부 '카드할인') / 다른 이유(보정 금액 직접, 사용에 더할 ±금액) — 알림·입력창 같이 씀
+function clPick(i,ym,b,df,done){const W=mk('div','clp'),pk=mk('div','pk'),ex=b.a-df,o=clOf(D[i],ym);
+ const bb=mk('button',!o||o.w!=='etc'&&o.k!=='t'?'rec':''),be=mk('button',o&&o.w==='etc'?'rec':'');
+ bb.append(df<0?'청구할인':'연회비·이자 등',mk('small','',"사용에 '"+(df<0?'카드할인':'연회비·이자 등')+"' "+(df<0?'−':'+')+won(Math.abs(df))));be.append('다른 이유',mk('small','','보정 금액 직접 입력'));
+ const ir=mk('div','sinp clin hide'),inp=document.createElement('input');inp.type='text';inp.inputMode='numeric';inp.placeholder='예: -12000 (할인은 −)';inp.value=o&&o.a!=null?String(o.a):String(df);const sv=mk('button','','저장');ir.append(inp,sv);
+ const note=mk('div','tag sinf','사용 합계에 더할 금액이에요. 결제금액은 '+(b.wd?'통장에서 빠진':'명세서')+' '+won(b.a)+' 그대로이고, 보정하고 남는 차이는 그대로 보여요. 0이면 보정 없이 마감.');note.classList.add('hide');
+ bb.onclick=()=>{setCl(i,ym,'b',{w:df<0?'dc':'etc'});toast(D[i].nm+' '+(df<0?'청구할인':'연회비·이자 등')+'으로 마감했어요.');done()};
+ be.onclick=()=>{ir.classList.toggle('hide');note.classList.toggle('hide');if(!ir.classList.contains('hide'))inp.focus()};
+ sv.onclick=()=>{const v=String(inp.value).replace(/[,\s원]/g,'').replace(/[−–]/g,'-');if(!/^[+-]?\d+$/.test(v)){toast('숫자로 넣어 주세요 (할인은 -12000처럼).');return}const a=+v;setCl(i,ym,'b',{w:'etc',a});toast(D[i].nm+' '+(a?'보정 '+(a<0?'−':'+')+won(Math.abs(a))+'으로':'보정 없이')+' 마감했어요.');done()};
+ pk.append(bb,be);W.append(pk,ir,note);return W}
+function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD(),cur=td.slice(0,7),M=[[prevYm(cur),0],[cur,+td.slice(8)<CLDAY]];
+ M.forEach(([ym,wdOnly])=>{const L=clRows(ym,wdOnly);if(!L.length)return;const w=mk('div','alert clk');w.appendChild(mk('b','','💳 '+mmOf(prevYm(ym))+'월 사용분 카드 결제, 차이를 맞춰 주세요'));
+  w.appendChild(mk('div','nt','실제 결제금액과 세부내역 합계가 다른 카드만 보여요. 왜 다른지 고르면 사용 합계를 맞춰요.'));
   L.forEach(({i,c,b,df})=>{const ex=b.a-df,r=mk('div','arow'),s=mk('span','',c.nm+' '),go=mk('button','slnk','자세히 ›');
    go.onclick=()=>{lvw='s';lmo=prs(ym+'-01');setView('led');openSheet('fx',i)};s.appendChild(go);
-   s.appendChild(mk('small','','명세서 '+won(b.a)+' · 내역 '+won(ex)+' → '+won(Math.abs(df))+(df<0?' 적게':' 더')+' 청구'));
-   const pk=mk('div','pk'),bb=mk('button','rec'),bt=mk('button');bb.append('명세서 '+won(b.a),mk('small','',"사용에 '"+clWhy(df)+"' "+(df<0?'−':'+')+won(Math.abs(df))));bt.append('내역 합계 '+won(ex),mk('small','','명세서 대신 내역대로'));
-   bb.onclick=()=>{setCl(i,ym,'b');toast(c.nm+' 명세서 금액으로 마감했어요.');render()};bt.onclick=()=>{setCl(i,ym,'t');toast(c.nm+' 내역 합계로 마감했어요.');render()};
-   pk.append(bb,bt);r.append(s,pk);w.appendChild(r)});$('#alerts').appendChild(w)})}
+   s.appendChild(mk('small','',(b.wd?'통장 출금 ':'명세서 ')+won(b.a)+' · 내역 '+won(ex)+' → '+won(Math.abs(df))+(df<0?' 적게':' 더')+' 나감'));
+   r.append(s,clPick(i,ym,b,df,render));w.appendChild(r)});$('#alerts').appendChild(w)})}
+/* 11.22 카드값 통장 출금: KB스타뱅킹 출금 알림에 'OO카드'가 있으면(예: 현대카드·KB카드·삼성카드) 그 카드의 그 달 실제 결제금액으로 저장 f.wd[YYYY-MM]={a:합계,d:출금일,at,L:[{d,a}]}.
+   결제예정 문자를 못 받아도 이걸로 비교. 실제 알림 글자는 아직 못 봄(카드사 이름 + '카드' 기준). 체크카드 결제 출금은 뺌 */
+const coCard=s=>{s=String(s||'');let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')\\s*카드'));if(m&&m.index<bi){bi=m.index;best=c.k}});return best};
+function parseCdW(t){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;return{amt:w.amt,date:w.date||TD(),co}}
+function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym)).sort(),id=L.find(i=>itCo(D[i])===r.co);
+ if(!id)return{why:'카드값 출금('+coNm(r.co)+' '+won(r.amt)+')인데 가계부에 '+coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일)'};
+ const c=D[id],o=(c.wd||{})[ym]||{a:0,L:[]},d=+r.date.slice(8),L2=(o.L||[]).slice();if(L2.some(x=>x.d===d&&x.a===r.amt))return{id,nm:c.nm,dup:true};
+ L2.push({d,a:r.amt});const c2=clAuto({...c,wd:{...(c.wd||{}),[ym]:{a:L2.reduce((s,x)=>s+x.a,0),d,at:TD(),L:L2}}},id,ym);persist(id,c2);
+ const it={id,...c2},df=billOf(it,ym).a-expOf(it,ym);return{id,nm:c.nm,df,ym,auto:!clOf(c,ym)&&!!clOf(c2,ym)}}
+const wdMsg=o=>o.why?o.why:o.dup?'이미 받은 카드값 출금이에요.':'🏦 '+o.nm+' '+mmOf(o.ym)+'월 카드값 통장 출금 반영'+(o.auto?' · 지난달과 같은 청구할인 '+won(Math.abs(o.df))+'으로 마감':billOff(o.df)?' · 내역 합계와 '+won(Math.abs(o.df))+' 차이 (위쪽 알림에서 맞추기)':o.df?' · 내역과 거의 같아요':' · 내역과 같아요');
 
 /* 달력: 카드사별 출금 (결제금액 = 카드 사용분 + 이 카드로 자동납부된 고정비) */
 function cardPays(ym){const R={},pm=prevYm(ym);fxList(ym).forEach(({it,v})=>{if(it.g!=='card')return;const a=payOf(it,v,ym)+pcSum(it.id,pm);if(!(a>0))return;const b=cDay(it,ym,v.d);(R[b.d]||(R[b.d]=[])).push({id:it.id,nm:it.nm,a,sh:b.sh,wd:b.wd,bill:!!billOf(it,ym)})});return R}

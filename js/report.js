@@ -40,7 +40,7 @@ function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
  if(g||/통신|인터넷|SK|KT|LG|U\+|휴대폰|핸드폰|넷플릭스|유튜브|티빙|웨이브|디즈니|구독|멤버십|렌탈|정수기/.test(n))return'통신·구독';
  return'기타 고정비'}
 function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]||0)+a};let fx=0,cu=0,cp=0,vx=0,fp=0;
- fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clWhy(cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
+ fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clNm(it,ym,cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
   else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});
  const VL=vxList(ym);VL.forEach(x=>{vx+=x.a;add('관리비·현금 등',x.a)});
  let inc=0,nIn=0;const shop={},nU={n:0,a:0};
