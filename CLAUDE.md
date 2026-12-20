@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.27** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.28** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -161,6 +161,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 11.28 가계부·세부내역 사용 합계 맞추기(사용자 2026-12-20: 차이 65,870원): 백업으로 원인 확인 — 12/17 '롯데마트청주범' 65,870원(카드 체크 꺼진 손 입력 중복, 12/07 KB 결제와 같음). 사용자가 그 내역을 지웠는지, 이랜드월드 46,530원 중복(10.91 전 버전이 넣음) 한 건 지웠는지 확인 대기. 앞으로 이런 내역은 보라색 칸 '그 밖의 지출'에 이유와 함께 보임.
 - 11.26 결제예정 문자 두 폰 합산(사용자 2026-12-20: 삼성카드 알림서비스 내 것 300원 + 배우자 것 300원 = 600원): 실제 삼성카드 문자에 '김*해님'처럼 받는 사람 이름이 있는지 아직 못 봄(없으면 글이 다를 때만 따로 셈). 1월 결제예정 문자 때 삼성카드 줄이 600원인지, 카드 입력창에 '문자 합계' 두 줄이 보이는지 확인. 가족카드처럼 두 폰에 같은 문자가 오면 한 번만.
 - 11.24 청주페이 합계·고정비 묶음·직접 확인(사용자 2026-12-20): 학원비 납부 방법 '청주페이' → '카드·청주페이로 내는 고정비'에 보이는지, 청주페이 장보기가 세부내역(분류별)·가계부 보라색 칸 '청주페이 합계'로 나오는지, 어린이특활비(무통장입금, 2월까지 — 종료월 2027-02)에 '✓ 낸 것으로 표시'가 되는지.
 - 11.23 납부 방법 '청주페이'(사용자 2026-12-20): 학원비 입력창 납부 방법을 '청주페이'로 바꾸고 1월 1일 청주페이 결제 때 ✓가 붙는지(장보기 등은 11.24 방식). 청주페이 실제 알림 글자는 아직 못 봄.
