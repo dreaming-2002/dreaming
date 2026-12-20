@@ -433,3 +433,5 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 /* v11.31 차계부 정비 이력 — 진한 색 배지 대신 작은 색 점 + 회색 글자(세부내역과 같게), 타일 바탕은 흰색 */
 #cl .tile{background:var(--card);border-left:1px solid var(--line)}#cl .tile:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
 #cl .chips{gap:3px 10px;margin-top:3px}#cl .ddc{font-size:12.5px}
+/* v11.31 차계부 파란 카드 주행거리: 'km'는 작게(가계부 '원'처럼) → 10만 km 넘어도 안 잘림 */
+#cm i{font-style:normal;font-size:.72em;margin-left:1px;opacity:.8}
