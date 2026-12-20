@@ -104,7 +104,7 @@ function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=m
  const gp=x=>{if(!x.km)return 0;const Q=L.filter(y=>y.km>0&&y.km<x.km&&(y.items||[]).includes(hf));return Q.length?x.km-Q[Q.length-1].km:0};
  let py='',gr=null;L.slice().reverse().filter(x=>hf==='전체'||(x.items||[]).includes(hf)).forEach(x=>{const yy=x.date?x.date.slice(0,4)+'년':'날짜 미기재';if(yy!==py){py=yy;Cl.appendChild(mk('div','dh',yy));gr=mk('div','tg1');Cl.appendChild(gr)}
   const k=tile(TC[(x.items||[])[0]]||'#868E96',()=>openSheet('car',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');k.append(LB,RB);LB.appendChild(mk('div','tdate',x.date?sd2(x.date):'날짜 미기재'));
-  const ch=mk('div','chips');(x.items||[]).forEach(i=>{const c=mk('span','chip2',i);c.style.setProperty('--c',TC[i]||'#868E96');ch.appendChild(c)});LB.appendChild(ch);
+  const ch=mk('div','chips');(x.items||[]).forEach(i=>{const c=mk('span','ddc',i);c.style.setProperty('--c',TC[i]||'#868E96');ch.appendChild(c)});LB.appendChild(ch);
   if(x.dot){const i=dotInfo(x.dot);LB.appendChild(mk('small','','타이어 DOT '+x.dot+(i?' ('+i.ym+' 제조)':'')))}if(x.memo)LB.appendChild(mk('small','',x.memo));if(x.km)RB.appendChild(mk('div','tn',fm(x.km)+'km'));if(hf!=='전체'&&gp(x))RB.appendChild(mk('small','','+'+fm(gp(x))+'km'));if(x.amt)RB.appendChild(mk('small','',won(x.amt)));gr.appendChild(k)})}
 function rCar2Old(){$$('#vs button').forEach(b=>b.classList.toggle('on',b.dataset.w===cvh));
  const L=by('c').map(i=>({id:i,...D[i]})).filter(x=>x.veh===cvh).sort((a,b)=>(a.km||0)-(b.km||0)||(a.date<b.date?-1:1));
