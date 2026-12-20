@@ -129,7 +129,14 @@ function unkList(r,ls,it,ym){const m=lbasis==='use'?ym:prevYm(ym),ids=cTx(it,m,l
 const isLp=x=>!!x&&x.type==='out'&&!x.card&&(!!x.lp||(typeof LOCALPAY!=='undefined'&&LOCALPAY.test(x.raw||'')));
 const lpTx=ym=>by('t').filter(i=>{const x=D[i];return isLp(x)&&x.date&&x.date.startsWith(ym)});
 const lpSum=ym=>lpTx(ym).reduce((s,i)=>s+(D[i].amt||0),0)+vxList(ym).filter(x=>x.au==='lp').reduce((s,x)=>s+(x.a||0),0);
-function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym);if(a){const[y,m]=ym.split('-').map(Number);L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)})}return L}
+// 11.27 세부내역에 직접 넣은 현금 지출(카드·청주페이 아님)도 가계부 별도 관리 칸에 '현금 합계' 한 줄로(그 전엔 세부내역에만 있어 두 화면 사용금액이 달랐음)
+const cashTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&!x.card&&!isLp(x)&&x.date&&x.date.startsWith(ym)});
+const cashSum=ym=>cashTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
+function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'현금',a:ca,d:dim(y,m-1)});return L}
+const cashO=new Set();
+function cashRow(ls,ym,x){const ids=cashTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),op=cashO.has(ym),r=mk('div','tli');
+ r.append(mk('span','','현금 합계 · '+ids.length+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?cashO.delete(ym):cashO.add(ym);render()};ls.appendChild(r);if(!op)return;
+ const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+(t.cat||'미분류')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});ls.appendChild(W)}
 const lpO=new Set();
 function lpRow(ls,ym,x){const ids=lpTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),au=vxList(ym).filter(o=>o.au==='lp'),n=ids.length+au.length,op=lpO.has(ym),r=mk('div','tli');
  r.append(mk('span','','청주페이 합계 · '+n+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?lpO.delete(ym):lpO.add(ym);render()};ls.appendChild(r);if(!op)return;
@@ -142,7 +149,7 @@ function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt'
   if(g!=='card')t.appendChild(mk('small','',L.length+'건'));
   const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름':it.nm)+(g==='pcd'?' · '+(pcAt(it,ym)?(D[pcAt(it,ym)].nm||'카드'):'청주페이'):'')+(it.cy==='y'?' · 연간':'')+(cfOf(it.id,ym)||(g==='card'&&lbasis!=='use'&&(D[it.id].wd||{})[ym])?' ✓':''));r.append(nmS,mk('span','',won(amtOf(it,v,ym))));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r);if(g==='card')unkList(r,ls,it,ym)});t.appendChild(ls);grid.appendChild(t)});
  const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','관리비 · 현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt)));
- const ls2=mk('div','tls');c.VL.forEach(x=>{if(x.lp){lpRow(ls2,ym,x);return}const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
+ const ls2=mk('div','tls');c.VL.forEach(x=>{if(x.lp){lpRow(ls2,ym,x);return}if(x.cash){cashRow(ls2,ym,x);return}const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm+(cfOf(x.id,ym)?' ✓':'')),mk('span','',won(x.a)));r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
  {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));{const o=inSum(ym);t3.appendChild(mk('div','tbig','+'+won(o.tot)));t3.appendChild(mk('small','',inBrk(o)+(o.own?' · 별도 '+won(o.own):'')))}
   const ls3=mk('div','tls');L.forEach(x=>{const r=mk('div','tli');r.append(mk('span','',inLbl(x)+(inKind(x)==='own'?' · 별도':'')),mk('span','','+'+won(x.amt)));if(inKind(x)==='own')r.classList.add('own');r.onclick=()=>detOpen(x);ls3.appendChild(r)});if(!L.length)ls3.appendChild(mk('div','tli','이번 달 들어온 돈이 없어요.'));

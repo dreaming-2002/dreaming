@@ -42,7 +42,7 @@ function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
 function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]||0)+a};let fx=0,cu=0,cp=0,vx=0,fp=0;
  fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clNm(it,ym,cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
   else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});
- const VL=vxView(ym);VL.forEach(x=>{vx+=x.a;if(x.lp){lpTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));vxList(ym).filter(o=>o.au==='lp').forEach(o=>add(o.cat||'미분류',o.a||0))}else add('관리비·현금 등',x.a)});/* 11.24 청주페이는 분류별로 */
+ const VL=vxView(ym);VL.forEach(x=>{vx+=x.a;if(x.lp){lpTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));vxList(ym).filter(o=>o.au==='lp').forEach(o=>add(o.cat||'미분류',o.a||0))}else if(x.cash)cashTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));else add('관리비·현금 등',x.a)});/* 11.24 청주페이는 분류별로 */
  let inc=0,nIn=0;const shop={},nU={n:0,a:0};
  by('t').forEach(i=>{const x=D[i];if(!x.date||!x.date.startsWith(ym))return;if(x.type==='in'){inc+=x.amt||0;nIn++;return}
   const s=shN(x);shop[s]=shop[s]||{a:0,n:0,c:x.cat};shop[s].a+=x.amt||0;shop[s].n++;if(!x.cat||x.cat==='미분류'){nU.n++;nU.a+=x.amt||0}});
