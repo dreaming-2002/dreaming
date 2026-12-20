@@ -317,7 +317,7 @@ function rDetTiles(ym,rows,tot,PS,sm,nm){const Dl=$('#dl');Dl.innerHTML='';
   r.append(t,f);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
   if(on){const box=mk('div','dcx'),SH={};v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,G])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(G.length>1?' · '+G.length+'건':'')),mk('span','',won(sm(G))));box.appendChild(hh);
-    G.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.auto?'📩 ':'')+(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>detOpen(x);box.appendChild(d)})});
+    G.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>detOpen(x);box.appendChild(d)})});
    L.appendChild(box)}});
  Dl.appendChild(L)}
 /* v10.51 세부내역 '일자별': 고른 기간의 지출+수입을 날짜별로 묶어 최신 날짜부터 (자동 입력 확인용) */
@@ -336,7 +336,7 @@ function rDetDays(ym,yr,P1){const pf=x=>perOk(x,ym,yr);
  G.forEach(({d,L})=>{const dt=new Date(d+'T00:00:00'),out=L.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amt,0),inc=L.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0),box=mk('div','dday'+(d===TD()?' today':'')),hh=mk('div','ddh'),hl=mk('div','ddd');
   hl.append(mk('b','',(+d.slice(5,7))+'월 '+(+d.slice(8))+'일'),mk('span','ddw'+(dt.getDay()===0?' sun':dt.getDay()===6?' sat':''),WK[dt.getDay()]+'요일'));if(d===TD())hl.appendChild(mk('span','ddt','오늘'));
   const hr=mk('div','dds');if(out)hr.appendChild(mk('span','','−'+won(out)));if(inc)hr.appendChild(mk('span','in','+'+won(inc)));hh.append(hl,hr);box.appendChild(hh);
-  L.forEach(x=>{const r=mk('div','ddi'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(x.auto?'📩 ':'')+(inn?(fromOf(x)||x.cat):(x.shop||x.cat))));
+  L.forEach(x=>{const r=mk('div','ddi'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(inn?(fromOf(x)||x.cat):(x.shop||x.cat))));
    const tg=mk('div','tag');if(!inn){const c=mk('span','ddc',x.cat);c.style.setProperty('--c',catC(x.cat));tg.appendChild(c)}else tg.appendChild(mk('span','ddc in','수입'));
    const nt=[inn?x.cat:'',x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
    r.onclick=()=>detOpen(x);r.append(w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));box.appendChild(r)});
@@ -351,7 +351,7 @@ function rDetFind(ym,yr,match){const pf=x=>perOk(x,ym,yr);
  hd.appendChild(mk('span','',perNm(ym,yr)+(hasQ?'에서 찾았어요':' 내역 · '+$('#dqs').selectedOptions[0].text)+(dper!=='r'?' · 옛날 내역은 "기간"을 고르세요':'')));
  cl.onclick=dqClear;hd.appendChild(cl);Dl.appendChild(hd);
  if(!R.length)Dl.appendChild(mk('div','empty','찾는 내역이 없어요.'));
- R.slice(0,300).forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(x.auto?'📩 ':'')+(x.shop||x.cat)));
+ R.slice(0,300).forEach(x=>{const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(x.shop||x.cat)));
   w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>detOpen(x);
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'')+won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','최근 300건만 보여요. 검색어나 기간을 더 좁혀 보세요.'))}
@@ -360,7 +360,7 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
  $('#dt').textContent=perNm(ym,yr);
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출 · 큰 금액부터'));hd.appendChild(hl);Dl.appendChild(hd);
  if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));return}
- R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.auto?'📩 ':'')+(x.shop||x.cat)));
+ R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.shop||x.cat)));
   const tg=mk('div','tag'),c=mk('span','ddc',x.cat);c.style.setProperty('--c',catC(x.cat));tg.append(c,mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ')));w.appendChild(tg);
   w.onclick=()=>detOpen(x);r.append(w,mk('div','amt',won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
