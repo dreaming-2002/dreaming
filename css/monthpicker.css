@@ -440,3 +440,10 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 .dcb b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
 .dcf .ctd{flex:none;width:98px;min-width:0;font-size:11.5px}
 .dcg{padding:10px 2px 2px;font-size:12px;color:var(--sub)}
+/* 11.33 일정 달력: 날짜 숫자를 늘 맨 위에(일정 있는 날도 같은 높이), 하루 2개 이상이면 글씨를 조금 줄여 이름이 덜 잘리게, '+N'은 숫자 오른쪽에 */
+.cal:not(.money) .day{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;position:relative}
+.cal:not(.money) .day .n{align-self:flex-start}
+@media(max-width:1023px){.cal:not(.money) .day:has(.chip+.chip) .chip{font-size:9.5px;letter-spacing:-.9px;padding-left:1px;white-space:nowrap;overflow:hidden}}
+.cal:not(.money) .day .more{position:absolute;top:4px;right:3px;font-size:9.5px;font-weight:700;line-height:1}
+/* 11.33 '+ 추가' 버튼 작게(아래 목록을 덜 가리게) */
+#add{padding:9px 15px;font-size:13.5px;border-radius:16px}

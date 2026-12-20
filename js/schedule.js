@@ -19,7 +19,9 @@ function occurs(e,d){if(e.type==='once')return e.start===d;if(e.type==='range')r
  if(d<e.start)return false;const u=e.unit,n=e.n||1;if(u==='lyear'){const p=sol2lun(d),a=sol2lun(e.start);return !!(p&&a&&!p.l&&(p.y-a.y)%n===0&&p.m===e.lm&&lun2sol(p.y,e.lm,e.ld)===d)}if(u==='day'||u==='week')return dd(d,e.start)%(n*(u==='week'?7:1))===0;
  const a=prs(e.start),b=prs(d),m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();
  return m%(n*(u==='year'?12:1))===0&&b.getDate()===Math.min(a.getDate(),dim(b.getFullYear(),b.getMonth()))}
-function overdue(e,t){const dn=e.done||{};
+/* 11.33 지난 일정 중 '확인·완료'가 필요한 것만(만료·갱신 등). 생일·모임·병원 같은 일정은 날짜가 지나면 저절로 끝난 걸로 봄 (사용자 2026-12-20) */
+const needCk=e=>['통신','카드','보험','차량'].includes(e.cat)||/만료|만기|갱신|마감|납부|제출|신청|해지|검사/.test(e.title||'');
+function overdue(e,t){if(!needCk(e))return null;const dn=e.done||{};
  if(e.type==='once')return e.start<t&&!dn[e.start]?{key:e.start,date:e.start}:null;
  if(e.type==='range'){const x=e.end||e.start;return x<t&&!dn[e.start]?{key:e.start,date:x}:null}
  let last=null;for(let k=0;k<3000;k++){const x=stepE(e,k);if(!x||x>=t)break;last=x}return last&&!dn[last]?{key:last,date:last}:null}
@@ -92,7 +94,7 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
   const b=mk('button','day'+(d.getMonth()!==m?' out':'')+(s===t?' today':'')+(s===sel?' sel':'')+(d.getDay()===0?' sun':d.getDay()===6?' sat':''));b.appendChild(mk('span','n',d.getDate()));
   if(mv){const L=d.getMonth()===m&&M.R[d.getDate()];if(L){const sum=L.reduce((a,x)=>a+x.a,0);b.classList.add('has');b.style.setProperty('--h',Math.round(6+sum/mx*22)+'%');b.appendChild(mk('span','mo',swon(sum)));if(L.length>1)b.appendChild(mk('span','mn',L.length+'건'))}{const IN=d.getMonth()===m&&IM.R[d.getDate()];if(IN)b.appendChild(mk('span','mi','+'+swon(IN.reduce((a,x)=>a+x.a,0))))}}
   else{const L=ids.filter(id=>occurs(D[id],s)),CP=d.getMonth()===m&&CPM[d.getDate()]||[],n=L.length+CP.length;
-  L.slice(0,2).forEach(id=>{const e=D[id],dn=(e.done||{})[keyOf(e,s)];{const c=mk('span','chip'+(dn?' dn':s<t?' late':''),e.title);c.style.borderLeft='3px solid '+(ECC[e.cat]||ECC['기타']);b.appendChild(c)}});
+  L.slice(0,2).forEach(id=>{const e=D[id],dn=(e.done||{})[keyOf(e,s)];{const c=mk('span','chip'+(dn?' dn':s<t&&needCk(e)?' late':''),e.title);c.style.borderLeft='3px solid '+(ECC[e.cat]||ECC['기타']);b.appendChild(c)}});
   CP.slice(0,Math.max(0,2-L.length)).forEach(x=>b.appendChild(mk('span','chip cpay',cpShort(x.nm)+' '+swon(x.a))));
   if(n>2)b.appendChild(mk('span','more','+'+(n-2)))}
   b.onclick=()=>{sel=s;calAll=false;if(d.getMonth()!==m)cur=new Date(d.getFullYear(),d.getMonth(),1);render()};C.appendChild(b)}
