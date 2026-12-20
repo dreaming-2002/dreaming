@@ -129,8 +129,8 @@ function unkList(r,ls,it,ym){const m=lbasis==='use'?ym:prevYm(ym),ids=cTx(it,m,l
 const isLp=x=>!!x&&x.type==='out'&&!x.card&&(!!x.lp||(typeof LOCALPAY!=='undefined'&&LOCALPAY.test(x.raw||'')));
 const lpTx=ym=>by('t').filter(i=>{const x=D[i];return isLp(x)&&x.date&&x.date.startsWith(ym)});
 const lpSum=ym=>lpTx(ym).reduce((s,i)=>s+(D[i].amt||0),0)+vxList(ym).filter(x=>x.au==='lp').reduce((s,x)=>s+(x.a||0),0);
-// 11.27 세부내역에 직접 넣은 현금 지출(카드·청주페이 아님)도 가계부 별도 관리 칸에 '현금 합계' 한 줄로(그 전엔 세부내역에만 있어 두 화면 사용금액이 달랐음)
-const cashTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&!x.card&&!isLp(x)&&x.date&&x.date.startsWith(ym)});
+// 11.28 세부내역에 직접 넣은 현금 지출(카드·청주페이 아님)도 가계부 별도 관리 칸에 '현금 합계' 한 줄로(그 전엔 세부내역에만 있어 두 화면 사용금액이 달랐음)
+const cashTx=ym=>by('t').filter(i=>{const x=D[i];return x.type!=='in'&&!x.card&&!isLp(x)&&x.date&&x.date.startsWith(ym)});
 const cashSum=ym=>cashTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'현금',a:ca,d:dim(y,m-1)});return L}
 const cashO=new Set();
