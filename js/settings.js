@@ -143,6 +143,8 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
   if(m.src==='bank'){
    // 11.20 보험료 통장 자동이체: 출금 알림에 보험사 이름이 있으면 그 보험 고정비에 결제 확인(✓)만 — 그 밖의 출금은 예전처럼 버림
+   // 11.22 카드값 통장 출금('현대카드'·'KB카드' 등) → 그 카드 그 달 실제 결제금액(f.wd)
+   if(isWdr(m.text)){const cw=parseCdW(m.text);if(cw){const o=applyWd(cw);if(o.why)return hold(o.why);await d.ref.delete();if(!o.dup)toast(wdMsg(o));return}}
    if(isWdr(m.text)){const w=parseWdr(m.text);if(!w||!w.co.length){await d.ref.delete();return}const date=w.date||TD(),h=insHitW(w,date);
     if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
     await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});toast(insWMsg(w,h));return}

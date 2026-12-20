@@ -390,3 +390,7 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .tile.big .tbig{font-size:22px}
 /* 11.20 보험료 바뀜 알림: 글은 한 줄 전체, 버튼은 아래 줄 */
 .icg .arow{flex-wrap:wrap;justify-content:flex-start}.icg .arow>span{flex:1 1 100%}
+/* 11.22 카드 결제 차이 맞추기(clPick): 알림·카드 입력창 같이 */
+.clp{width:100%}.clp .pk{display:flex;gap:6px;width:100%}.clp .pk button{flex:1;padding:7px 4px;line-height:1.35;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
+.clp .pk button.rec{border-color:var(--acc);color:var(--acc);font-weight:700}.clp .pk button small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.clp .clin{margin-top:6px}.clp .sinf{margin-top:4px}
