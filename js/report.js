@@ -8,7 +8,7 @@ const rpPc=(a,b)=>b>0?(a-b)/b*100:null;
 const rpPcT=(a,b)=>{const d=rpPc(a,b);return d==null?'비교 불가':(d>=0?'+':'-')+Math.abs(d).toFixed(1)+'%'};
 const rpPcH=(a,b)=>{const d=rpPc(a,b);if(d==null)return'<span style="color:#9CA3AF">비교 데이터 없음</span>';if(Math.abs(d)<.05)return'<span style="color:#6B7280">– 0.0%</span>';return'<span style="color:'+(d>0?RP.up:RP.dn)+'">'+(d>0?'▲':'▼')+' '+Math.abs(d).toFixed(1)+'%</span>'};
 function rptM(ym){const G={card:{p:0,u:0,n:0},ins:{p:0,u:0,n:0},'':{p:0,u:0,n:0},vx:{p:0,u:0,n:0}};
- fxList(ym).forEach(({it,v})=>{const g=it.g==='card'?'card':'ins';G[g].p+=payOf(it,v,ym);G[g].u+=useOf(it,v,ym);G[g].n++});
+ fxList(ym).forEach(({it,v})=>{const g=it.g==='card'?'card':'ins';G[g].p+=payOf(it,v,ym);G[g].u+=useOf(it,v,ym);G[g].n++});G.ins.p+=ledCalc(ym).EX.reduce((s,x)=>s+x.a,0);
  vxView(ym).forEach(x=>{G.vx.p+=x.a;G.vx.u+=x.a;G.vx.n++});
  const pay=G.card.p+G.ins.p+G[''].p+G.vx.p,use=G.card.u+G.ins.u+G[''].u+G.vx.u;
  let inc=0,out=0,nTx=0;const cat={},shop={},day={};
@@ -41,7 +41,7 @@ function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
  return'기타 고정비'}
 function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]||0)+a};let fx=0,cu=0,cp=0,vx=0,fp=0;
  fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clNm(it,ym,cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
-  else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});
+  else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});fp+=ledCalc(ym).EX.reduce((s,x)=>s+x.a,0);/* 11.40 지난달 카드 고정비(연간·끝난 것) 출금 */
  const VL=vxView(ym);VL.forEach(x=>{vx+=x.a;if(x.lp){lpTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));vxList(ym).filter(o=>o.au==='lp').forEach(o=>add(o.cat||'미분류',o.a||0))}else if(x.cash)cashTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));else add('관리비·현금 등',x.a)});/* 11.24 청주페이는 분류별로 */
  let inc=0,nIn=0;const shop={},nU={n:0,a:0};
  by('t').forEach(i=>{const x=D[i];if(!x.date||!x.date.startsWith(ym))return;if(x.type==='in'){inc+=x.amt||0;nIn++;return}
