@@ -128,7 +128,9 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
  [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it),ym}));vxList(ym).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
- const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
+ const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A0=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
+ // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
+ const A=local&&A0.some(o=>!o.vx&&lpOf(o.x))?A0.filter(o=>!o.vx&&lpOf(o.x)):A0;
  // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
  const L=[...N.sort((a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap),...A.sort((a,b)=>a.gap-b.gap)];if(!L.length)return null;
  const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
