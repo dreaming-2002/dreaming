@@ -397,3 +397,36 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 
 /* 11.25 가계부 칸 줄: 금액은 한 줄로 오른쪽에, 이름이 남은 자리를 씀(이름이 길면 금액 때문에 두 줄로 밀리던 것) */
 .tli>span:last-child{flex:none;text-align:right;white-space:nowrap}
+/* v11.29 세부내역 정돈 — 분류별은 월간 보고서 '분야별 지출'처럼 한 목록, 일자별은 날짜마다 타일 (색은 작은 점에만) */
+.dcl{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+button.dcr{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:12px 2px 11px;border-bottom:1px solid var(--line);cursor:pointer}
+button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.dcr.on{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.dct{display:flex;align-items:center;gap:8px;min-width:0}
+.dct .dot,.ddc::before{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,#9CA3AF)}
+.dcn{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcc{flex:1;font-size:12.5px;color:var(--sub);white-space:nowrap}
+.dca{font-size:15.5px;font-weight:800;letter-spacing:-.3px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.dcf{display:flex;align-items:center;gap:10px;padding-left:16px}
+.dcb{flex:1;height:6px;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+.dcb i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--acc) 70%,var(--card))}
+.dcp{width:34px;text-align:right;font-size:12.5px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+.dcf .ctd{min-width:62px;text-align:right;font-size:12px;font-weight:600}
+.dcx{padding:2px 12px 10px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc) 4%,transparent)}
+/* 일자별 타일 */
+.dday{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:4px 14px 2px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,30,70,.04)}
+.dday.today{border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.dday .ddh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:11px 0 9px;border-bottom:1px solid var(--line);font-size:inherit;font-weight:inherit;color:inherit}
+.ddd{display:flex;align-items:baseline;gap:6px}.ddd b{font-size:15px;font-weight:800;color:var(--ink)}
+.ddw{font-size:12.5px;color:var(--sub)}.ddw.sun{color:var(--sun)}.ddw.sat{color:var(--sat)}
+.ddt{font-size:11px;font-weight:700;color:var(--acc);background:var(--accbg);border-radius:20px;padding:1px 7px}
+.dds{display:flex;flex-direction:column;align-items:flex-end;font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}.dds .in{font-size:12.5px;color:var(--ok)}
+.dday .ddi{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);cursor:pointer}
+.dday .ddh+.ddi{border-top:0}
+.ddi .it b{font-size:14.5px;font-weight:600}.ddi .tag{display:flex;align-items:center;gap:6px;margin-top:2px;min-width:0}
+.ddi .amt{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.ddm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 분류 표시: 진한 색 배지 대신 작은 색 점 + 회색 글자 */
+.ddc{display:inline-flex;align-items:center;gap:5px;padding:0;background:none;border-radius:0;font-size:12px;font-weight:500;color:var(--sub);white-space:nowrap}
+.ddc::before{content:'';width:7px;height:7px}
+.ddc.in{--c:var(--ok);color:var(--ok)}
+#dl>.cth{margin-top:10px}button.dcr{gap:6px;padding:11px 2px 10px}
