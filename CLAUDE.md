@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.37** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.39** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -166,6 +166,7 @@
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
 ### 사용자 확인 대기
+- 11.39 가족 폰 알림(사용자 2026-12-20: 내 카드 결제 때 배우자 폰에 알림 안 옴): 설정 '가족 폰 알림 시험' 결과(어느 단계가 막혔는지)와 문자 받은 폰 앱의 '가족 폰 알림: 켜짐/꺼짐' 확인 대기. 비바리퍼블리카는 이제 '미분류'로 들어오는지.
 - 11.37 고정비 금액 바뀜: 통신비처럼 매달 조금씩 다른 항목은 매달 물어볼 수 있음 — 귀찮다고 하면 그런 항목은 빼는 설정 검토.
 - 11.35~11.36 가계부 결제 확인 글씨 색: 12월은 오늘 전 줄이 모두 진하고, 오늘 이후 줄이 실제 결제 알림이 오면 진해지는지. 휴대폰에서 연한 글씨(아직 안 낸 것)와 진한 글씨(확인된 것) 차이가 잘 보이는지, 다크 모드에서도 괜찮은지 확인.
 - 11.33~11.34 일정 탭: 휴대폰에서 날짜 숫자가 한 줄로 맞는지, 달력 높이가 예전과 같은지(11.34), 작아진 '+ 추가' 버튼, 지난 하루 일정이 위쪽 알림에서 빠졌는지 확인.

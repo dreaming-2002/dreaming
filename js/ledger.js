@@ -60,7 +60,9 @@ const splitMsgs=t=>t.split(new RegExp('(?=\\[Web발신\\])|(?=\\[국외발신\\]
 /* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
 const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
-const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
+/* 결제대행사(PG) 이름으로 오는 문자(11.39): 목록에 '토스'가 있으면 '비바리퍼블리카'·'토스페이먼츠'도 같은 곳으로 봄 */
+const ASK_ALIAS={'토스':['비바리퍼블리카','토스페이먼츠'],'네이버':['네이버파이낸셜','네이버페이'],'카카오페이':['카카오페이먼츠'],'이니시스':['KG이니시스','케이지이니시스']};
+const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>{if(!w)return false;return [w,...(ASK_ALIAS[w]||[])].some(x=>s.includes(String(x).toUpperCase()))})};
 const CARDNM=new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$');// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
 const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
