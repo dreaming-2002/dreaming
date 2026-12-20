@@ -185,7 +185,7 @@ function startInbox(){
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
  INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))handleInbox(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
-/* 가족 폰 알림 시험(11.38): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
+/* 가족 폰 알림 시험(11.39): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
 $('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
  if(!u){say('❌ 가족 폰 알림 주소가 비어 있어요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 위 칸에 저장해 주세요.');return}
  if(!inbCfg.key){say('❌ 수신 키가 없어요.');return}
