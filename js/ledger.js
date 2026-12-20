@@ -129,14 +129,16 @@ function unkList(r,ls,it,ym){const m=lbasis==='use'?ym:prevYm(ym),ids=cTx(it,m,l
 const isLp=x=>!!x&&x.type==='out'&&!x.card&&(!!x.lp||(typeof LOCALPAY!=='undefined'&&LOCALPAY.test(x.raw||'')));
 const lpTx=ym=>by('t').filter(i=>{const x=D[i];return isLp(x)&&x.date&&x.date.startsWith(ym)});
 const lpSum=ym=>lpTx(ym).reduce((s,i)=>s+(D[i].amt||0),0)+vxList(ym).filter(x=>x.au==='lp').reduce((s,x)=>s+(x.a||0),0);
-// 11.28 세부내역에 직접 넣은 현금 지출(카드·청주페이 아님)도 가계부 별도 관리 칸에 '현금 합계' 한 줄로(그 전엔 세부내역에만 있어 두 화면 사용금액이 달랐음)
-const cashTx=ym=>by('t').filter(i=>{const x=D[i];return x.type!=='in'&&!x.card&&!isLp(x)&&x.date&&x.date.startsWith(ym)});
+// 11.28 가계부 '사용'에 안 잡히던 세부내역 지출을 보라색 칸 '그 밖의 지출' 한 줄로(그 전엔 세부내역에만 있어 두 화면 사용금액이 달랐음):
+//  ① 카드 체크가 꺼진 지출(청주페이 아님) ② 카드 지출인데 이 달 가계부 카드 항목 어디에도 안 잡힌 것(카드 항목이 다음 달부터 시작하는 경우 등)
+const cashTx=ym=>{const got=new Set();fxList(ym).forEach(({it})=>{if(it.g==='card')cTx(it,ym,false).forEach(i=>got.add(i))});
+ return by('t').filter(i=>{const x=D[i];if(x.type==='in'||!x.date||!x.date.startsWith(ym))return false;return x.card?(x.type==='out'&&!got.has(i))||(x.type!=='out'):!isLp(x)})};
 const cashSum=ym=>cashTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
-function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'현금',a:ca,d:dim(y,m-1)});return L}
+function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'그 밖의 지출',a:ca,d:dim(y,m-1)});return L}
 const cashO=new Set();
 function cashRow(ls,ym,x){const ids=cashTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),op=cashO.has(ym),r=mk('div','tli');
- r.append(mk('span','','현금 합계 · '+ids.length+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?cashO.delete(ym):cashO.add(ym);render()};ls.appendChild(r);if(!op)return;
- const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+(t.cat||'미분류')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});ls.appendChild(W)}
+ r.append(mk('span','','그 밖의 지출 · '+ids.length+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?cashO.delete(ym):cashO.add(ym);render()};ls.appendChild(r);if(!op)return;
+ const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+(t.card?(coNm(txCo(t))||'카드')+' (이 달 카드 항목 없음)':'카드 체크 꺼짐')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});ls.appendChild(W)}
 const lpO=new Set();
 function lpRow(ls,ym,x){const ids=lpTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),au=vxList(ym).filter(o=>o.au==='lp'),n=ids.length+au.length,op=lpO.has(ym),r=mk('div','tli');
  r.append(mk('span','','청주페이 합계 · '+n+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?lpO.delete(ym):lpO.add(ym);render()};ls.appendChild(r);if(!op)return;
