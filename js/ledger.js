@@ -60,7 +60,9 @@ const splitMsgs=t=>t.split(new RegExp('(?=\\[Web발신\\])|(?=\\[국외발신\\]
 /* 매번 분류를 확인할 사용처(종합 쇼핑몰·간편결제·대형마트): 고른 분류를 학습하지 않음 (v10.0) */
 const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가','G마켓','지마켓','옥션','SSG','신세계몰','위메프','티몬','인터파크','롯데ON','롯데온','알리익스프레스','AliExpress','테무','TEMU','컬리','이니시스','KCP','이마트','홈플러스','롯데마트','코스트코','트레이더스','다이소'];
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
-const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>w&&s.includes(String(w).toUpperCase()))};
+/* 결제대행사(PG) 이름으로 오는 문자(11.39): 목록에 '토스'가 있으면 '비바리퍼블리카'·'토스페이먼츠'도 같은 곳으로 봄 */
+const ASK_ALIAS={'토스':['비바리퍼블리카','토스페이먼츠'],'네이버':['네이버파이낸셜','네이버페이'],'카카오페이':['카카오페이먼츠'],'이니시스':['KG이니시스','케이지이니시스']};
+const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>{if(!w)return false;return [w,...(ASK_ALIAS[w]||[])].some(x=>s.includes(String(x).toUpperCase()))})};
 const CARDNM=new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$');// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
 const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
 let pbRows=[];
@@ -111,7 +113,7 @@ const cardLead=(it,ym)=>{const L=by('f').map(i=>({id:i,...D[i]})).filter(x=>x.g=
 /* v10.12~: 카드 사용 내역은 카드사별 카드 항목에 나눠 담음(cardsIn/txItem, js/cards.js). 결제는 미매입 이월(bm) 반영, 실제 청구액(직접 입력 p / 결제예정 문자 bl)이 있으면 그 금액에서 이 카드 자동납부 고정비를 뺀 만큼 */
 // 10.93 결제 알림으로 확인된 달은 실제 금액(통신비처럼 매달 다른 것)으로 셈
 const cfAmt=(it,v,ym)=>{const c=cfV(it.id,ym);return c&&c.a!=null?c.a:v.a};
-// 11.38 카드로 내는 고정비는 사용월에 사용, 결제는 다음 달 카드 출금 때(달력과 같은 기준, 사용자 2026-12-20). 카드 줄엔 안 합치고 고정비 줄에 따로(명세서 비교 때만 합산 — expOf·cardPays)
+// 11.40 카드로 내는 고정비는 사용월에 사용, 결제는 다음 달 카드 출금 때(달력과 같은 기준, 사용자 2026-12-20). 카드 줄엔 안 합치고 고정비 줄에 따로(명세서 비교 때만 합산 — expOf·cardPays)
 const pcNow=(it,ym)=>{const c=pcAt(it,ym);return !!(c&&D[c]&&cAct(D[c],ymAdd(ym,1)))};
 const pcPrev=(it,ym)=>{const pm=prevYm(ym),c=pcAt(it,pm);if(!c||!D[c]||!cAct(D[c],ym))return 0;const x=fxList(pm).find(o=>o.it.id===it.id);return x?cfAmt(x.it,x.v,pm):0};
 const payOf=(it,v,ym)=>{if(it.g!=='card')return(pcNow(it,ym)?0:cfAmt(it,v,ym))+pcPrev(it,ym);const b=((it.cl||{})[ym]||{}).k==='t'?null:billOf(it,ym),pm=prevYm(ym);return b?Math.max(0,b.a-pcSum(it.id,pm)):((it.u||{})[pm]||0)+cSum(it,pm,true)};
@@ -191,7 +193,7 @@ function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','�
  {const p=pcRaw(e,ym);S.value=p&&D[p]?p:lpOf(e,ym)?'lp':''}}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
 function fgc(){const c=$('#fg').value==='card';$('#kww').classList.toggle('hide',c);$('#pcw').classList.toggle('hide',c||$('#fpc').options.length<2);$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';insVis()}
-function ledCalc(m){const L=fxList(m),VL=vxView(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const EX=[];{const ids=new Set(L.map(x=>x.it.id));fxList(prevYm(m)).forEach(({it,v})=>{if(it.g==='card'||ids.has(it.id))return;const a=pcPrev(it,m);if(a){p+=a;EX.push({it,v,a})}})}/* 11.38 지난달에만 있던 카드 고정비(연간·끝난 것)도 이번 달 출금에 */const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,EX,pay:p+vt,use:u+vt}}
+function ledCalc(m){const L=fxList(m),VL=vxView(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const EX=[];{const ids=new Set(L.map(x=>x.it.id));fxList(prevYm(m)).forEach(({it,v})=>{if(it.g==='card'||ids.has(it.id))return;const a=pcPrev(it,m);if(a){p+=a;EX.push({it,v,a})}})}/* 11.40 지난달에만 있던 카드 고정비(연간·끝난 것)도 이번 달 출금에 */const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,EX,pay:p+vt,use:u+vt}}
 function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.add('hide');$('#lhs').classList.add('hide');$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  $$('#lhb .hb[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===lbasis));$('#lbn').textContent=lbasis==='use'?mmOf(ym)+'월에 실제로 쓴 돈이에요. 카드는 '+mmOf(ymAdd(ym,1))+'월에 결제돼요.':mmOf(ym)+'월에 통장에서 실제로 빠져나가는 돈이에요. 카드는 '+mmOf(prevYm(ym))+'월 사용분이에요.';
