@@ -58,9 +58,6 @@ input[data-mp]{cursor:pointer}
 .chs{flex:none;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sub);background:var(--card)}
 .chs.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .chn>.tag{margin-top:3px}
-.chu{display:flex;align-items:center;gap:6px;margin-top:8px}
-.chu code{flex:1;min-width:0;padding:8px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-family:inherit;font-size:12px;line-height:1.2;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chu button{flex:none;height:32px;padding:0 12px;font-size:12.5px;font-weight:600}
 /* v10.8 세부내역 검색·금액 필터 */
 .dqr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}
 .dqr input{min-width:0}
@@ -459,3 +456,8 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 .kpr.dup{color:var(--sub);text-decoration:line-through}
 .kpe{color:var(--warn);margin-top:6px}
 #kpb:disabled{opacity:.45}
+/* 11.46 설정 맨 아래 '문제가 생겼을 때'(데이터 점검·알림 진단) — 평소 접힘 */
+.card.fixd{margin-top:12px;border-top:0;padding:8px 18px}
+.fixd>summary{padding:8px 0;cursor:pointer}.fixd>summary small{flex:1;margin-left:6px;color:var(--sub)}
+.fixd[open]{padding-bottom:18px}
+.sbt button.full{grid-column:1/-1}
