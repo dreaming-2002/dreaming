@@ -449,3 +449,11 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 /* 11.35 가계부 칸: ✓ 대신 글씨 색 — 확인 전 연한 글씨, 결제 확인되면 진한 글씨 */
 .tli.wait span{color:color-mix(in srgb,var(--sub) 70%,var(--card))!important}
 .tli:not(.wait)>span:last-child{font-weight:600}
+/* 11.42 자녀통장 여러 건 붙여넣기 */
+#kpt{width:100%;box-sizing:border-box;font-size:14px;line-height:1.5}
+#kpl{max-height:300px;overflow:auto}
+.kph{margin-top:8px;font-size:13px;font-weight:700}
+.kpr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.kpr.dup{color:var(--sub);text-decoration:line-through}
+.kpe{color:var(--warn);margin-top:6px}
+#kpb:disabled{opacity:.45}

@@ -238,7 +238,7 @@ function rKid(){$$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k
  {const K=['큰딸','작은딸'].map(k=>{const A=kidList(k);return{k,t:A.reduce((a,x)=>a+(x.amt||0),0),y:A.filter(x=>x.date.startsWith(y)).reduce((a,x)=>a+(x.amt||0),0)}});
   $('#lm').replaceChildren(mk('small','','자녀통장'),mk('b','','아이 통장 누적'));
   hbGen([...K.map(o=>({l:(o.k==='큰딸'?'👧 ':'🧒 ')+o.k,v:o.t,on:o.k===kdc,go:()=>setKdc(o.k)})),{l:'💰 '+y+'년',v:K[0].y+K[1].y,cls:'hbi'}],kdc+' · '+y+'년 들어온 돈 '+won(yt)+' · '+L.length+'건')}
- $('#kdt').textContent=kdc+' 통장';const T=$('#kdl');T.innerHTML='';
+ $('#kdt').textContent=kdc+' 통장';kpDraw();const T=$('#kdl');T.innerHTML='';
  if(!L.length){T.appendChild(mk('div','empty','아직 '+kdc+'에게 들어온 돈이 없어요. + '+kdc+' 입금 추가 또는 가계부 수입에서 받은 사람을 '+kdc+'로 적어요.'));return}
  /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 누적은 처음부터 날짜순으로 계산 */
  let c=0;const cu=new Map();L.forEach(x=>{c+=x.amt||0;cu.set(x.id,c)});
@@ -258,6 +258,28 @@ function rKid(){$$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k
   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('div','kdwr');r.append(mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));b.appendChild(r)});
   g.appendChild(b);T.appendChild(g)}}
 const KDO=new Set();
+/* v11.42 자녀통장 여러 건 붙여넣기: 한 줄에 '날짜 | 준 사람 | 금액 | 이유 | 메모'(탭도 됨), '[큰딸]'·'[작은딸]' 줄로 통장 바꿈(없으면 지금 보는 통장).
+   아이·날짜·금액·준 사람이 같은 내역이 이미 있으면 뺌(붙여넣은 글 안의 같은 줄은 두 번 받은 것으로 봄 → 있는 수만큼만 뺌) */
+let kpLast=[];
+function kpRel(t){t=t.replace(/\s+/g,' ').trim();if(!t||t==='-')return{};const R=[...$('#trel').querySelectorAll('option:not(.old)')].map(o=>o.value).filter(Boolean);if(R.includes(t))return{rel:t};
+ const e=t.match(/^(친가|외가) (.+)$/);if(e)return{rel:e[1]+' 기타',shop:e[2].slice(0,40)};
+ const r=R.find(r=>t.startsWith(r+' '));return r?{rel:r,shop:t.slice(r.length+1,r.length+41)}:{shop:t.slice(0,40)}}
+function kpParse(txt){let to=kdc;const ok=[],bad=[],C={},key=x=>[x.to,x.date,x.amt,fromOf(x)].join('|');KIDS.forEach(k=>kidList(k).forEach(x=>{const q=key({...x,to:k});C[q]=(C[q]||0)+1}));
+ txt.split('\n').forEach(l=>{l=l.trim();if(!l||/^`+/.test(l))return;const h=l.match(/^\[?\s*(큰딸|작은딸)\s*\]?$/);if(h){to=h[1];return}
+  const c=l.split(/\||\t/).map(x=>x.trim()),no=w=>bad.push({l,w});if(c.length<3)return no('칸이 모자라요');
+  const d=c[0].match(/^(\d{4}|\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?$/);if(!d)return no('날짜를 못 읽었어요');
+  const date=(d[1].length===2?'20':'')+d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0');if(ymd(prs(date))!==date)return no('없는 날짜예요');if(date>TD())return no('아직 안 온 날짜예요');
+  const a=c[2].replace(/[,\s원]/g,'');if(!/^\d+$/.test(a)||!+a)return no('금액을 못 읽었어요');
+  const x={type:'in',amt:+a,cat:'용돈',date,memo:c[4]||'',shop:'',card:false,to,hh:false,...kpRel(c[1])};if(c[3]&&c[3]!=='-')x.why=c[3].slice(0,20);
+  const q=key(x);if(C[q]>0){C[q]--;x.dup=true}ok.push(x)});return{ok,bad}}
+function kpDraw(){const B=$('#kpl');B.replaceChildren();const{ok,bad}=kpParse($('#kpt').value),N=ok.filter(x=>!x.dup),b=$('#kpb');b.disabled=!N.length;b.textContent=N.length?N.length+'건 넣기':'넣기';$('#kpu').classList.toggle('hide',!kpLast.length);$('#kpu').textContent='방금 넣은 '+kpLast.length+'건 되돌리기';
+ bad.forEach(x=>B.appendChild(mk('div','tag kpe','⚠ '+x.w+' — '+x.l)));
+ KIDS.forEach(k=>{const A=ok.filter(x=>x.to===k),n=A.filter(x=>!x.dup);if(!A.length)return;B.appendChild(mk('div','kph',k+' '+n.length+'건 · '+won(n.reduce((a,x)=>a+x.amt,0))+(A.length>n.length?' (이미 있는 '+(A.length-n.length)+'건은 뺌)':'')));
+  A.forEach(x=>{const r=mk('div','kpr'+(x.dup?' dup':''));r.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[fromOf(x)||'–',x.why].filter(Boolean).join(' · ')),mk('span','amt',won(x.amt)));B.appendChild(r)})})}
+function kpSave(sets,dels){sets.forEach(([k,v])=>D[k]=v);dels.forEach(k=>delete D[k]);if(col)bulk(sets,dels).catch(()=>toast('저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'));else try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render()}
+$('#kpt').oninput=kpDraw;
+$('#kpb').onclick=()=>{const N=kpParse($('#kpt').value).ok.filter(x=>!x.dup);if(!N.length)return;const t='t'+Date.now().toString(36)+'p',S=N.map((x,i)=>[t+i,x]);kpLast=S.map(s=>s[0]);$('#kpt').value='';kpSave(S,[]);toast(N.length+'건을 넣었어요.')};
+$('#kpu').onclick=()=>{const L=kpLast.filter(i=>D[i]);kpLast=[];kpSave([],L);toast(L.length+'건을 되돌렸어요.')};
 function rFxOld(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  const L=fxList(ym),pm=ymd(new Date(lmo.getFullYear(),lmo.getMonth()-1,1)).slice(0,7),ft=L.reduce((a,x)=>a+x.v.a,0),VL=vxList(ym),vt=VL.reduce((a,x)=>a+x.a,0),tot=ft+vt,df=tot-fxList(pm).reduce((a,x)=>a+x.v.a,0)-vxList(pm).reduce((a,x)=>a+x.a,0);
