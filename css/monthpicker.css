@@ -449,5 +449,5 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 /* 11.35 가계부 칸: ✓ 대신 글씨 색 — 확인 전 연한 글씨, 결제 확인되면 진한 글씨 */
 .tli.wait span{color:color-mix(in srgb,var(--sub) 70%,var(--card))!important}
 .tli:not(.wait)>span:last-child{font-weight:600}
-/* 11.42 중복 결제 의심 알림: 설명 한 줄 + 버튼 두 개 */
+/* 11.43 중복 결제 의심 알림: 설명 한 줄 + 버튼 두 개 */
 .twa .arow{flex-wrap:wrap;justify-content:flex-start}.twa .arow>span{flex:1 1 100%}

@@ -451,7 +451,7 @@ function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();
  const r=mk('div','arow'),b=mk('button','','합치기'),n=mk('button','','아니에요');r.appendChild(mk('span','','고정비 결제 확인으로 바꾸고 카드 내역은 지워요.'));
  b.onclick=()=>{delBackup();L.forEach(({i,x,h})=>{const o=JSON.parse(JSON.stringify(D[h.o.id]));o.cf={...(o.cf||{}),[h.ym]:{d:x.date,a:x.amt,s:x.shop||'',...(h.o.pc?{}:{c:txItem(x,cardsIn(h.ym))})}};persist(h.o.id,o);persist(i,null)});toast('고정비 결제 확인으로 '+L.length+'건 합쳤어요.')};
  n.onclick=()=>{L.forEach(({i})=>persist(i,{...D[i],ovNo:true}));toast('그대로 둘게요.')};r.append(b,n);w.appendChild(r);$('#alerts').appendChild(w)}
-/* 11.42 중복 결제(사용자 2026-12-21: 같은 금액·같은 시간·같은 사용처면 확인)
+/* 11.43 중복 결제(사용자 2026-12-21: 같은 금액·같은 시간·같은 사용처면 확인)
    twSame: 이미 있는 내역 x와 새 알림이 '같은 알림'인지(가족카드로 두 폰에 온 것·문자+카톡) → 같으면 예전처럼 조용히 1건. 시각이나 누적금액이 다르면 다른 결제 */
 const twP=x=>x.raw?parseCard(x.raw):null;
 const twMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
