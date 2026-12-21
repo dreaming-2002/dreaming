@@ -4,7 +4,7 @@ const L={};
 function Coll(path){const c={doc:id=>Doc(path+'/'+id),limit(){return c},orderBy(){return c},where(){return c},get:async()=>snap(path),onSnapshot(cb,er){(L[path]=L[path]||[]).push(cb);setTimeout(()=>cb(snap(path)),0);return()=>{}},add:async d=>{S[path+'/x'+Math.random()]=d}};return c}
 function fire(path){(L[path]||[]).forEach(cb=>cb(snap(path)))}
 function Doc(path){const par=path.slice(0,path.lastIndexOf('/'));return{id:path.split('/').pop(),collection:n=>Coll(path+'/'+n),get:async()=>({exists:path in S,data:()=>S[path]&&JSON.parse(JSON.stringify(S[path])),id:path.split('/').pop()}),set:async(d,o)=>{if(JSON.stringify(d,(k,v)=>v===undefined?'__U':v).includes('"__U"'))throw new Error('UNDEFINED in '+path);S[path]=o&&o.merge?{...(S[path]||{}),...d}:JSON.parse(JSON.stringify(d));fire(par)},delete:async()=>{delete S[path];fire(par)},onSnapshot(cb){setTimeout(()=>cb({exists:path in S,data:()=>S[path]}),0);return()=>{}}}}
-const db={collection:n=>Coll(n),enablePersistence:async()=>{},runTransaction:async f=>f({get:async r=>r.get(),set:(r,d)=>r.set(d),update(){},delete(){}}),batch:()=>({set(r,d){r.set(d)},delete(r){r.delete()},update(){},commit:async()=>{}})};
+const db={collection:n=>Coll(n),enablePersistence:async()=>{},runTransaction:async f=>f({get:async r=>r.get(),set:(r,d,o)=>r.set(d,o),update(){},delete(){}}),batch:()=>({set(r,d,o){r.set(d,o)},delete(r){r.delete()},update(){},commit:async()=>{}})};
 window.__S=S;window.__fire=fire;
 window.firebase={initializeApp(){},auth:Object.assign(()=>({onAuthStateChanged(cb){setTimeout(()=>cb({email:'t@t.t',uid:'u'}),50)},signOut(){},signInWithPopup(){}}),{GoogleAuthProvider:function(){}}),firestore:Object.assign(()=>db,{FieldValue:{delete:()=>null}})};
 const P='households/main/data/';

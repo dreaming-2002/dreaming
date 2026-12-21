@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.44** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.45** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js` + `.github/workflows/smoke.yml`(기본 점검), `firestore-rules.txt`(참고용, 수정 금지)·`sms-relay.gs.txt`(Apps Script 중계)는 **현재 저장소에 없음**(2026-12-10 확인 — 실제 규칙은 Firebase 콘솔, 중계 코드는 사용자 Apps Script에만 있음).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -37,7 +37,7 @@
 컬렉션 `households/main/...`
 - `data/{id}` — 모든 앱 데이터. id 첫 글자가 종류:
   - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zVer` 가장 새 앱 버전(`{v,at}`, v10.36~), `zNtf` 일정 알림 설정(`{on, all, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}}`)
-- `backups` — 자동/수동 백업(삭제 전 백업은 id `bdelYYYYMMDD`, kind `del`, 하루 1개 덮어쓰기), `meta/*`, `inbox`(카드 알림 수신함)
+- `backups` — 자동/수동 백업(삭제 전 백업은 id `bdelYYYYMMDD`, kind `del`, 하루 1개 덮어쓰기). 11.45~ 90만 바이트를 넘으면 머리 문서(`np`=조각 수·`pb`=조각 id 앞부분·`len`)와 조각 문서 `{s}`(id `pb_번호`, 같은 컬렉션, `t` 없음 → 목록에서 저절로 빠짐)로 나눠 저장. 읽을 땐 꼭 `bkData(b)`), `meta/*`(`meta/backup`: `last`=마지막으로 성공한 백업, `try`=지금 백업 중 표시), `inbox`(카드 알림 수신함)
 - 레거시 `items` (읽기 호환 유지)
 - 앱 상태 `D`(id→doc), `by(prefix)`로 id 목록, `persist(id, doc|null)`로 저장/삭제(로컬 `D` 즉시 갱신 + Firestore).
 
@@ -166,7 +166,10 @@
 - **가계부 결제 확인 표시(11.35, 사용자 2026-12-20)**: 줄 끝 ✓ 대신 글씨 색 — 확인 전 연한 글씨(`.tli.wait`), 확인되면 진한 글씨. ✓를 다시 붙이지 말 것. 11.36: 테스트 기간 달(`isTest`)은 오늘 전 날짜 줄도 진하게(`tstPast`, 저장 안 함 — 2027-01부터는 실제 확인만). 별도 관리 칸(관리비·현금·청주페이)은 늘 진하게(사용자: 이미 오간 돈).
 - 메리츠 분리출금 통합관리 기능은 **하지 않기로 함**. 사용자는 긴 설명·복잡한 화면(정렬 버튼 등)을 싫어함.
 
+- **백업(11.45, 사용자 2026-12-21)**: 나눠 저장 + 성공했을 때만 날짜 변경 + 실패하면 위쪽 알림(`rBkAl`)만 하기로 함. '매달 백업 파일 저장 알림'은 사용자가 고르지 않음 — 넣지 말 것.
+
 ### 사용자 확인 대기
+- 11.45 백업: 설정 → 백업 · 복원에서 '지금 백업'을 눌러 '마지막 백업' 시각이 바뀌는지 휴대폰에서 확인(실제 Firestore 규칙은 콘솔에만 있어 시험은 가짜 서버로 함).
 - 11.43 중복 결제 의심(사용자 2026-12-21: 같은 금액·시간·사용처면 확인): 이랜드월드 46,530원 두 건이 아직 남아 있으면 이 알림에 뜨는지, 가족카드 결제(두 폰에 같은 문자)는 묻지 않고 1건인지 확인. 할부와 시각이 안 적힌 알림(같은 글)은 예전처럼 조용히 1건.
 - 11.42 자녀통장 '📋 여러 건 붙여넣기'(사용자 2026-12-21: 용돈 기록을 사진으로 찍어 주면 Claude가 읽어서 넣기, 임시 용도): 사용자가 대화에 사진을 올리면 Claude가 `날짜 | 준 사람 | 금액 | 이유 | 메모` 줄(`[큰딸]`·`[작은딸]` 머리줄)로 정리 → 사용자가 붙여넣음. 실제로 넣어 보기 확인 대기. 사진·내역은 저장소에 올리지 말 것(공개).
 - 11.40 가계부 결제 = 달력 결제: 12월 가계부·달력 결제가 둘 다 3,904,567원인지(백업 기준), 1월 가계부 '카드·청주페이로 내는 고정비' 칸에 '12월분 네이버멤버쉽'·선택약정(12월분)이 보이고 밀크T는 '2월 결제'로 보이는지 휴대폰에서 확인.

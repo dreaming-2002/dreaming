@@ -10,34 +10,58 @@ const snapData=()=>{const o={};Object.keys(D).forEach(k=>{if(k[0]!=='p')o[k]=D[k
 const fdt=t=>{const d=new Date(t);return d.getFullYear()+'.'+P(d.getMonth()+1)+'.'+P(d.getDate())+' '+P(d.getHours())+':'+P(d.getMinutes())};
 function dlJson(str,name){const u=URL.createObjectURL(new Blob([str],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function bulk(sets,dels){const ops=[...sets.map(([k,v])=>b=>b.set(ITEMS().doc(k),v)),...dels.map(k=>b=>b.delete(ITEMS().doc(k)))];for(let i=0;i<ops.length;i+=400){const bt=fdb.batch();ops.slice(i,i+400).forEach(f=>f(bt));await bt.commit()}}
-async function makeBackup(kind){const o=snapData(),n=Object.keys(o).length;if(!col||!loaded||!n){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
- const str=JSON.stringify(o);if(str.length>900000){toast('백업 용량이 너무 커요. 오래된 데이터를 정리해 주세요.');return false}
- const t=Date.now();await BKS().doc('b'+t).set({t,kind,ver:APP_VERSION,n,data:str});try{await META().set({last:t},{merge:true})}catch(e){}
- const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete();return true}
-/* 삭제 직전 자동 백업(v10.36): 입력창 '삭제'를 두 번 눌러 실제로 지울 때, 지우기 전 데이터를 백업. 하루 1개(같은 날은 최근 것으로 덮어쓰기), 쓰기 1번 */
+/* 백업 저장(v11.45): Firestore 문서 1개는 1MiB(한글 1글자=3바이트)까지라, 크면 조각 문서로 나눠 저장.
+   작을 때: 예전처럼 문서 1개(data). 클 때: 머리 문서 {t,kind,ver,n,np:조각 수,pb:조각 id 앞부분,len:전체 글자 수} + 조각 문서 {s} (id = pb_0, pb_1 …).
+   조각에는 t를 넣지 말 것 — orderBy('t') 목록·개수 정리에서 저절로 빠지는 이유. 규칙에 막히지 않게 같은 backups 컬렉션을 씀.
+   머리 문서와 '마지막 백업' 날짜는 맨 마지막 묶음에 함께 저장 → 다 저장됐을 때만 목록·날짜에 나타남 */
+const BKMAX=900000,BKPC=300000,BKGRP=8;// 문서 1개 최대 바이트 · 조각 글자 수(최대 90만 바이트) · 한 번에 보내는 조각 수(요청 한도 10MB)
+let bkHeads={},bkBusy=false,bkErr=(()=>{try{return JSON.parse(localStorage.getItem('bkerr'))}catch(e){return null}})();
+function bkCut(str){const L=[];for(let i=0;i<str.length;){let e=Math.min(str.length,i+BKPC);const c=str.charCodeAt(e-1);if(e<str.length&&c>=0xD800&&c<0xDC00)e--;L.push(str.slice(i,e));i=e}return L}
+const bkPids=b=>b&&b.np?Array.from({length:b.np},(_,i)=>b.pb+'_'+i):[];
+async function bkWrite(id,kind,o,meta){const t=Date.now(),str=JSON.stringify(o),h={t,kind,ver:APP_VERSION,n:Object.keys(o).length},old=bkPids(bkHeads[id]);
+ let P=[];if(new Blob([str]).size<=BKMAX)h.data=str;else{P=bkCut(str);h.np=P.length;h.pb='p'+t+'_'+Math.random().toString(36).slice(2,6);h.len=str.length}
+ let bt=fdb.batch();for(let i=0;i<P.length;i++){if(i&&i%BKGRP===0){await bt.commit();bt=fdb.batch()}bt.set(BKS().doc(h.pb+'_'+i),{s:P[i]})}
+ bt.set(BKS().doc(id||'b'+t),h);old.forEach(k=>bt.delete(BKS().doc(k)));if(meta)bt.set(META(),{last:t},{merge:true});await bt.commit()}
+/* 저장된 백업의 전체 글자(조각이면 모아서 합침). 하나라도 없거나 길이가 다르면 오류 → 잘린 자료로 복원하지 않음 */
+async function bkData(b){if(!b.np)return b.data;const Q=await Promise.all(bkPids(b).map(k=>BKS().doc(k).get()));const s=Q.map(q=>q.exists?q.data().s:'').join('');if(Q.some(q=>!q.exists)||s.length!==b.len)throw new Error('이 백업은 일부가 빠져 있어요. 다른 날짜의 백업을 골라 주세요.');return s}
+/* 보관 개수를 넘은 백업 지우기(조각도 함께). 남은 백업보다 오래된 주인 없는 조각도 정리. 실패해도 백업 자체는 된 것 */
+async function bkTrim(){try{const q=await BKS().orderBy('t','desc').get(),keep=q.docs.slice(0,bkSet.keep||30);
+  for(const d of q.docs.slice(bkSet.keep||30)){const bt=fdb.batch();bkPids(d.data()).forEach(k=>bt.delete(BKS().doc(k)));bt.delete(d.ref);await bt.commit()}
+  if(!keep.length)return;const id=firebase.firestore.FieldPath.documentId(),end='p'+keep[keep.length-1].data().t,z=await BKS().where(id,'>=','p').where(id,'<',end).limit(100).get();for(const d of z.docs)if(d.id[0]==='p'&&d.id<end)await d.ref.delete()}catch(e){}}
+function bkFail(e){bkErr=e?{at:Date.now(),m:String(e.code||e.message||e)}:null;try{e?localStorage.setItem('bkerr',JSON.stringify(bkErr)):localStorage.removeItem('bkerr')}catch(_){}render()}
+/* 자료가 없으면 false, 저장 실패면 오류를 던짐(알림은 여기서 띄움) */
+async function makeBackup(kind){const o=snapData();if(!col||!loaded||!Object.keys(o).length){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
+ let tm;const w=bkWrite('',kind,o,true).then(()=>{if(bkErr)bkFail(null)});
+ try{await Promise.race([w,new Promise((_,no)=>{tm=setTimeout(()=>no(new Error('인터넷 연결을 확인해 주세요')),90000)})])}catch(e){w.catch(()=>{});bkFail(e);throw e}finally{clearTimeout(tm)}
+ await bkTrim();return true}
+/* 삭제 직전 자동 백업(v10.36): 입력창 '삭제'를 두 번 눌러 실제로 지울 때, 지우기 전 데이터를 백업. 하루 1개(같은 날은 최근 것으로 덮어쓰기) */
 let bkDelDay='';
-function delBackup(){const o=snapData(),n=Object.keys(o).length;if(!col||!loaded||!n)return;const str=JSON.stringify(o);if(str.length>900000)return;
- const t=Date.now(),day=TD(),id='bdel'+day.replace(/-/g,'');BKS().doc(id).set({t,kind:'del',ver:APP_VERSION,n,data:str}).then(async()=>{if(bkDelDay===day)return;bkDelDay=day;
-  try{const q=await BKS().orderBy('t','desc').get();for(const d of q.docs.slice(bkSet.keep||30))await d.ref.delete()}catch(e){}}).catch(()=>{})}
-async function autoCheck(){if(!col||!loaded||!bkSet.auto)return;const day=t=>t?ymd(new Date(t)):'';if(day(bkSet.last)===TD())return;
- try{const ok=await fdb.runTransaction(async tx=>{const r=await tx.get(META()),l=(r.exists&&r.data().last)||0;if(day(l)===TD())return false;tx.set(META(),{last:Date.now()},{merge:true});return true});if(ok)await makeBackup('auto')}catch(e){}}
+function delBackup(){const o=snapData();if(!col||!loaded||!Object.keys(o).length)return;const day=TD();
+ bkWrite('bdel'+day.replace(/-/g,''),'del',o).then(()=>{if(bkDelDay===day)return;bkDelDay=day;return bkTrim()}).catch(bkFail)}
+/* meta/backup: last=마지막으로 '성공한' 백업, try=지금 백업 중인 기기가 시작한 시각(9분 동안 다른 기기는 기다림. 실패하면 그 뒤 다시 시도) */
+async function autoCheck(){if(bkBusy||!col||!loaded||!bkSet.auto)return;const day=t=>t?ymd(new Date(t)):'';if(day(bkSet.last)===TD())return;bkBusy=true;
+ try{let ok;try{ok=await fdb.runTransaction(async tx=>{const r=await tx.get(META()),m=(r.exists&&r.data())||{};if(day(m.last)===TD()||Math.abs(Date.now()-(m.try||0))<9*60000)return false;tx.set(META(),{try:Date.now()},{merge:true});return true})}catch(e){if(e.code!=='unavailable'&&navigator.onLine)bkFail(e);return}
+  if(ok)await makeBackup('auto')}catch(e){}finally{bkBusy=false}}
+/* 위쪽 '확인할 것': 백업 실패. 그 뒤에 성공한 백업이 있으면(다른 기기 포함) 안 보임 */
+function rBkAl(){if(!loaded||!bkErr||bkSet.last>bkErr.at)return;const w=mk('div','alert'),r=mk('div','arow'),s=mk('span','','마지막 백업 '+(bkSet.last?fdt(bkSet.last):'없음')),b=mk('button','','다시 백업');w.appendChild(mk('b','','⚠ 백업이 저장되지 않았어요'));s.appendChild(mk('small','',fdt(bkErr.at)+' 실패 ('+bkErr.m+')'));
+ b.onclick=async()=>{b.disabled=true;b.textContent='백업 중…';try{if(await makeBackup('manual'))toast('백업했어요.')}catch(e){toast('이번에도 저장하지 못했어요.')}};r.append(s,b);w.appendChild(r);$('#alerts').appendChild(w)}
 function loadMeta(){META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,hours:m.hours||6,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkhrs').value=String(bkSet.hours);$('#bkkeep').value=String(bkSet.keep);
- $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'})}
+ $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';if(bkErr)render();autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'})}
 async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='정말 복원?';btn.style.color='var(--warn)';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='복원';btn.style.color=''},4000);return}
  delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
- try{await makeBackup('pre');const o=JSON.parse(b.data);await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
+ try{$('#setm').textContent='복원 중…';const o=JSON.parse(await bkData(b));await makeBackup('pre');await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
 function loadList(){BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
- s.docs.forEach(d=>{const b=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
-  sv.onclick=()=>dlJson(b.data,'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json');rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{})}
+ bkHeads={};s.docs.forEach(d=>{const b=bkHeads[d.id]=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
+  sv.onclick=async()=>{try{dlJson(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{})}
 $('#bkauto').onchange=()=>META().set({auto:$('#bkauto').checked},{merge:true});
 $('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value},{merge:true});
 setInterval(autoCheck,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});
-$('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';const ok=await makeBackup('manual');$('#setm').textContent=ok?'지금 백업했어요.':'백업하지 못했어요.'};
+$('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';let ok=false;try{ok=await makeBackup('manual')}catch(e){}$('#setm').textContent=ok?'지금 백업했어요.':'백업하지 못했어요.'};
 $('#expb').onclick=()=>dlJson(JSON.stringify(D),'home-backup-'+TD()+'.json');
 $('#impb').onclick=()=>$('#impf').click();
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col)return;
- try{const o=JSON.parse(await f.text()),ks=Object.keys(o);await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)';setTimeout(()=>makeBackup('manual'),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
+ try{const o=JSON.parse(await f.text()),ks=Object.keys(o);await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)';setTimeout(()=>makeBackup('manual').catch(()=>{}),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
 /* automatic data migration (schema versions) */
 const SCHEMA=4;
 const SCH=()=>fdb.collection('households').doc('main').collection('meta').doc('schema');
@@ -241,7 +265,7 @@ async function pickCol(){const root=fdb.collection('households').doc('main');let
  else if(ni){dataCol='items'}
  else dataCol='data'}
 $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';const root=fdb.collection('households').doc('main'),L=[];
- for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get({source:'server'});L.push(c+': '+q.size+'건'+(q.size?' · 항목 예: '+q.docs.slice(0,3).map(d=>d.id).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
+ for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get({source:'server'});const n=c==='backups'?q.docs.filter(d=>d.data().t).length:q.size;L.push(c+': '+n+'건'+(q.size?' · 항목 예: '+q.docs.slice(0,3).map(d=>d.id).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
  for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get({source:'server'}),m=q.exists?q.data():{};
   L.push('meta/'+d+': '+(q.exists?'서버에 있음':'서버에 없음')+(d==='inbox'?' · 수신 키 '+(m.key?'저장됨':'없음')+' · 중계 주소 '+(m.relay?'저장됨':'없음'):''))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
  L.push('앱이 지금 쓰는 데이터 위치: households/main/'+dataCol+' ('+Object.keys(D).length+'건 불러옴)');
