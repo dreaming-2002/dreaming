@@ -451,3 +451,11 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 .tli:not(.wait)>span:last-child{font-weight:600}
 /* 11.43 중복 결제 의심 알림: 설명 한 줄 + 버튼 두 개 */
 .twa .arow{flex-wrap:wrap;justify-content:flex-start}.twa .arow>span{flex:1 1 100%}
+/* 11.42 자녀통장 여러 건 붙여넣기 */
+#kpt{width:100%;box-sizing:border-box;font-size:14px;line-height:1.5}
+#kpl{max-height:300px;overflow:auto}
+.kph{margin-top:8px;font-size:13px;font-weight:700}
+.kpr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13.5px}
+.kpr.dup{color:var(--sub);text-decoration:line-through}
+.kpe{color:var(--warn);margin-top:6px}
+#kpb:disabled{opacity:.45}
