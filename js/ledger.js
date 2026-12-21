@@ -451,6 +451,30 @@ function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();
  const r=mk('div','arow'),b=mk('button','','합치기'),n=mk('button','','아니에요');r.appendChild(mk('span','','고정비 결제 확인으로 바꾸고 카드 내역은 지워요.'));
  b.onclick=()=>{delBackup();L.forEach(({i,x,h})=>{const o=JSON.parse(JSON.stringify(D[h.o.id]));o.cf={...(o.cf||{}),[h.ym]:{d:x.date,a:x.amt,s:x.shop||'',...(h.o.pc?{}:{c:txItem(x,cardsIn(h.ym))})}};persist(h.o.id,o);persist(i,null)});toast('고정비 결제 확인으로 '+L.length+'건 합쳤어요.')};
  n.onclick=()=>{L.forEach(({i})=>persist(i,{...D[i],ovNo:true}));toast('그대로 둘게요.')};r.append(b,n);w.appendChild(r);$('#alerts').appendChild(w)}
+/* 11.42 중복 결제(사용자 2026-12-21: 같은 금액·같은 시간·같은 사용처면 확인)
+   twSame: 이미 있는 내역 x와 새 알림이 '같은 알림'인지(가족카드로 두 폰에 온 것·문자+카톡) → 같으면 예전처럼 조용히 1건. 시각이나 누적금액이 다르면 다른 결제 */
+const twP=x=>x.raw?parseCard(x.raw):null;
+const twMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const twKey=t=>unInv(t).slice(0,400).split('\n').map(l=>l.replace(/\s/g,'')).filter(l=>/\d원|\d:\d\d/.test(l)).join('|');
+function twSame(x,text,src){const a=twP(x),b=parseCard(text||'');if(!a||!b)return true;if(a.time&&b.time&&a.time!==b.time)return false;
+ if(a.cum&&b.cum)return a.cum===b.cum;if((x.src||'')!==(src||''))return true;return twKey(x.raw)===twKey(text)}
+/* 확인할 짝: 같은 날·금액·사용처(잘린 이름 포함)인데 시각이 5분 이내이거나 시각을 모르는 것(직접 입력). 시각이 5분 넘게 다르면 따로 산 것으로 봄. dk=[id] = '둘 다 맞아요'로 확인한 짝 */
+const twShop=(a,b)=>{const p=kwN(a),q=kwN(b);return!!p&&!!q&&(p===q||(Math.min(p.length,q.length)>=3&&(p.startsWith(q)||q.startsWith(p))))};
+function twList(){const lim=ymd(new Date(Date.now()-60*864e5)),G={},L=[],used=new Set();
+ by('t').forEach(i=>{const x=D[i];if(x.type!=='out'||x.hb||!(x.amt>0)||!x.date||x.date<lim)return;(G[x.date+'|'+x.amt]=G[x.date+'|'+x.amt]||[]).push(i)});
+ Object.values(G).filter(g=>g.length>1).forEach(g=>g.forEach((i,n)=>g.slice(n+1).forEach(j=>{const x=D[i],y=D[j];if(used.has(i)||used.has(j)||!twShop(x.shop,y.shop)||(x.dk||[]).includes(j)||(y.dk||[]).includes(i))return;
+  const a=(twP(x)||{}).time,b=(twP(y)||{}).time;if(a&&b&&Math.abs(twMin(a)-twMin(b))>5)return;used.add(i);used.add(j);L.push([i,j])})));
+ return L.sort((a,b)=>D[a[0]].date<D[b[0]].date?1:-1)}
+// 남길 것: 알림 원문이 있는 쪽 > 분류를 고른 쪽 > 메모가 있는 쪽. 지우는 쪽에만 있는 분류·메모는 옮겨 줌
+function twDel(i,j){const sc=x=>(x.raw?4:0)+(x.cat&&x.cat!=='미분류'?2:0)+(x.memo?1:0);const[k,r]=sc(D[j])>sc(D[i])?[j,i]:[i,j],o={...D[k]},x=D[r];let ch=false;
+ if(o.cat==='미분류'&&x.cat&&x.cat!=='미분류'){o.cat=x.cat;ch=true}if(!o.memo&&x.memo){o.memo=x.memo;ch=true}
+ delBackup();if(ch)persist(k,o);persist(r,null);toast('한 건만 남겼어요. '+(o.shop||'')+' '+won(o.amt))}
+function rTwinAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const L=twList();if(!L.length)return;const w=mk('div','alert twa');
+ w.appendChild(mk('b','','👀 중복 결제 의심 '+L.length+'건'));
+ const how=x=>{const p=twP(x);return[p&&p.time||'',x.auto?'자동 입력':'직접 입력',x.card&&txCo(x)?coNm(txCo(x)):''].filter(Boolean).join(' ')};
+ L.forEach(([i,j])=>{const x=D[i],y=D[j],r=mk('div','arow'),s=mk('span','',(x.shop||x.cat)+' '+won(x.amt)+' × 2건'),a=mk('button','','한 건 지우기'),b=mk('button','','둘 다 맞아요');
+  s.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · ① '+how(x)+' · ② '+how(y)));
+  a.onclick=()=>twDel(i,j);b.onclick=()=>{persist(j,{...D[j],dk:[...new Set([...(D[j].dk||[]),...by('t').filter(k=>k!==j&&D[k].date===y.date&&D[k].amt===y.amt&&twShop(D[k].shop,y.shop))])]});toast('두 건 모두 그대로 둘게요.')};r.append(s,a,b);w.appendChild(r)});$('#alerts').appendChild(w)}
 function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=localStorage.getItem('acadNo')||''}catch(e){}if(no)return;if(by('f').some(i=>/학원/.test(D[i].nm||'')))return;
  const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','학원비 추가'),x=mk('button','','닫기');
  w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
