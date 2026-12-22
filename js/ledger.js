@@ -14,8 +14,22 @@ function rLed(){$$('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.lv
  L.forEach(x=>{if(x.date!==pd){pd=x.date;const q=prs(x.date);Ll.appendChild(mk('div','dh',(q.getMonth()+1)+'월 '+q.getDate()+'일 ('+'일월화수목금토'[q.getDay()]+')'))}
   const r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',x.shop||x.cat));{const tg=[x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ');if(tg)w.appendChild(mk('div','tag',tg))}w.onclick=()=>detOpen(x);
   r.append(w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'-')+won(x.amt)));Ll.appendChild(r)})}
-const CAT_RULES=[[/약국|의원|병원|치과|한의원|내과|이비인후과|정형외과|피부과|안과|소아과/,'의료'],[/요기요|배달의민족|배민|쿠팡이츠|맥도날드|롯데리아|버거킹|맘스터치|치킨|피자|김밥|식당|반점|국밥|분식|족발|보쌈|횟집|도시락|한솔|삼겹|갈비|냉면/,'식비'],[/스타벅스|투썸|이디야|메가MGC|메가커피|컴포즈|빙다방|카페|커피|베이커리|제과|던킨|배스킨/,'식비'],[/주유소|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일뱅크|세차|주차|하이패스|도로공사|택시|카카오T|코레일|SRT|티머니|버스|지하철/,'교통·차량'],[/하이마트|전자랜드|LG베스트샵|삼성스토어|디지털프라자|이케아|IKEA|한샘|까사미아|일룸|시몬스|에이스침대/,'가전·가구']];
-const AMB=/쿠팡(?!이츠)|네이버|카카오페이|토스|11번가|G마켓|지마켓|옥션|다이소|(?<!하이)마트|올리브영|편의점|GS25|CU|세븐일레븐|이마트24/;
+/* 가게 이름 → 분류(11.49에 넓힘, 사용자 2026-12-22: 업종이 뻔한 가게는 묻지 말기). 위에서부터 먼저 맞는 것. '병원점'처럼 지점 이름은 뺌('주점'은 '청주점'에 걸리니 넣지 말 것). 여러 가지를 파는 곳(마트·편의점·백화점 등)은 여기 넣지 말 것 */
+const CAT_RULES=[
+ [/장례식장|예식장|웨딩|화환|꽃배달/,'경조사'],
+ [/학원(?!가|점|사거리|앞)|교습소|유치원|어린이집|독서실|스터디카페|공부방|태권도|눈높이|구몬|밀크T/i,'교육'],
+ [/키즈카페|만화카페|보드게임|방탈출|PC방|피씨방|스크린골프/i,'여가·여행'],
+ [/약국(?!점|앞)|의원(?!점|앞)|병원(?!점|앞|내|역)|치과|한의원|내과|외과|이비인후과|피부과|안과|소아과|소아청소년과|산부인과|비뇨기과|신경과|정신건강|보건소/,'의료'],
+ [/하이마트|전자랜드|LG전자|엘지전자|삼성전자|LG베스트샵|삼성스토어|디지털프라자|이케아|IKEA|한샘|까사미아|일룸|시몬스|에이스침대|가구/i,'가전·가구'],
+ [/손해보험|생명보험|현대해상|삼성화재|메리츠화재/,'보험'],
+ [/SK텔레콤|에스케이텔레콤|SK브로드밴드|LG유플러스|엘지유플러스|도시가스|한국전력|상수도|관리비/i,'주거·통신'],
+ [/요기요|배달의민족|배민|쿠팡이츠|우아한형제들|맥도날드|롯데리아|버거|맘스터치|KFC|써브웨이|서브웨이|치킨|통닭|닭갈비|닭강정|찜닭|BBQ|BHC|교촌|굽네|푸라닭|피자|도미노|파파존스|토스트|이삭|샌드위치|핫도그|김밥|김가네|바르다김선생|식당|식육|정육|한우(?!리)|반점|국밥|덮밥|비빔밥|쌈밥|분식|떡볶이|엽떡|떡집|떡방|족발|보쌈|횟집|초밥|스시|도시락|한솥|삼겹|갈비|곱창|막창|냉면|면옥|국수|우동|라멘|짬뽕|짜장|마라탕|훠궈|돈까스|돈가스|카츠|해장국|설렁탕|곰탕|순대|감자탕|삼계탕|추어탕|매운탕|찌개|본죽|뷔페|부페|레스토랑|푸드코트|이자카야|포차|반찬|아웃백|빕스|애슐리/i,'식비'],
+ [/스타벅스|투썸|이디야|메가MGC|메가엠지씨|메가커피|컴포즈|빽다방|빙다방|더벤티|매머드|할리스|엔제리너스|파스쿠찌|폴바셋|커피빈|공차|쥬씨|카페(?!24)|커피|베이커리|제과|제빵|빵집|파리바게|파리크라상|뚜레쥬르|뚜레주르|성심당|던킨|도넛|도너츠|배스킨|아이스크림|설빙|빙수/i,'식비'],
+ [/CGV|씨지브이|메가박스|롯데시네마|영화관|노래방|노래연습장|볼링|헬스장|피트니스|휘트니스|필라테스|수영장|에버랜드|롯데월드|서울랜드|놀이공원|테마파크|박물관|미술관|동물원|아쿠아리움|호텔|리조트|콘도|펜션|모텔|캠핑장|글램핑|야놀자|여기어때|아고다|에어비앤비|대한항공|아시아나|제주항공|진에어|티웨이|여행사|투어|넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|디즈니플러스|쿠팡플레이|멜론/i,'여가·여행'],
+ [/올리브영|유니클로|스파오|탑텐|ABC마트|에이비씨마트|나이키|아디다스|뉴발란스|이랜드월드|아트박스|(?<!대)문구(?!청)|미용실|헤어|네일|세탁|크린토피아|빨래방|화장품|이니스프리/i,'생활·쇼핑'],
+ [/주유소|충전소|SK에너지|GS칼텍스|S-OIL|에쓰오일|오일뱅크|세차|주차|하이패스|도로공사|톨게이트|택시|카카오T(?!A)|카카오모빌리티|티맵모빌리티|코레일|한국철도|SRT|티머니|(?<!네이)버스|지하철|교통공사|타이어|카센터|공업사|블루핸즈|오토큐|스피드메이트|렌터카|렌트카|쏘카/i,'교통·차량']];
+/* 여러 가지를 파는 곳·간편결제: 이름만으론 분류를 정하지 않음 */
+const AMB=/쿠팡(?!이츠|플레이)|(?<!굿)네이버|카카오페이|토스(?![트터])|11번가|G마켓|지마켓|옥션|다이소|(?<!하이|스|ABC|에이비씨)마트|백화점|아울렛|편의점|GS25|지에스25|(?<![A-Z])CU(?![A-Z])|씨유|세븐일레븐|이마트24|카페24/i;
 // 카드 문자 사용처 다듬기(v10.41): '주식회사 '·'(주)'·'㈜' 떼고, 글자 수 제한으로 잘린 이름은 아는 것만 채움(예: 홈플러스익 → 홈플러스익스프레스)
 const SHOP_FULL=[[/^홈플러스익(스|스프|스프레)?$/,'홈플러스익스프레스'],[/^이마트에브(리|리데)?$/,'이마트에브리데이'],[/^롯데슈퍼프(레|레시)?$/,'롯데슈퍼프레시']];
 function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜|\(유\)|유한회사)\s*/,'').replace(/\s*(\(주\)|㈜|주식회사)\s*$/,'').trim();for(const[re,f]of SHOP_FULL)if(re.test(s)){s=f;break}return s||String(v||'')}
@@ -86,9 +100,19 @@ const ASK_DEF=['쿠팡','네이버','NAVER','카카오페이','토스','11번가
 const askList=()=>{const a=(D['zCfg']||{}).ask;return Array.isArray(a)?a:ASK_DEF};
 /* 결제대행사(PG) 이름으로 오는 문자(11.39): 목록에 '토스'가 있으면 '비바리퍼블리카'·'토스페이먼츠'도 같은 곳으로 봄 */
 const ASK_ALIAS={'토스':['비바리퍼블리카','토스페이먼츠'],'네이버':['네이버파이낸셜','네이버페이'],'카카오페이':['카카오페이먼츠'],'이니시스':['KG이니시스','케이지이니시스']};
-const askShop=shop=>{const s=String(shop||'').toUpperCase();if(!s||/쿠팡이츠|하이마트/.test(s))return false;return askList().some(w=>{if(!w)return false;return [w,...(ASK_ALIAS[w]||[])].some(x=>s.includes(String(x).toUpperCase()))})};
+/* 11.49 '이삭토스트' 속 '토스'처럼 다른 이름에 우연히 들어간 글자는 매번 확인으로 보지 않음 */
+const ASK_NOT=/토스[트터]|하이마트|이마트24|쿠팡이츠|쿠팡플레이|굿네이버스|브로컬리/g;
+const askHit=shop=>{const u=String(shop||'').toUpperCase();if(!u)return null;const s=u.replace(ASK_NOT,'#');for(const w of askList()){if(!w)continue;const own=!ASK_DEF.includes(w);/* 직접 추가한 이름은 늘 확인 */
+ if([w,...(ASK_ALIAS[w]||[])].some(x=>(own?u:s).includes(String(x).toUpperCase())))return{own}}return null};
+/* 이름만으로 업종이 뻔하면 그 분류, 아니면 ''. 쇼핑몰·마트 이름이 섞여 있어도 '스타벅스 이마트점'(가게가 앞), '홈플러스 주유소'(끝), '네이버페이 이삭토스트'(결제대행+가게)는 뻔한 것으로 봄 */
+const PGNM=/^\s*(?:네이버페이|네이버파이낸셜|카카오페이|카카오페이먼츠|토스페이|토스페이먼츠|비바리퍼블리카|(?:KG|케이지)?이니시스|(?:NHN\s*)?KCP)[\s_\-*()/:·]+(?=\S)/i;
+function clearCat(shop){const n=String(shop||'').replace(PGNM,'');let r=null;for(const[re,c]of CAT_RULES){const m=n.match(re);if(m){r={c,i:m.index};break}}
+ const h=askHit(n);if(h&&h.own)return'';const am=n.match(AMB);if(!h&&!am)return r?r.c:'';
+ if(/주유소$/.test(n))return'교통·차량';if(/약국$/.test(n))return'의료';if(/(푸드코트|스타벅스)$/.test(n))return'식비';
+ return am&&r&&r.i<am.index&&['식비','가전·가구','여가·여행'].includes(r.c)?r.c:''}
+const askShop=shop=>{const h=askHit(shop);return!!h&&(h.own||!clearCat(shop))};
 const CARDNM=new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$');// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
-const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||CLBL.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out')c=mp.cat;if(!c&&!AMB.test(shop)){for(const[re,k]of CAT_RULES){if(re.test(shop)){c=k;break}}}return c};
+const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||CLBL.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out'&&mp.cat!=='미분류')c=mp.cat;return c||clearCat(shop)};
 let pbRows=[];
 function renderBatch(rows){const B=$('#pbl');B.innerHTML='';pbRows=rows;
  rows.forEach(r=>{const dup=by('t').some(k=>{const x=D[k];return x.amt===r.amt&&x.date===r.date&&(x.shop||'')===r.shop});r.on=!dup;
@@ -332,7 +356,7 @@ const fxTxSum=(ym,nf)=>fxTx(ym).filter(x=>!(nf&&x.fx==='fx')).reduce((s,x)=>s+x.
 const detFx=ym=>detMonths(ym).map(m=>fxTx(m).filter(x=>!(calnf&&x.fx==='fx')));// 11.0 고정비 빼기는 고정비만 — 별도(현금·청주페이·관리비 등)는 남김(사용자)
 const detOpen=x=>x.fx?openSheet(x.fx==='cl'?'fx':x.fx,x.fid):openSheet('led',x.id);
 function detMonths(ym){const S=new Set([ym,prevYm(ym)]);for(let i=1;i<6;i++)S.add(ymAdd(ym,-i));if(dper==='r'){let a=$('#dr1').value,b=$('#dr2').value,n=0;while(a&&b&&a<=b&&n++<240){S.add(a);a=ymAdd(a,1)}}return [...S]}
-function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{M[unInv(x.shop).trim()]={cat:x.cat,type:x.type}});return M}
+function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{const k=unInv(x.shop).trim();if(x.cat==='미분류'&&M[k])return;M[k]={cat:x.cat,type:x.type}});return M}
 /* v10.84 기간: m=위 파란 화면에서 고른 달, r=🔍 안 '기간' 칸에서 고른 시작~끝 달 (v10.96 '선택한 달·올해' 버튼은 뺌 — y는 옛 값) */
 const perOk=(x,ym,yr)=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):dper==='r'?(m=>m>=$('#dr1').value&&m<=$('#dr2').value)(x.date.slice(0,7)):true;
 const perNm=(ym,yr)=>{if(dper==='m')return mmOf(ym)+'월';if(dper==='y')return yr+'년';if(dper==='r'){const f=v=>v.slice(0,4)+'.'+(+v.slice(5)),a=$('#dr1').value,b=$('#dr2').value;return a===b?f(a):f(a)+'~'+f(b)}return '전체'};
@@ -464,7 +488,11 @@ function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mv=ms.map(m=>A.filter(x=>x.date.startsWith(m)&&mt(x)).reduce((s,x)=>s+x.amt,0)),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
-function rUncatAl(){const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
+/* 11.49 이미 '미분류'로 들어온 자동 입력 중 업종이 뻔한 가게는 스스로 분류(서버의 지금 내용이 아직 미분류일 때만, 한 번씩) */
+const CATFIX=new Set();
+function fixUncat(){if(!loaded||verOld())return;by('t').forEach(i=>{const x=D[i];if(x.cat!=='미분류'||!x.auto||x.type!=='out'||!x.shop||CATFIX.has(i)||badShop(x.shop))return;CATFIX.add(i);if(!guessCat(x.shop))return;
+ fdb.runTransaction(async tx=>{const ref=ITEMS().doc(i),sn=await tx.get(ref);if(!sn.exists)return;const y=sn.data(),c=guessCat(y.shop);if(y.cat!=='미분류'||!c)return;tx.update(ref,{cat:c})}).catch(()=>{})})}
+function rUncatAl(){fixUncat();const n=by('t').filter(k=>D[k].cat==='미분류').length;if(!n)return;const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','확인');
  w.appendChild(mk('b','','📩 분류 확인이 필요한 내역 '+n+'건'));r.appendChild(mk('span','','문자로 자동 입력된 내역의 분류를 골라 주세요.'));b.onclick=openUncat;r.appendChild(b);w.appendChild(r);$('#alerts').appendChild(w)}
 /* quick classify modal for auto-entered (미분류) transactions */
 function openUncat(){let ov=$('#ucw');if(!ov){ov=mk('div');ov.id='ucw';document.body.appendChild(ov)}ov.className='on';drawUncat()}
@@ -473,7 +501,7 @@ function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
  const L=by('t').filter(k=>D[k].cat==='미분류').map(k=>({id:k,...D[k]})).sort((a,b)=>a.date<b.date?1:-1).filter((x,_,A)=>!(x.hb&&A.some(y=>y.hb&&y.hb.g===x.hb.g&&y.hb.i<x.hb.i)));
  const bx=mk('div','ucb');bx.appendChild(mk('h3','','📩 분류를 골라 주세요'));
  if(!L.length){bx.appendChild(mk('div','tag','모두 분류했어요. 👍'))}
- else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요. (쇼핑몰은 매번 물어봐요)'));
+ else{bx.appendChild(mk('div','tag','고르면 바로 저장돼요. 같은 사용처는 다음부터 자동으로 이 분류가 돼요. (여러 가지 파는 쇼핑몰·마트는 매번 물어봐요)'));
   L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
    inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')+(x.hb?' · '+x.hb.n+'개월 할부 (총 '+won(x.hb.t)+')':'')));
    const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
