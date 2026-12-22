@@ -420,28 +420,36 @@ else if(dsv==='d')rDetDays(ym,yr,P1);else if(dsv==='a')rDetAmt(ym,yr,P1);else rD
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(A.filter(x=>x.date.startsWith(m)&&mt(x)))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
 const CATC={'식비':'#F97316','생활·쇼핑':'#DB2777','가전·가구':'#0D9488','교통·차량':'#2563EB','주거·통신':'#6366F1','보험':'#D97706','대출':'#64748B','의료':'#E11D48','교육':'#4F46E5','여가·여행':'#16A34A','경조사':'#C026D3','기타':'#78716C','미분류':'#9CA3AF'};
+const CATI={'식비':'🍚','생활·쇼핑':'🛒','가전·가구':'🛋️','교통·차량':'🚗','주거·통신':'🏠','보험':'🛡️','대출':'🏦','의료':'💊','교육':'📚','여가·여행':'✈️','경조사':'💌','기타':'📦','미분류':'❔'};
 const catC=k=>CATC[k]||'#78716C';
 /* v11.29 세부내역 '분류별': 월간 보고서 '분야별 지출'처럼 한 목록(색 점 + 이름 · 금액 · 비중 막대), 누르면 그 줄 아래에 사용처별 내역 */
 /* 11.32 세부내역 분류별 지난달 비교: 2026-12 사용내역은 제대로 입력돼 있어 여기서만 비교 대상(사용자 2026-12-20). 보고서·자금 흐름은 그대로 isTest */
 const DCMP0='2026-12',manW=n=>n>=10000?(Math.round(n/1000)/10)+'만원':fm(n)+'원';
+/* 11.56 분류별 = 작은 도넛(많이 쓴 4개 + 그 외, 파랑 진하기로만) + 아이콘 목록(사용자 2026-12-22) */
+function catDonut(rows,tot){const V=rows.filter(r=>r[2]>0),all=V.reduce((a,r)=>a+r[2],0);if(!all)return null;
+ const S=(V.length>5?V.slice(0,4):V).map(r=>[r[0],r[2]]);if(V.length>5)S.push(['그 외 '+(V.length-4)+'개',V.slice(4).reduce((a,r)=>a+r[2],0)]);
+ const C=2*Math.PI*52,gap=S.length>1?2.5:0;let o=0;
+ const arc=S.map(([,v],i)=>{const l=v/all*C,h='<circle r="52" cx="70" cy="70" style="stroke:var(--d'+(i+1)+')" stroke-dasharray="'+Math.max(1,l-gap)+' '+C+'" stroke-dashoffset="'+(-o)+'" transform="rotate(-90 70 70)"/>';o+=l;return h}).join('');
+ const w=mk('div','cdn'),p=mk('div','cdp'),t=mk('div','cdt'),lg=mk('div','cdl');p.innerHTML='<svg viewBox="0 0 140 140" aria-hidden="true">'+arc+'</svg>';t.append(mk('small','','사용'),mk('b','',swon(tot)));p.appendChild(t);
+ S.forEach(([k,v],i)=>{const r=mk('div'),d=mk('i');d.style.background='var(--d'+(i+1)+')';r.append(d,mk('span','',k),mk('b','',Math.round(v/all*100)+'%'));lg.appendChild(r)});w.append(p,lg);return w}
 function rDetTiles(ym,rows,tot,PS,sm,nm){const Dl=$('#dl');Dl.innerHTML='';
  $('#dt').textContent=nm;
  if(!rows.length){Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));return}
- const pt=Object.values(PS).reduce((a,b)=>a+b,0),hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(tot)),mk('span','',(dper==='m'?'':nm+' · ')+rows.length+'개 분류 · '+rows.reduce((a,r)=>a+r[1].length,0)+'건'));hd.appendChild(hl);
+ const pt=Object.values(PS).reduce((a,b)=>a+b,0),dn=catDonut(rows,tot),hd=mk('div','cth'),hl=mk('div');if(dn)Dl.appendChild(dn);
+ hl.append(mk('b','',won(tot)),mk('span','',(dper==='m'?'':nm+' · ')+rows.reduce((a,r)=>a+r[1].length,0)+'건'));hd.appendChild(hl);
  if(pt){const df=tot-pt;hd.appendChild(mk('span','ctd '+(df>0?'up':df<0?'dn':''),'지난달보다 '+(df?(df>0?'▲ ':'▼ ')+won(Math.abs(df)):'같음')))}Dl.appendChild(hd);
- const mx=Math.max(rows[0][2],...Object.values(PS))||1,L=mk('div','dcl');
- rows.forEach(([k,v,sum])=>{const on=dsel===k,r=mk('button','dcr'+(on?' on':''));r.type='button';r.style.setProperty('--c',catC(k));
-  const t=mk('div','dct');t.append(mk('i','dot'),mk('span','dcn',k),mk('span','dcc',v.length+'건'),mk('span','dca',won(sum)));
-  const f=mk('div','dcf'),br=mk('div','dcb'),bi=mk('i');bi.style.width=Math.max(2,sum/mx*100)+'%';if(PS[k]){const g=mk('b');g.style.width=(PS[k]/mx*100)+'%';br.appendChild(g)}br.appendChild(bi);f.append(br,mk('span','dcp',Math.round(sum/tot*100)+'%'));
-  if(pt){const df=sum-(PS[k]||0);f.appendChild(mk('span','ctd '+(df>0?'up':df<0?'dn':''),PS[k]==null?'지난달 없음':'지난달 '+(df?(df>0?'+':'-')+manW(Math.abs(df)):'같음')))}
-  r.append(t,f);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
+ const L=mk('div','dcl');
+ rows.forEach(([k,v,sum])=>{const on=dsel===k,r=mk('button','dcr'+(on?' on':''));r.type='button';
+  const m=mk('div','dcm'),e=mk('div','dce');m.append(mk('b','dcn',k),mk('small','',v.length+'건 · '+Math.round(sum/tot*100)+'%'));e.appendChild(mk('b','dca',won(sum)));
+  if(pt){const df=sum-(PS[k]||0),no=PS[k]==null;e.appendChild(mk('span','ctd '+(no?'':df>0?'up':df<0?'dn':''),no?'지난달 없음':'지난달 '+(df?(df>0?'+':'-')+manW(Math.abs(df)):'같음')))}
+  r.append(mk('i','ici',CATI[k]||'📦'),m,e);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
   if(on){const box=mk('div','dcx'),SH={};v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,G])=>{const hh=mk('div','shh');hh.append(mk('span','',sn+(G.length>1?' · '+G.length+'건':'')),mk('span','',won(sm(G))));box.appendChild(hh);
     G.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','tx');d.append(mk('span','',x.date.slice(5).replace('-','/')),mk('span','',(x.memo||'')),mk('span','amt',won(x.amt)));d.onclick=()=>detOpen(x);box.appendChild(d)})});
    L.appendChild(box)}});
  Dl.appendChild(L);
  const gone=Object.entries(PS).filter(([k,v])=>v&&!rows.some(r=>r[0]===k)).sort((a,b)=>b[1]-a[1]);
- if(pt)Dl.appendChild(mk('div','dcg','회색 막대는 지난달 금액'+(gone.length?' · 지난달에만 있던 분류: '+gone.map(([k,v])=>k+' '+manW(v)).join(', '):'')))}
+ if(pt&&gone.length)Dl.appendChild(mk('div','dcg','지난달에만 있던 분류: '+gone.map(([k,v])=>k+' '+manW(v)).join(', ')))}
 /* v10.51 세부내역 '일자별': 고른 기간의 지출+수입을 날짜별로 묶어 최신 날짜부터 (자동 입력 확인용) */
 let dsv=(()=>{try{return localStorage.getItem('dsv')||'c'}catch(e){return 'c'}})();
 const setDsv=v=>{dsv=v;try{localStorage.setItem('dsv',v)}catch(e){}rDet()};
