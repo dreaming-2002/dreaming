@@ -264,7 +264,7 @@ function insNewAmt(fid,ym,a,ry){const f=D[fid];if(!f)return;const o=JSON.parse(J
 function insKeep(fid,ym){const f=D[fid];if(!f||!f.cf||!f.cf[ym])return;const o={...f,cf:{...f.cf,[ym]:{...f.cf[ym],ok:1}}};delete o.cf[ym].q;persist(fid,o)}
 /* 11.37 고정비 금액 바뀜 확인(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격이 올랐는지 보는 게 목적) — 통장 자동이체·카드·청주페이로 낸 고정비 모두.
    결제 확인(cf[ym])의 실제 금액이 그 달 고정비 금액과 다르면 '새 금액으로 바꿀까요?' → 확인하면 그 달부터 새 금액(지난 달은 그대로), '이번 달만'은 ok:1. 카드 항목·대출 연동·직접 확인(m)은 뺌 */
-function rInsChgAl(){if(!loaded)return;const t=TD().slice(0,7),L=[];by('f').forEach(i=>{const f=D[i];if(!f||f.g==='card'||f.ls||!f.cf)return;[prevYm(t),t,ymAdd(t,1)].forEach(ym=>{const c=f.cf[ym],v=curV(f,ym);if(c&&typeof c==='object'&&c.a>0&&!c.ok&&!c.m&&v&&c.a!==v.a&&ym>=f.st&&(!f.en||ym<=f.en))L.push({i,ym,c})})});if(!L.length)return;
+function rInsChgAl(){if(!loaded)return;const t=TD().slice(0,7),L=[];by('f').forEach(i=>{const f=D[i];if(!f||f.g==='card'||f.ls||f.va||!f.cf)return;[prevYm(t),t,ymAdd(t,1)].forEach(ym=>{const c=f.cf[ym],v=curV(f,ym);if(c&&typeof c==='object'&&c.a>0&&!c.ok&&!c.m&&v&&c.a!==v.a&&ym>=f.st&&(!f.en||ym<=f.en))L.push({i,ym,c})})});if(!L.length)return;
  const w=mk('div','alert icg');w.appendChild(mk('b','','🔁 고정비 금액이 바뀌었어요 '+L.length+'건'));
  L.forEach(({i,ym,c})=>{const f=D[i],v=curV(f,ym)||{a:0},isR=f.g==='ins'&&fxRen(f),ry=isR?+fxInsI(f).ry||0:1,ren=isR&&renIs(f,ym),r=mk('div','arow');
   const s=mk('span','',fxNm(i)+' '+won(v.a)+' → '+won(c.a));s.appendChild(mk('small','',' '+mmOf(ym)+'월 · '+(!isR?(c.a>v.a?'가격이 올랐어요':'가격이 내렸어요')+' · 새 금액으로 바꿀까요?':!ry?'갱신이면 몇 년 주기인가요?':ren?ry+'년 갱신 달이에요':'갱신 달('+renNext(f,ym).replace('-','.')+')이 아닌데 바뀌었어요')));r.appendChild(s);

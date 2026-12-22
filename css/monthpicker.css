@@ -461,3 +461,9 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 .fixd>summary{padding:8px 0;cursor:pointer}.fixd>summary small{flex:1;margin-left:6px;color:var(--sub)}
 .fixd[open]{padding-bottom:18px}
 .sbt button.full{grid-column:1/-1}
+/* 11.50 금액이 매달 다른 고정비(관리비): 예상·확정 칸 */
+.vaw{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+#vai{display:block;font-size:14.5px;line-height:1.45}
+.vaok{width:100%;height:42px;margin-top:10px;border:0;border-radius:12px;background:#2563EB;color:#fff;font-size:14.5px;font-weight:700;cursor:pointer}
+#vano{margin-top:6px}#vahd{margin-top:10px}
+#vah{width:100%;box-sizing:border-box;margin-top:6px;font-size:14px;line-height:1.5}
