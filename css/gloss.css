@@ -1,0 +1,39 @@
+/* v11.52 광택(파랑) — 화면 구성·글씨 크기는 그대로 두고 색과 광택만 입힘. 맨 마지막에 불러와 앞 파일을 덮어씀.
+   색은 맨 위 두 묶음(밝은 화면 / 어두운 화면)에만 있음 → 나중에 색을 바꾸거나 더할 땐 여기 값만 바꾸면 됨. */
+:root{
+--acc:#3D59E6;--accbg:#E6ECFF;--bg:#EEF2FB;--line:#E3E8F4;
+--g1:#2B3FA0;--g2:#1C2A78;--g3:#2A43C4;--g4:#4F74FF;      /* 위쪽 큰 카드: 왼쪽 위 → 오른쪽 아래 */
+--glow:rgba(120,165,255,.75);--gsh:rgba(35,55,170,.55);   /* 카드 아래쪽 빛 / 그림자 */
+--b2:#4C69F0;--b3:#3049D6;--b4:#5B7CFF;                   /* 버튼·아래 메뉴 고른 칸: 위 → 아래 */
+--rim:#C9D5FB;--tint:#F3F6FF;--trk:#DFE5F3;--chipc:#3046C4; /* 테두리 / 흰 칸 끝 색 / 전환 버튼 바탕 / 달력 글씨 */
+--sf:#fff;--edge:#fff;--ring:#fff}                               /* 흰 칸 바탕 / 칸 위쪽 반짝이는 선 */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--glow:rgba(100,145,255,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}}
+:root[data-theme="dark"]{--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--glow:rgba(100,145,255,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}
+
+/* 위쪽 큰 카드: 비스듬히 스치는 빛 */
+.hero{background:linear-gradient(150deg,var(--g1) 0%,var(--g2) 40%,var(--g3) 78%,var(--g4) 112%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.22),0 22px 36px -18px var(--gsh),0 4px 10px -5px var(--gsh)}
+.hero::after{left:0;right:auto;top:0;width:100%;height:100%;border-radius:0;background:linear-gradient(112deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.05) 24%,transparent 38%,rgba(255,255,255,.04) 50%,rgba(255,255,255,.3) 64%,rgba(255,255,255,.1) 71%,transparent 80%)}
+.hero::before{left:auto;right:-60px;bottom:-130px;width:340px;height:250px;background:radial-gradient(closest-side,var(--glow),transparent)}
+.hero .hb:not(.on){color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.16),0 6px 12px -6px rgba(0,0,0,.35)}
+.hero .hb.on{color:#1C2A78;background:linear-gradient(180deg,#fff 30%,#E6ECFF);box-shadow:inset 0 0 0 1px #fff,0 8px 16px -4px rgba(0,0,0,.45)}
+.hero .hb3 .hb small{opacity:1}.hero .hb3 .hbi b{color:#D6FFE3}.hero .hdf{opacity:.95}
+.gh{background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 6px -2px rgba(0,0,0,.3)}
+
+/* 버튼: 추가·저장·오늘 날짜 */
+#add,.pri{background:radial-gradient(120% 75% at 50% 0,rgba(255,255,255,.34),transparent 72%),linear-gradient(180deg,var(--b2),var(--b3) 62%,var(--b4))!important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.65),inset 0 0 0 1px rgba(255,255,255,.16),0 12px 22px -8px var(--gsh);text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.day.today .n{background:linear-gradient(180deg,#7C97FF,var(--b3));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 3px 7px -2px var(--gsh)}
+
+/* 흰 칸·전환 버튼·달력 */
+main .card{background:linear-gradient(180deg,var(--card) 60%,var(--tint));box-shadow:inset 0 0 0 1px var(--ring),0 0 0 1px var(--line),0 14px 30px -18px var(--gsh)}
+#sch>.card.kmin{background:none;box-shadow:none}
+#sch>.card.kmin #km button,.nav button:not(#ttlb){border-color:var(--rim);background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 3px 7px -4px var(--gsh)}
+main .seg{background:var(--trk);box-shadow:inset 0 1.5px 3px rgba(20,30,70,.13)}
+#sch>.card.kmin #km{box-shadow:none}
+main .seg button.on{background:linear-gradient(180deg,var(--sf) 50%,var(--accbg));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -2px var(--gsh)}
+.day .chip:not(.late){color:var(--chipc);background:var(--accbg)}
+
+/* 아래 메뉴(PC는 왼쪽 메뉴) */
+#nv [data-v].on{color:#fff;background:radial-gradient(120% 75% at 50% 0,rgba(255,255,255,.34),transparent 72%),linear-gradient(180deg,var(--b2),var(--b3) 62%,var(--b4));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 6px 12px -5px var(--gsh)}
+@media(max-width:859px){#nv{background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 16px 30px -12px var(--gsh)}}
+/* 보고서 인쇄에는 광택을 넣지 않음 */
+@media print{.hero::before,.hero::after{display:none}main .card{background:none;box-shadow:none}}
