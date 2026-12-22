@@ -158,15 +158,23 @@ function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입�
  const s3=s.replace(/잔액\s*[:：\-]?\s*-?[\d,]+\s*원?/g,' ');
  const am=s3.match(/입금\s*[:：]?\s*(\d[\d,]*)\s*원?/)||s3.match(/([\d,]{3,})\s*원/)||s3.match(/(\d{1,3}(?:,\d{3})+)/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>0))return null;
  let date='';{const m=s3.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)||s3.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/);if(m){const now=new Date();let y=now.getFullYear();if(new Date(y,+m[1]-1,+m[2])-now>864e5)y--;date=y+'-'+P(+m[1])+'-'+P(+m[2])}}
- const rest=s3.replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|[가-힣A-Za-z]*입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
+ // 11.47 '체육2팀 수당'처럼 이름 속 숫자는 금액으로 지우지 않게 잠깐 바꿔 둠(DGH) → 아래에서 되돌림
+ const DGH=n=>n.replace(/\d/g,c=>String.fromCharCode(0xE000+ +c));
+ const rest=s3.replace(/([가-힣A-Za-z])(\d{1,2})(?=[가-힣A-Za-z])(?!원|월|일)/g,(m,a,n)=>a+DGH(n)).replace(/(^|\s)(\d{1,2})(?=\s?팀)/g,(m,a,n)=>a+DGH(n)).replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|[가-힣A-Za-z]*입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
   .replace(/[\d*][\d*\-]{4,}/g,'\n').replace(/[\d,]+\s*원?/g,'\n').replace(/[가-힣]{1,2}\*[가-힣*]{0,3}\s*(님|회원님)?/g,'\n').replace(/[:：▶·|]/g,' ');
- const from=(rest.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[가-힣A-Za-z]{2,}/.test(x)&&!/^(KB|님|원)$/.test(x))[0]||'').slice(0,40);
+ const from=(rest.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>/[가-힣A-Za-z]{2,}/.test(x)&&!/^(KB|님|원)$/.test(x))[0]||'').slice(0,40).replace(/[\uE000-\uE009]/g,c=>c.charCodeAt(0)-0xE000);
  return{amt,date,from}}
 const isWdr=t=>{const s=String(t||'').replace(/입출금/g,'');return /출금|이체/.test(s)&&!/입금/.test(s)};
 const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
 // v10.89 아동수당 입금(사용자 2026-12-18): 정한 보낸 사람이 아니어도 수입 '아동수당'으로, 생활비(기타수입, hh:true)로 넣음
 const KIDALW=/아동\s*수당/,isKidAlw=(dp,t)=>KIDALW.test(String((dp&&dp.from)||'')+' '+String(t||''));
+/* 11.47 보낸 사람 이름이 바뀌는 회사 입금(사용자 2026-12-22: '체육2팀 수당'=초과근무수당, 연말엔 1월분이 12월에 사전정산으로 들어옴)
+   이름에 '수당'이 있으면 등록 안 했어도·날짜와 상관없이 초과근무수당. 회사 느낌만 나는 이름(WORKNM)은 '기타'+ic+ask → 위쪽 '애매한 입금'에서 확인. 사람 이름 입금은 예전처럼 넣지 않음 */
+const OTHALW=/(육아|양육|부모|가족|출산|구직|실업|연차|장애|참전|퇴직)[가-힣]*\s*수당/,WORKNM=/수당|급여|급료|상여|성과급|평가급|시간외|초과근무|여비|출장|팀(?![가-힣])|본부|사업소|부서|공사|공단|재단|법인|주식회사|\(주\)|㈜|(^|\s)주\)|협회|체육회|체육센터|스포츠센터|[시구군도]청(?![가-힣])/;
+function incNm(dp){const s=String((dp&&dp.from)||'');if(OTHALW.test(s))return '';if(/출장\s*(비|여비|수당)|여비/.test(s))return '출장비';if(/명절|설\s*(상여|보너스|수당)|추석/.test(s)&&/수당|상여|보너스|휴가비/.test(s))return '명절보너스';if(/평가급|성과급/.test(s))return '평가급';if(/소급/.test(s))return '소급분';return /수당|초과\s*근무|시간외/.test(s)?'초과근무수당':''}
+// 입금 하나의 분류 → {c:분류, ask:등록 안 한 회사 느낌 이름} 또는 null(넣지 않음). 순서: 아동수당 → 급여가 아닌 등록 규칙 → 이름 → 등록한 회사(금액·날짜) → 회사 느낌 이름
+function incPick(dp,t){if(isKidAlw(dp,t))return{c:'아동수당'};const r=incRule(dp,t);if(r&&r.c!=='급여')return{c:incCat(r,dp)};const n=incNm(dp);if(n)return{c:n};if(r)return{c:incCat(r,dp)};return WORKNM.test(String((dp&&dp.from)||''))?{c:'기타',ask:true}:null}
 const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
 const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
 // 급여로 등록한 곳(예: 청주도시공사) 입금 나누기(사용자 규칙 2026-12-13). 기준 월급 = 같은 곳에서 들어온 최근 '급여' 3건의 가운데 값(분류를 고치면 그대로 배움)
@@ -179,8 +187,8 @@ function otRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat===
 function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,ds=String(dp.date||TD()),d=+ds.slice(8,10),mo=+ds.slice(5,7),S=salRef(r&&r.w),big=S?a>=S*0.3:a>=1000000,edge=d<=7||d>=26;
  if(a<=60000)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=15&&d<=25)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&(mo===10||mo===11))return '평가급';
- if(a>=300000&&(mo===12||mo===1)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=200000&&edge)return '초과근무수당';if(a>=300000&&(mo===12||mo===1))return '소급분';return '기타'}
-function depDoc(dp,c){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
+ if(a>=300000&&(mo===12||mo===1)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=200000&&edge)return '초과근무수당';if(a>=300000&&(mo===12||mo===1)){const O=otRef(r&&r.w);if(mo===12&&O&&a<=O*2)return '기타';return '소급분'}return '기타'}// 11.47 12월 중순에 평소 초과수당만 한 돈은 사전정산일 수 있어 물어봄
+function depDoc(dp,c,ask){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:'아빠'};if(o.cat==='기타')o.ic=true;if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 /* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
@@ -200,7 +208,7 @@ function rOldTxAl(){fixCardTx();if(!loaded||(view!=='led'&&view!=='sch'))return;
 function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||'입금')+' '+won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')));const sel=mk('select');sel.style.width='auto';
-  sel.innerHTML='<option value="">분류 고르기</option>'+LC.in.map(c=>'<option>'+c+'</option>').join('');sel.onchange=()=>{if(!sel.value)return;const d={...D[i],cat:sel.value};delete d.ic;persist(i,d);toast('💰 '+sel.value+'(으)로 바꿨어요');render()};r.append(s,sel);w.appendChild(r)});$('#alerts').appendChild(w)}
+  sel.innerHTML='<option value="">분류 고르기</option>'+LC.in.map(c=>'<option>'+c+'</option>').join('')+'<option value="-">수입 아님 (지우기)</option>';sel.onchange=()=>{if(!sel.value)return;if(sel.value==='-'){persist(i,null);toast('지웠어요');render();return}const d={...D[i],cat:sel.value};delete d.ic;if(d.hh===false)delete d.hh;if(d.cat==='아동수당')d.hh=true;persist(i,d);toast('💰 '+sel.value+'(으)로 바꿨어요');render()};r.append(s,sel);w.appendChild(r)});$('#alerts').appendChild(w)}
 
 function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
  if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));

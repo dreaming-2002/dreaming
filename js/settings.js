@@ -170,8 +170,8 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
     if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
     await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});toast(insWMsg(w,h));return}
    const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
-   const r=isKidAlw(dp,m.text)?{c:'아동수당'}:incRule(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
-   const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=incCat(r,dp);await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+' → 수입('+ic+')');return}
+   const r=incPick(dp,m.text),date=dp.date||TD();if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
+   const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+ic+')'));return}
   if(adHard(m.text)){await d.ref.delete();return}
   if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?(/삼성/.test(m.text||'')?'ss':'kb'):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
