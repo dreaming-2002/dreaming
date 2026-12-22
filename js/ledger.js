@@ -494,12 +494,14 @@ function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();
  b.onclick=()=>{delBackup();L.forEach(({i,x,h})=>{const o=JSON.parse(JSON.stringify(D[h.o.id]));o.cf={...(o.cf||{}),[h.ym]:{d:x.date,a:x.amt,s:x.shop||'',...(h.o.pc?{}:{c:txItem(x,cardsIn(h.ym))})}};persist(h.o.id,o);persist(i,null)});toast('고정비 결제 확인으로 '+L.length+'건 합쳤어요.')};
  n.onclick=()=>{L.forEach(({i})=>persist(i,{...D[i],ovNo:true}));toast('그대로 둘게요.')};r.append(b,n);w.appendChild(r);$('#alerts').appendChild(w)}
 /* 11.43 중복 결제(사용자 2026-12-21: 같은 금액·같은 시간·같은 사용처면 확인)
-   twSame: 이미 있는 내역 x와 새 알림이 '같은 알림'인지(가족카드로 두 폰에 온 것·문자+카톡) → 같으면 예전처럼 조용히 1건. 시각이나 누적금액이 다르면 다른 결제 */
+   twSame: 이미 있는 내역 x와 새 알림이 '같은 알림'인지(가족카드로 두 폰에 온 것·문자+카톡) → 같으면 예전처럼 조용히 1건 */
 const twP=x=>x.raw?parseCard(x.raw):null;
 const twMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
-const twKey=t=>unInv(t).slice(0,400).split('\n').map(l=>l.replace(/\s/g,'')).filter(l=>/\d원|\d:\d\d/.test(l)).join('|');
-function twSame(x,text,src){const a=twP(x),b=parseCard(text||'');if(!a||!b)return true;if(a.time&&b.time&&a.time!==b.time)return false;
- if(a.cum&&b.cum)return a.cum===b.cum;if((x.src||'')!==(src||''))return true;return twKey(x.raw)===twKey(text)}
+/* 11.48 가족카드 문자는 폰마다 글 모양(줄바꿈·띄어쓰기·이름)이나 누적금액이 다를 수 있어 글이 다르다고 따로 넣지 않음(사용자 2026-12-22: 2건이 4건으로 들어감).
+   시각이 같으면 같은 결제. 누적금액이 딱 이번 금액만큼 차이 날 때만 정말 두 번 결제된 것으로 봄(→ '중복 결제 의심'에서 확인) */
+function twSame(x,text){const a=twP(x),b=parseCard(text||'');if(!a||!b)return true;const c=a.cum&&b.cum;
+ if(a.time&&b.time&&a.time!==b.time)return!!c&&a.cum===b.cum&&Math.abs(twMin(a.time)-twMin(b.time))<=5;
+ return!(c&&Math.abs(a.cum-b.cum)===b.amt)}
 /* 확인할 짝: 같은 날·금액·사용처(잘린 이름 포함)인데 시각이 5분 이내이거나 시각을 모르는 것(직접 입력). 시각이 5분 넘게 다르면 따로 산 것으로 봄. dk=[id] = '둘 다 맞아요'로 확인한 짝 */
 const twShop=(a,b)=>{const p=kwN(a),q=kwN(b);return!!p&&!!q&&(p===q||(Math.min(p.length,q.length)>=3&&(p.startsWith(q)||q.startsWith(p))))};
 function twList(){const lim=ymd(new Date(Date.now()-60*864e5)),G={},L=[],used=new Set();
