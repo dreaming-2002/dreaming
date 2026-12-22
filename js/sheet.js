@@ -111,7 +111,7 @@ let mpEl=null,mpY=0;
 function mpOpen(el){mpEl=el;const v=el.value||(TD().slice(0,7));mpY=parseInt(v.slice(0,4));mpDraw();$('#mpw').classList.add('open')}
 function mpDraw(){const cur=mpEl.value,t=TD().slice(0,7);$('#mpy').textContent=mpY+'년';const g=$('#mpg');g.innerHTML='';for(let i=1;i<=12;i++){const v=mpY+'-'+String(i).padStart(2,'0'),b=mk('button',(v===cur?'on ':'')+(v===t?'td':''),i+'월');b.onclick=()=>{mpEl.value=v;mpEl.dispatchEvent(new Event('input',{bubbles:true}));mpEl.dispatchEvent(new Event('change',{bubbles:true}));$('#mpw').classList.remove('open')};g.appendChild(b)}}
 function goTo(m,id){const o=D[id];if(!o)return;let nm=o.nm||o.title||'';
- if(m==='sub'){sgv=fldOf(o.cat);sf='전체';setView('sub')}else if(m==='ln'){sgv='ln';setView('sub')}else if(m==='fx'){lvw='s';setView('led')}else if(m==='sch'){sel=o.start||sel;cur=prs(sel);setView('sch')}
+ if(m==='sub'){sgv=fldOf(o.cat);sf='전체';setView('sub')}else if(m==='ln'){sgv='ln';setView('sub')}else if(m==='fx'){lvw='s';setView('led')}else if(m==='sch'){sel=o.start||sel;cur=prs(sel);calv='ev';evo=true;setView('sch')}
  setTimeout(()=>{const sec=document.querySelector('section.on');if(!sec)return;let best=null;sec.querySelectorAll('.tile,.tli,.item,.it,.trow,.row').forEach(el=>{const t=el.textContent||'';if(t.includes(nm)&&(!best||t.length<best.textContent.length))best=el});
   if(best){best.scrollIntoView({block:'center',behavior:'smooth'});best.classList.remove('flash');void best.offsetWidth;best.classList.add('flash');setTimeout(()=>best.classList.remove('flash'),2200)}else toast('"'+nm+'" 항목을 이 화면에서 찾지 못했어요.')},180)}
 

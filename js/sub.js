@@ -105,16 +105,16 @@ const peFb=(e,m)=>{if(!e)return'';const I=e.ins||{};if(I.pe)return I.pe;if(I.r==
 const insTx=I=>I?[I.r==='갱신'?'갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='mix'?'일부 갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='비갱신'?'비갱신형':'',I.ry&&I.rm?'다음 갱신 '+(()=>{let n=I.rm;const t=TD().slice(0,7);while(n<=t)n=ymAdd(n,I.ry*12);return n.replace('-','.')})():'',I.r!=='갱신'&&I.pe?'납입만기 '+I.pe.replace('-','.'):'',I.age?I.age+'세 만기':''].filter(Boolean).join(' · '):'';
 const insPh=(rec,fx)=>{const I=rec.ins||{},nm=rec.nm||'';const isIns=fx?(rec.g==='ins'&&(rec.ins||insNm(rec))):rec.cat==='보험';if(!isIns)return null;
  const mix=I.r==='mix',ren=I.r==='갱신'||(!I.r&&/실손|실비/.test((I.k||'')+nm)),rn='🔁 '+(mix?'일부 갱신형':'갱신형')+(I.ry?' · '+I.ry+'년마다 갱신':'');
- if(ren&&!mix)return{k:'ren',c:'#7C3AED',t:rn+' · 만기 없이 계속'};
- if(I.done)return mix?{k:'mix',c:'#7C3AED',t:rn+' · ✅ 납입형 부분 납입 완료 (갱신분은 계속)'}:{k:'done',c:'#16A34A',t:'✅ 납입 완료 · 보장만 받는 중'};
+ if(ren&&!mix)return{k:'ren',c:'#7C3AED',t:rn+' · 만기 없음'};
+ if(I.done)return mix?{k:'mix',c:'#7C3AED',t:rn+'\n✅ 납입형 부분 납입 완료 (갱신분은 계속)'}:{k:'done',c:'#16A34A',t:'✅ 납입 완료 · 보장만 받는 중'};
  const pe=peFb(rec,fx?'fx':'sub'),t=TD().slice(0,7);
- if(!pe)return mix?{k:'mix',c:'#7C3AED',t:rn+' · 납입만기일을 입력해 주세요'}:{k:'cov',c:'#64748B',t:'🛡 보장 중 · 납입 만기일을 입력하면 납입 중/완료가 자동 구분돼요'};
- if(t>pe)return mix?{k:'mix',c:'#7C3AED',t:rn+' · ✅ 납입형 부분 납입 완료 (갱신분은 계속)'}:{k:'done',c:'#16A34A',t:'✅ 납입 완료 · 보장만 받는 중'};
+ if(!pe)return mix?{k:'mix',c:'#7C3AED',t:rn+'\n💳 납입만기일을 입력해 주세요'}:{k:'cov',c:'#64748B',t:'🛡 보장 중 · 납입 만기일을 입력하면 납입 중/완료가 자동 구분돼요'};
+ if(t>pe)return mix?{k:'mix',c:'#7C3AED',t:rn+'\n✅ 납입형 부분 납입 완료 (갱신분은 계속)'}:{k:'done',c:'#16A34A',t:'✅ 납입 완료 · 보장만 받는 중'};
  const[a,b]=pe.split('-').map(Number),[y2,m2]=t.split('-').map(Number),n=(a-y2)*12+(b-m2),left=n===0?'이번 달이 마지막 납입':(n>=12?Math.floor(n/12)+'년 ':'')+(n%12?n%12+'개월 ':'')+'남음';
- return mix?{k:'mix',c:'#7C3AED',t:rn+' · 💳 납입형 ~'+pe.replace('-','.')+' · '+left}:{k:'pay',c:'#D97706',t:'💳 납입 중 · 보장 받는 중 · '+left+' (~'+pe.replace('-','.')+')'}};
+ return mix?{k:'mix',c:'#7C3AED',t:rn+'\n💳 납입형 ~'+pe.replace('-','.')+' · '+left}:{k:'pay',c:'#D97706',t:'💳 납입 중 · '+left+(I.pe?'':' (~'+pe.replace('-','.')+')')}};
 function markPaid(id){const g=D[id];if(!g)return;const g2={...g,ins:{...(g.ins||{}),done:true}};if(g2.fx&&D[g2.fx]){endFxPaid(g2.fx,g2);g2.fx=''}persist(id,g2);toast((g.nm||'보험')+' 납입 완료로 표시했어요. 되돌리려면 보험을 눌러 체크를 풀어 주세요.')}
-const phChip=ph=>{const x=mk('small','ib',ph.t);x.style.setProperty('--c',ph.c);return x};
-const phLegend=()=>{const d=mk('div','lgd');[['#7C3AED','🔁 갱신형·일부 갱신'],['#D97706','💳 납입 중'],['#16A34A','✅ 납입 완료 · 보장만']].forEach(([c,t])=>d.appendChild(phChip({c,t})));return d};
+const phChip=ph=>mk('small','ib p-'+ph.k,ph.t);
+const phLegend=()=>{const d=mk('div','lgd');[['ren','🔁 갱신형·일부 갱신'],['pay','💳 납입 중'],['done','✅ 납입 완료 · 보장만']].forEach(([k,t])=>d.appendChild(phChip({k,t})));return d};
 function insVis(){const fk=mod==='fx'?$('#fkd').value:'',fxI=fk==='ins',sbI=mod==='sub'&&$('#sc').value==='보험',r=$('#ir').value;
  $('#g-lkx').classList.toggle('hide',!(FKLK[fk]||mod==='sub'));$('#g-ins').classList.toggle('hide',!(sbI||fxI));
  $('#ipew').classList.toggle('hide',r==='갱신');$('#ipdw').classList.toggle('hide',r==='갱신');$('#iy').classList.toggle('hide',!(r==='갱신'||r==='mix'));
