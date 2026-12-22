@@ -84,10 +84,13 @@ function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
- {const S=$('#cvs');S.classList.toggle('hide',!mv);S.innerHTML='';if(mv){const l=mk('button','cvt'+(calAll?' on':''),(m+1)+'월 '+CVN[calv]+' 합계 ');l.appendChild(mk('b','',won(M.tot)));l.appendChild(mk('i','',calAll?'▾ 전체 목록':'▸ 전체 목록'));l.onclick=()=>{calAll=!calAll;render()};S.appendChild(l);
-  /* v10.71 합계는 2줄: ① 결제 합계 ② 수입·차이 (내역은 전체 목록에서, '…날 기준' 글은 뺌 — 사용자 요청) */
-  {const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+x.a,0);if(nd)l.title='날짜 없는 카드 사용 '+won(nd)+' 포함';if(o.tot||o.own){const q=mk('div','cin2'),sw=mk('button','isw1',(incv==='w'?'임금만':'임금+기타')+' ↔');sw.title='임금만 / 임금+기타 바꾸기';sw.onclick=e=>{e.stopPropagation();setIncv(incv==='w'?'a':'w')};
-   const bl=I.tot-M.tot,z=mk('span','cbal'+(bl<0?' neg':''),'차이 ');z.appendChild(mk('b','',(bl<0?'−':'+')+won(Math.abs(bl))));q.append(sw,mk('b','cinb','+'+won(I.tot)),z);q.title=inBrk(o)+(o.own?' · 별도 '+won(o.own):'');S.appendChild(q)}}
+ /* v11.53 합계는 같은 크기 세 칸: 합계(누르면 전체 목록) / 수입(누르면 임금 ↔ 임금+기타) / 차이 — 수입이 없는 달은 합계 한 칸 */
+ {const S=$('#cvs');S.classList.toggle('hide',!mv);S.innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+x.a,0),hasIn=!!(o.tot||o.own);
+  const box=(cls,lb,v,go)=>{const b=mk(go?'button':'div','cvb '+cls);const w=mk('b','',v.replace('원',''));w.appendChild(mk('i','','원'));b.append(lb,w);if(go)b.onclick=go;S.appendChild(b);return b};
+  box(calAll?'on':'',mk('small','',CVN[calv]+' 합계 '+(calAll?'▴':'▾')),won(M.tot),()=>{calAll=!calAll;render()}).title='전체 목록 보기'+(nd?' · 날짜 없는 카드 사용 '+won(nd)+' 포함':'');
+  S.classList.toggle('one',!hasIn);S.classList.toggle('lg',hasIn&&Math.max(M.tot,I.tot,Math.abs(I.tot-M.tot))>=1e7);
+  if(hasIn){const bl=I.tot-M.tot;box('in',incTg(mk('small')),'+'+won(I.tot),()=>setIncv(incv==='w'?'a':'w')).title='누르면 임금 ↔ 임금+기타 · '+inBrk(o)+(o.own?' · 별도 '+won(o.own):'');
+   box('cvd '+(bl<0?'neg':'in'),mk('small','','차이'),(bl<0?'−':'+')+won(Math.abs(bl))).title='수입 − '+CVN[calv]}
   S.style.setProperty('--mc',col)}}
  const CPM=mv?{}:evPays(ym),C=$('#cal');C.innerHTML='';C.classList.toggle('money',mv);const IM=mv?incDays(ym):null;if(mv)C.style.setProperty('--mc',col);'일월화수목금토'.split('').forEach(w=>C.appendChild(mk('div','dow',w)));
  const f=new Date(y,m,1);f.setDate(1-f.getDay());
