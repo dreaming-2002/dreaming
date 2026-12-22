@@ -502,11 +502,11 @@ function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.
  const mx=Math.max(1,...ms.filter(x=>!x.tst||x.sh).map(x=>Math.max(x.pay,x.it))),h=mk('div','yrr yrh');['월','결제','사용',incN(),incN()+'−결제'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
  ms.forEach(x=>{if(x.tst&&!x.sh){const r=mk('div','yrr fut'+(x.ym===now?' now':''));r.append(mk('span','ym',+x.ym.slice(5)+'월'),mk('span','','테스트'),mk('span','','–'),mk('span','in','–'),mk('span','df','–'));r.onclick=()=>{lvw='s';lmo=prs(x.ym+'-01');render()};T.appendChild(r);return}const r=mk('div','yrr'+(x.fut?' fut':'')+(x.sh?' tst':'')+(x.ym===now?' now':'')),bar=mk('div','yrb'),bp=mk('i','p'),bi=mk('i','n');bp.style.width=(x.pay/mx*100)+'%';bi.style.width=(x.it/mx*100)+'%';bar.append(bp,bi);
   const ic=mk('span','in',x.it?swon(x.it):'–');if(incv==='a'&&x.it&&x.o.etc)ic.appendChild(mk('small','','기타 '+swon(x.o.etc)));
-  const ymS=mk('span','ym',+x.ym.slice(5)+'월'+(x.fut?' 예정':''));if(x.sh)ymS.appendChild(mk('small','','테스트'));
+  const ymS=mk('span','ym',+x.ym.slice(5)+'월');if(x.sh)ymS.appendChild(mk('small','','테스트'));
   r.append(ymS,mk('span','',swon(x.pay)),mk('span','',swon(x.use)),ic,mk('span','df'+(x.fut||!x.it?'':x.df<0?' neg':' pos'),x.fut||!x.it?'–':(x.df<0?'−':'+')+swon(Math.abs(x.df))),bar);
   r.onclick=()=>{lvw='s';lmo=prs(x.ym+'-01');render()};T.appendChild(r)});
  if(A.length){const f=mk('div','yrr yrt');f.append(mk('span','ym','합계'),mk('span','',swon(pay)),mk('span','',swon(use)),mk('span','in',swon(inc)),mk('span','df'+(df<0?' neg':' pos'),(df<0?'−':'+')+swon(Math.abs(df))));T.appendChild(f)}
- T.appendChild(mk('div','bnote','달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 별도수입(딸 용돈 등)은 빼고 계산해요.'))}
+ T.appendChild(mk('div','bnote',(ms.some(x=>x.fut&&!x.tst)?'흐린 글씨는 아직 오지 않은 달이에요. ':'')+'달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 별도수입(딸 용돈 등)은 빼고 계산해요.'))}
 function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
