@@ -191,7 +191,7 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
   {const h=fxHit(r,shop,date,LOCALPAY.test(m.text||''));if(h&&h.dup){await d.ref.delete();return}
    if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
-    toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
+    toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
   // 11.43 같은 날·금액·사용처라도 '같은 알림'(twSame)일 때만 버림 — 시각이 다르면 다른 결제라 따로 넣음(5분 이내면 위쪽 '중복 결제 의심' 알림에서 확인)
   const dup=by('t').some(k=>{const x=D[k];return!x.hb&&x.amt===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
