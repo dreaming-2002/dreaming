@@ -83,7 +83,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .cxh{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px}.cxh b{font-size:14.5px}.cxh button{height:28px;padding:0 10px;font-size:12px}
 /* 일정 달력 3가지 보기(v10.10~): 일정 / 결제금액 / 사용금액 */
 #cv{margin:0 0 8px}#cv button{padding:7px 6px;font-size:13px}
-.cvs{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;margin:2px 4px 8px;font-size:12.5px;color:var(--sub)}.cvs b{font-size:16px;color:var(--mc);letter-spacing:-.3px}.cvs small{font-size:11px}
 .cal.money .day.has{background:color-mix(in srgb,var(--mc) var(--h,8%),transparent)}.cal.money .day.has.sel{box-shadow:inset 0 0 0 1.5px var(--mc)}
 .cal.money .day .mo{display:block;margin-top:8px;text-align:right;font-size:11.5px;font-weight:700;color:var(--mc);letter-spacing:-.4px;white-space:nowrap;overflow:hidden}
 .cal.money .day .mn{display:block;text-align:right;font-size:9.5px;color:var(--sub);line-height:1.2}
@@ -165,7 +164,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sl .tile.nost:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
 /* v10.32 가계부 맨 위 들어온 돈 */
 /* v10.34 결제·사용 달력의 들어온 돈(입금) */
-.cvs .cin{color:#15803D}.cvs .cin b{color:#15803D;font-size:14px}
 .cal.money .day .mi{display:block;order:3;text-align:right;font-size:10px;font-weight:700;color:#15803D;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;line-height:1.3}.cal.money .day .n+.mi{margin-top:auto}
 .item.cini .amt.in{color:#15803D}
 /* 옛 버전 기기 업데이트 안내(v10.36) — 접히지 않는 한 줄 */
@@ -206,14 +204,10 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .day .chip{display:block;color:var(--acc);font-weight:600}
 .day .chip.late{color:var(--warn)}
 .day .chip.cpay{color:#3046C4}
-.cvs .cbal{color:#15803D;font-weight:600}.cvs .cbal b{color:#15803D;font-size:14px}.cvs .cbal.neg,.cvs .cbal.neg b{color:#DC2626}
 /* v10.69 수입 구분 · 달력 전체 목록 · 12개월 보기 */
 .hin{margin-top:10px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff}
 .hin .hir{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14.5px}.hin .hir b{font-size:20px;color:#BBF7D0;letter-spacing:-.4px}
 .hin small{display:block;margin-top:2px;font-size:11.5px;opacity:.85}
-.cvs .cvt{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:4px;font-size:12.5px;color:var(--sub);border-bottom:1px dashed var(--mc);padding-bottom:1px}
-.cvs .cvt i{font-style:normal;font-size:11px;font-weight:700;color:var(--mc)}
-.cvs .cin small{margin-left:4px;color:var(--sub)}
 .cab{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.cab .seg{flex:1;margin:0}
 .cab .cnf{flex:0 0 auto;padding:7px 12px;font-size:12.5px;border-radius:999px}.cab .cnf.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .fa.own,.tli.own span:last-child{color:var(--sub)!important}
@@ -226,19 +220,14 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .lvrow{flex-wrap:wrap}@media(max-width:479px){.lvrow #lv{flex:1 1 100%!important}.lvrow>button{flex:1}}
 /* v10.70 수입 보기 전환(임금만 / 임금+기타) */
 .seg.isw{display:inline-flex;width:auto;margin:0;padding:2px;gap:2px;vertical-align:middle}.seg.isw button{padding:3px 9px;font-size:11.5px;min-height:0;flex:0 0 auto}
-.cvs .cin .isw{margin-left:6px}
 .hin .isw{margin-top:6px;background:rgba(255,255,255,.14)}.hin .isw button{color:rgba(255,255,255,.85)}.hin .isw button.on{background:#fff;color:#14246b}
 #yrl>.isw{margin:0 2px 6px}
-.cvs .cin{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px}.cvs .cin small{flex-basis:100%;margin-left:0}
 /* v10.71 일정 탭 한 화면에: 접힌 '일정 한눈에'는 버튼 한 줄, 달력 위 합계는 2줄 */
 #sch>.card.kmin{padding:6px;margin-bottom:8px}#sch>.card.kmin>h2{display:none}#sch>.card.kmin #km{margin:0!important}#sch>.card.kmin #km button{padding:7px 8px;min-height:0;font-size:13.5px}
-.cvs .cin2{display:flex;align-items:center;flex-wrap:wrap;gap:2px 5px;width:100%;color:#15803D;font-size:12px;letter-spacing:-.3px}.cvs .cin2 .cinb,.cvs .cin2 .cbal b{color:#15803D;font-size:13px}.cvs .cin2 .cbal{margin-left:4px}.cvs .cin2 .cbal.neg b{color:#DC2626}.cvs .cin2 .dot{color:var(--sub)}
-.cvs .isw1{all:unset;cursor:pointer;font-size:11px;font-weight:700;color:#15803D;background:#DCFCE7;border-radius:99px;padding:2px 7px}
 /* v10.72 접힌 주요/전체 일정 버튼이 '누르는 버튼'으로 보이게: 테두리·흰 배경·파란 글씨 + ▾ */
 #sch>.card.kmin{background:none;box-shadow:none;border:0;padding:0}#sch>.card.kmin #km{background:none;gap:8px;padding:0}
 #sch>.card.kmin #km button{background:#fff;border:1.5px solid #C7D2FE;color:var(--acc);font-weight:700;border-radius:12px;box-shadow:0 2px 6px rgba(30,64,175,.10);padding:9px 8px}
 #sch>.card.kmin #km button::after{content:' ▾';font-size:11px;opacity:.8}#sch>.card.kmin #km button:active{background:var(--accbg)}
-.cvs .cin2{gap:2px 4px;letter-spacing:-.5px}.cvs .cin2 .cbal{margin-left:2px}.cvs .isw1{padding:2px 6px;letter-spacing:-.4px}.cvs .cin2 b{letter-spacing:-.6px}
 /* v10.75 휴대폰 달력 일정 이름이 '엄…'처럼 한 글자만 보이던 문제: report.css .chip(좌우 11px·12px 글씨)이 덮어써서 → 좌우 여백 줄이고 칸 끝까지 씀, … 대신 잘라서 글자 더 보이게 */
 .cal:not(.money) .day{padding-left:1px;padding-right:1px}.day .chip{font-size:10.5px;padding:1px 1px 1px 2px;margin:2px 0 0;border-left-width:2px!important;border-radius:4px;letter-spacing:-.6px;text-overflow:clip;line-height:1.3}
 .day .chip+.chip{margin-top:2px}

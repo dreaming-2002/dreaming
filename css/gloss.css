@@ -2,17 +2,18 @@
    색은 맨 위 두 묶음(밝은 화면 / 어두운 화면)에만 있음 → 나중에 색을 바꾸거나 더할 땐 여기 값만 바꾸면 됨. */
 :root{
 --acc:#3D59E6;--accbg:#E6ECFF;--bg:#EEF2FB;--line:#E3E8F4;
---g1:#2B3FA0;--g2:#1C2A78;--g3:#2A43C4;--g4:#4F74FF;      /* 위쪽 큰 카드: 왼쪽 위 → 오른쪽 아래 */
---glow:rgba(120,165,255,.75);--gsh:rgba(35,55,170,.55);   /* 카드 아래쪽 빛 / 그림자 */
+--g1:#2C44B4;--g2:#1C2B80;--g3:#2A43C4;--g4:#4F74FF;      /* 위쪽 큰 카드: 왼쪽 위 → 오른쪽 아래 */
+--sheen:rgba(84,122,255,.75);--hrim:rgba(140,168,255,.5);  /* 카드 위쪽 광택(파랑) / 카드 위아래 가는 테두리 */
+--glow:rgba(92,136,255,.7);--gsh:rgba(35,55,170,.55);   /* 카드 아래쪽 빛 / 그림자 */
 --b2:#4C69F0;--b3:#3049D6;--b4:#5B7CFF;                   /* 버튼·아래 메뉴 고른 칸: 위 → 아래 */
 --rim:#C9D5FB;--tint:#F3F6FF;--trk:#DFE5F3;--chipc:#3046C4; /* 테두리 / 흰 칸 끝 색 / 전환 버튼 바탕 / 달력 글씨 */
 --sf:#fff;--edge:#fff;--ring:#fff}                               /* 흰 칸 바탕 / 칸 위쪽 반짝이는 선 */
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--glow:rgba(100,145,255,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}}
-:root[data-theme="dark"]{--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--glow:rgba(100,145,255,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--sheen:rgba(74,108,235,.6);--hrim:rgba(120,148,240,.4);--glow:rgba(80,120,245,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}}
+:root[data-theme="dark"]{--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--sheen:rgba(74,108,235,.6);--hrim:rgba(120,148,240,.4);--glow:rgba(80,120,245,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent}
 
-/* 위쪽 큰 카드: 비스듬히 스치는 빛 */
-.hero{background:linear-gradient(150deg,var(--g1) 0%,var(--g2) 40%,var(--g3) 78%,var(--g4) 112%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 1px 0 0 rgba(255,255,255,.16),inset -1px 0 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.22),0 22px 36px -18px var(--gsh),0 4px 10px -5px var(--gsh)}
-.hero::after{left:0;right:auto;top:0;width:100%;height:100%;border-radius:0;background:linear-gradient(112deg,rgba(255,255,255,.2) 0%,rgba(255,255,255,.05) 24%,transparent 38%,rgba(255,255,255,.04) 50%,rgba(255,255,255,.3) 64%,rgba(255,255,255,.1) 71%,transparent 80%)}
+/* 위쪽 큰 카드: 흰 빛줄기 없이 밝은 파랑·짙은 파랑이 부드럽게 이어지는 광택 (11.53, 사용자: 하얀 줄은 빼고 광택 느낌만) */
+.hero{background:linear-gradient(160deg,var(--g1) 0%,var(--g2) 46%,var(--g3) 82%,var(--g4) 118%);box-shadow:inset 0 1px 0 var(--hrim),inset 0 -1px 0 var(--hrim),0 22px 36px -18px var(--gsh),0 4px 10px -5px var(--gsh)}
+.hero::after{left:0;right:auto;top:0;width:100%;height:100%;border-radius:0;background:radial-gradient(95% 78% at 24% -18%,var(--sheen),transparent)}
 .hero::before{left:auto;right:-60px;bottom:-130px;width:340px;height:250px;background:radial-gradient(closest-side,var(--glow),transparent)}
 .hero .hb:not(.on){color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.09));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.16),0 6px 12px -6px rgba(0,0,0,.35)}
 .hero .hb.on{color:#1C2A78;background:linear-gradient(180deg,#fff 30%,#E6ECFF);box-shadow:inset 0 0 0 1px #fff,0 8px 16px -4px rgba(0,0,0,.45)}
@@ -31,6 +32,25 @@ main .seg{background:var(--trk);box-shadow:inset 0 1.5px 3px rgba(20,30,70,.13)}
 #sch>.card.kmin #km{box-shadow:none}
 main .seg button.on{background:linear-gradient(180deg,var(--sf) 50%,var(--accbg));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -2px var(--gsh)}
 .day .chip:not(.late){color:var(--chipc);background:var(--accbg)}
+
+/* 11.53 달력 위: '오늘'과 화살표 높이 맞춤 */
+#sch .nav>span{display:flex;align-items:center;gap:6px}
+#sch .nav #prev,#sch .nav #next,#sch .nav #tdy{display:inline-flex;align-items:center;justify-content:center;height:42px;margin:0}
+/* 11.53 달력 결제·사용금액 합계: 가계부 위 카드처럼 같은 크기 세 칸(합계 / 수입 / 차이) */
+.cvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 6px}.cvs.one{grid-template-columns:1fr}
+.cvs .cvb{all:unset;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 7px 8px 8px;border-radius:12px;cursor:pointer;background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -4px var(--gsh)}
+.cvs .cvb.cvd{cursor:default}.cvs .cvb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cvs .cvb small{display:flex;align-items:center;align-self:flex-start;height:18px;font-size:11.5px;font-weight:600;color:var(--sub);white-space:nowrap}
+.cvs .cvb b i{font-style:normal;font-size:.76em;margin-left:1px}
+.cvs .cvb b{font-size:14.5px;font-weight:700;letter-spacing:-.6px;white-space:nowrap;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--mc) 75%,var(--ink))}
+.cvs .cvb.in b{color:var(--ok)}.cvs .cvb.neg b{color:var(--warn)}
+.cvs .cvb.on{background:var(--accbg)}
+.cvs .cvb small.inct{border:1px solid var(--rim);border-radius:999px;overflow:hidden;font-size:10.5px}
+.cvs small.inct span{padding:0 6px;line-height:16px}.cvs small.inct span.on{background:var(--ok);color:var(--card)}
+.cvs.one .cvb{flex-direction:row;align-items:center;justify-content:space-between}.cvs.one .cvb small{align-self:center}
+@media(max-width:1023px){.cvs.lg .cvb b{font-size:12.8px}}/* 천만 원이 넘는 달은 세 칸 글씨를 같이 조금 줄여 넘치지 않게 */
+@media(max-width:379px){.cvs .cvb{padding:7px 7px}.cvs .cvb b,.cvs.lg .cvb b{font-size:12.5px}}
+@media(min-width:1024px){.cvs{gap:10px}.cvs .cvb{padding:10px 14px}.cvs .cvb b{font-size:17px}}
 
 /* 아래 메뉴(PC는 왼쪽 메뉴) */
 #nv [data-v].on{color:#fff;background:radial-gradient(120% 75% at 50% 0,rgba(255,255,255,.34),transparent 72%),linear-gradient(180deg,var(--b2),var(--b3) 62%,var(--b4));box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 6px 12px -5px var(--gsh)}
