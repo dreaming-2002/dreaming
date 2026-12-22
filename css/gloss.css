@@ -82,3 +82,37 @@ main .pre button.on{color:#fff;border-color:transparent;background:linear-gradie
 .whog{border-left:0;padding:12px 10px 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 4%,var(--sf)),color-mix(in srgb,var(--c) 9%,var(--sf)));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--c) 20%,var(--sf))}
 .whoa{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 62%,#fff),color-mix(in srgb,var(--c) 88%,#fff));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 5px -2px var(--gsh)}
 #sl .tile.nost{background:linear-gradient(180deg,var(--sf) 45%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -4px var(--gsh)}
+/* 11.55 남은 곳도 광택+동글형으로 통일(사용자 2026-12-22: 통일감). 새 화면을 만들 때도 여기 모양을 쓸 것:
+   흰 버튼 / 고른 버튼 / 색 타일(왼쪽 굵은 색 줄 대신 작은 색 점) / 위쪽 알림 */
+/* 색 타일: 왼쪽 굵은 색 줄 대신 작은 색 점 */
+.tile:not(.nost){border-left:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 3%,var(--sf)) 40%,color-mix(in srgb,var(--c) 7%,var(--sf)));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--c) 22%,var(--sf)),0 4px 9px -5px var(--gsh)}
+.tile:not(.nost):hover{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 5%,var(--sf)) 40%,color-mix(in srgb,var(--c) 11%,var(--sf)))}
+.tile.row:not(.nost) .tn::before,.tile.big:not(.nost) .tl::before,.tgrow b::before,.pre#kcf .kd::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:.08em;background:var(--c,#888)}
+#cl .tile:not(.nost){background:linear-gradient(180deg,var(--sf) 45%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -4px var(--gsh)}#cl .tile .tn::before{content:none}
+.ovs{border-left:0}.tgrow b{border-left:0;padding-left:0}
+/* 흰 버튼 */
+#sheet .pre button:not(.on),#sheet #tg button:not(.on),#sheet .btns #cx,#mpw button:not(.on),#addw button,#ucw .pre button:not(.on),.stg button,.sbt button,.sinp button,#outb,.rpbt button,button.cnf:not(.on),#dqb,.tile>button,.tile .trow2>button,.tgrow button,.alert button,#bklist button,.stp>button:not(.pri),.stp :not(.seg)>button:not(.slnk):not(.on):not(.pri),#key button:not(.item),#dpb:not(.on),#dqw button:not(.on),.dqh button,#kpb,#prs{border-color:var(--rim);background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 3px 7px -4px var(--gsh)}
+#addw #adg button{border-left-width:1px;border-left-color:var(--rim)}
+/* 고른 버튼 */
+#sheet .pre button.on,#sheet #tg button.on,#mpw #mpg button.on,#ucw .pre button.on,button.cnf.on,.stp .chs.on,.vaok{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--b2),var(--b3));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 9px -4px var(--gsh)}
+#mpw #mpg button.on{background:linear-gradient(180deg,var(--b2),var(--b3))!important}
+.stg button.on{border-color:var(--acc);background:linear-gradient(180deg,var(--sf),var(--accbg))}.sbt button.wide{background:linear-gradient(180deg,var(--sf),var(--accbg))}
+#sheet .seg{background:var(--trk);box-shadow:inset 0 1.5px 3px rgba(20,30,70,.13)}
+#sheet .seg button.on{background:linear-gradient(180deg,var(--sf) 50%,var(--accbg));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -2px var(--gsh)}
+#sheet .tg2{background:linear-gradient(180deg,var(--sf),var(--accbg));border-color:var(--rim)}
+#sheet .btns #del{background:linear-gradient(180deg,color-mix(in srgb,var(--warnbg) 45%,var(--sf)),var(--warnbg));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--warn) 24%,var(--sf)),0 3px 7px -4px color-mix(in srgb,var(--warn) 55%,transparent)}
+/* 위쪽 알림(새 버전 안내만 파랑) */
+.alert,.alsum{--ac:var(--warn);--ab:var(--warnbg);border-left:0;background:linear-gradient(180deg,color-mix(in srgb,var(--ab) 45%,var(--sf)),var(--ab));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--ac) 22%,var(--sf)),0 6px 14px -9px color-mix(in srgb,var(--ac) 60%,transparent)}
+.alert.upd{--ac:var(--acc);--ab:var(--accbg)}.alert.upd>b,.alert.upd button{color:var(--acc)}
+/* 보고서 위 단추 줄(종이는 그대로) */
+.rpt-bar{background:linear-gradient(160deg,var(--g1),var(--g2) 60%,var(--g3))}
+.rpt-bar button{color:#fff;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.16)}
+.rpt-bar button.on{color:#1C2A78;background:linear-gradient(180deg,#fff 30%,#E6ECFF)}
+/* 대출·예금 카드는 두 칸 */
+.hero .hb3.two{grid-template-columns:1fr 1fr}
+/* 자금 흐름: 확정된 달은 진하게, 아직 안 온 달은 흐리게(가계부 고정비처럼, '예정' 글자 없음) */
+.yrr .in,.yrr .df.pos{color:var(--ok)}.yrr .df.neg{color:var(--warn)}
+.yrr.fut{opacity:1}.yrr.fut>span,.yrr.fut .in small{color:color-mix(in srgb,var(--sub) 88%,var(--card))}.yrr.fut .ym,.yrr.fut .in{font-weight:400}.yrr.fut .yrb{opacity:.4}
+/* 파란 카드 세 칸: 백만 원대 금액의 '원'이 칸 밖으로 밀리지 않게 */
+@media(max-width:1023px){#lhb .hb3 .hb,#lhg .hb3 .hb{padding-left:8px;padding-right:6px}#lhb .hb3 .hb b,#lhg .hb3 .hb b{font-size:14.8px;letter-spacing:-.7px}}
+@media(max-width:379px){#lhb .hb3 .hb,#lhg .hb3 .hb{padding-left:7px;padding-right:5px}#lhb .hb3 .hb b,#lhg .hb3 .hb b{font-size:13.6px}}
