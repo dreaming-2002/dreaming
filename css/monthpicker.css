@@ -331,8 +331,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .yrr.tst{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(245,158,11,.07) 6px 12px);border-radius:8px}.yrr.tst .ym small{display:block;font-size:10px;font-weight:700;color:#B45309}.yrr.tst .yrb{opacity:.55}
 
 /* 11.9 수입 칸 임금/+기타 스위치 */
-.hb small.inct{display:inline-flex;padding:0;border:1px solid rgba(255,255,255,.7);border-radius:999px;overflow:hidden;opacity:1!important;font-size:10.5px!important;line-height:1.6}
-.hb small.inct span{padding:0 7px;color:rgba(255,255,255,.8)}.hb small.inct span.on{background:#fff;color:#1E3A8A}
 
 /* 11.10 카드사 모름 내역 펼침 */
 .unk{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:4px 8px;border-radius:10px;background:color-mix(in srgb,var(--c) 7%,transparent)}

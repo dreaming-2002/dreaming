@@ -70,6 +70,7 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  if(mode==='use'&&FL.some(({it})=>it.g==='card'&&cardLead(it,ym)))cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
 /* v10.69 결제/사용 합계를 누르면 그 달 전체 목록: 금액순·날짜순, 고정비 빼기 (설정은 이 기기에 기억) */
+let evo=false;/* 11.54 일정 보기: 달력 위 '오늘의 일정' 칸을 눌러 목록을 펼쳤는지(다른 날을 누르면 접힘) */
 let calAll=false,cals=(()=>{try{return localStorage.getItem('cals')||'a'}catch(e){return 'a'}})(),calnf=(()=>{try{return localStorage.getItem('calnf')==='1'}catch(e){return false}})();
 function rCalAll(ym,M){const Dl=$('#dlist');Dl.innerHTML='';const all=[];Object.entries(M.R).forEach(([d,L])=>L.forEach(x=>all.push({...x,d:+d})));M.nd.forEach(x=>all.push({...x,d:0,tg:'카드 · 날짜 없는 사용분'}));
  const L=all.filter(x=>!(calnf&&x.fx)).sort((a,b)=>cals==='a'?b.a-a.a||a.d-b.d:a.d-b.d||b.a-a.a),sum=L.reduce((s,x)=>s+x.a,0),fxs=all.filter(x=>x.fx).reduce((s,x)=>s+x.a,0);
@@ -85,7 +86,7 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
  /* v11.53 합계는 같은 크기 세 칸: 합계(누르면 전체 목록) / 수입(누르면 임금 ↔ 임금+기타) / 차이 — 수입이 없는 달은 합계 한 칸 */
- {const S=$('#cvs');S.classList.toggle('hide',!mv);S.innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+x.a,0),hasIn=!!(o.tot||o.own);
+ {const S=$('#cvs');S.classList.remove('hide','one','lg','ev');S.innerHTML='';$('#evl').innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+x.a,0),hasIn=!!(o.tot||o.own);
   const box=(cls,lb,v,go)=>{const b=mk(go?'button':'div','cvb '+cls);const w=mk('b','',v.replace('원',''));w.appendChild(mk('i','','원'));b.append(lb,w);if(go)b.onclick=go;S.appendChild(b);return b};
   box(calAll?'on':'',mk('small','',CVN[calv]+' 합계 '+(calAll?'▴':'▾')),won(M.tot),()=>{calAll=!calAll;render()}).title='전체 목록 보기'+(nd?' · 날짜 없는 카드 사용 '+won(nd)+' 포함':'');
   S.classList.toggle('one',!hasIn);S.classList.toggle('lg',hasIn&&Math.max(M.tot,I.tot,Math.abs(I.tot-M.tot))>=1e7);
@@ -102,9 +103,10 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
   L.slice(0,2).forEach(id=>{const e=D[id],dn=(e.done||{})[keyOf(e,s)];{const c=mk('span','chip'+(dn?' dn':s<t&&needCk(e)?' late':''),e.title);c.style.borderLeft='3px solid '+(ECC[e.cat]||ECC['기타']);b.appendChild(c)}});
   CP.slice(0,Math.max(0,2-L.length)).forEach(x=>b.appendChild(mk('span','chip cpay',cpShort(x.nm)+' '+(x.es?'약 ':'')+swon(x.a))));
   if(n>2)b.appendChild(mk('span','more','+'+(n-2)))}
-  b.onclick=()=>{sel=s;calAll=false;if(d.getMonth()!==m)cur=new Date(d.getFullYear(),d.getMonth(),1);render()};C.appendChild(b)}
+  b.onclick=()=>{sel=s;calAll=evo=false;if(d.getMonth()!==m)cur=new Date(d.getFullYear(),d.getMonth(),1);render()};C.appendChild(b)}
  const sd=prs(sel),dh=(sd.getMonth()+1)+'월 '+sd.getDate()+'일 ('+'일월화수목금토'[sd.getDay()]+')'+(sel===t?' · 오늘':'');
  const Dl=$('#dlist');Dl.innerHTML='';
+ $('#sch').classList.toggle('evm',!mv);
  if(mv&&calAll){rCalAll(ym,M);return}
  if(mv){const sm=sel.slice(0,7),MM=sm===ym?M:moneyDays(sm,calv),L=MM.R[sd.getDate()]||[],sum=L.reduce((a,x)=>a+x.a,0);$('#dtt').textContent=dh+(sum?' · '+CVN[calv]+' '+won(sum):'');
   const IL=(sm===ym?IM:incDays(sm)).R[sd.getDate()]||[];
@@ -113,8 +115,15 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
   IL.forEach(x=>{const r=mk('div','item cini'),w=mk('div','it');w.appendChild(mk('b','','💰 '+x.nm+' 입금'));w.appendChild(mk('div','tag',x.c));w.onclick=()=>openSheet('led',x.id);r.append(w,mk('div','amt in','+'+won(x.a)));Dl.appendChild(r)});
   return}
  $('#dtt').textContent=dh;
- const dl=ids.filter(id=>occurs(D[id],sel)),cp=(sel.slice(0,7)===ym?CPM:evPays(sel.slice(0,7)))[sd.getDate()]||[];if(!dl.length&&!cp.length)Dl.appendChild(mk('div','empty','이 날은 일정이 없어요.'));dl.forEach(id=>Dl.appendChild(item(id,sel)));
- cp.forEach(x=>{const r=mk('div','item cpi'),w=mk('div','it');w.appendChild(mk('b','',x.va?'🏠 '+x.nm+(x.es?' (예상)':''):'💳 '+x.nm+' 출금'));w.appendChild(mk('div','tag',x.va?(x.es?'예상 금액 · 낸 뒤 눌러서 확정하세요':'고정비 · 확정'):mmOf(prevYm(sel.slice(0,7)))+'월 사용분'+(x.bill?' · 실제 청구액':' · 앱 계산')+(x.sh?' · 주말이라 다음 영업일':'')+(x.wd?' · 문자에 적힌 출금일':'')));w.onclick=()=>{lmo=new Date(sd.getFullYear(),sd.getMonth(),1);openSheet('fx',x.id)};r.append(w,mk('div','amt',won(x.a)));Dl.appendChild(r)});
+ const dl=ids.filter(id=>occurs(D[id],sel)),cp=(sel.slice(0,7)===ym?CPM:evPays(sel.slice(0,7)))[sd.getDate()]||[],n=dl.length+cp.length;
+ const fill=Dl=>{if(!n)Dl.appendChild(mk('div','empty','이 날은 일정이 없어요.'));dl.forEach(id=>Dl.appendChild(item(id,sel)));
+ cp.forEach(x=>{const r=mk('div','item cpi'),w=mk('div','it');w.appendChild(mk('b','',x.va?'🏠 '+x.nm+(x.es?' (예상)':''):'💳 '+x.nm+' 출금'));w.appendChild(mk('div','tag',x.va?(x.es?'예상 금액 · 낸 뒤 눌러서 확정하세요':'고정비 · 확정'):mmOf(prevYm(sel.slice(0,7)))+'월 사용분'+(x.bill?' · 실제 청구액':' · 앱 계산')+(x.sh?' · 주말이라 다음 영업일':'')+(x.wd?' · 문자에 적힌 출금일':'')));w.onclick=()=>{lmo=new Date(sd.getFullYear(),sd.getMonth(),1);openSheet('fx',x.id)};r.append(w,mk('div','amt',won(x.a)));Dl.appendChild(r)})};
+ fill(Dl);
+ /* 11.54 고른 날의 일정을 달력 위 칸으로(결제·사용금액 합계 칸과 같은 높이). 휴대폰은 이 칸을 누르면 목록이 펼쳐지고 달력 아래 목록은 숨김, 넓은 화면은 오른쪽 목록 그대로 */
+ const S=$('#cvs');S.classList.add('one','ev');const nar=!matchMedia('(min-width:860px)').matches,op=evo&&n&&nar,go=n&&nar,b=mk(go?'button':'div','cvb'+(n?'':' no')+(op?' on':'')),h=mk('small','',dh+(sel===t?'의 일정':' 일정'));
+ if(n)h.appendChild(mk('em','',n+'건'+(go?(op?' ▴':' ▾'):'')));
+ b.append(h,mk('b','',n?[...dl.map(id=>D[id].title),...cp.map(x=>x.nm+(x.va?'':' 출금'))].join(' · '):'일정이 없어요'));
+ if(go){b.setAttribute('aria-expanded',!!op);b.onclick=()=>{evo=!evo;render()}}S.appendChild(b);if(op)fill($('#evl'));
  }
 function item(id,s,up){const e=D[id],key=keyOf(e,s),dn=(e.done||{})[key],r=mk('div','item'),c=mk('button','ck'+(dn?' on':''),dn?'✓':'');c.setAttribute('aria-label','완료 표시');c.onclick=()=>mark(id,key);
  const w=mk('div','it'+(dn?' dn':''));w.appendChild(mk('b','',(e.key?'★ ':'')+e.title));const tg=[tagOf(e),mShow(e.memo)].filter(Boolean).join(' · ');

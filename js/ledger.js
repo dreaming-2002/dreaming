@@ -260,8 +260,9 @@ let lhdo=(()=>{try{return localStorage.getItem('lhd')==='1'}catch(e){return fals
 function hbGen(T,note){$('#lhb').classList.add('hide');$('#lo').classList.add('hide');$('#lhs').classList.add('hide');const G=$('#lhg3');G.innerHTML='';
  T.forEach(t=>{const b=mk('button','hb'+(t.on?' on':'')+(t.cls?' '+t.cls:'')),v=mk('b');v.append((t.v<0?'−':'')+won(Math.abs(t.v)).replace(/원$/,''),mk('i','','원'));b.append(t.l&&t.l.nodeType?t.l:mk('small','',t.l),v);if(t.go)b.onclick=t.go;else b.style.cursor='default';G.appendChild(b)});
  $('#lhgn').textContent=note||'';$('#lhg').classList.remove('hide')}
-/* 11.9 수입 칸 '임금 | +기타' 두 칸 스위치 모양(사용자: ⇄만으론 누르는 건지 모름) — 누를 때마다 바뀜 */
-function incTg(el){el.classList.add('inct');el.replaceChildren(mk('span',incv==='w'?'on':'','임금'),mk('span',incv!=='w'?'on':'','+기타'));return el}
+/* 11.54 수입 칸 '임금 ● +기타' 동그라미 스위치(사용자: 글자만으론 버튼인 줄 모름) — 칸을 누를 때마다 좌우로 바뀜. incMv = 방금 눌러서 바뀐 때만 미끄러지게 */
+let incMv=false;
+function incTg(el){const a=incv!=='w';el.classList.add('inct');el.replaceChildren(mk('span',a?'':'on','임금'),mk('i','k'+(a?' r':'')+(incMv?' mv':'')),mk('span',a?'on':'','+기타'));return el}
 const hbW=(q,v)=>$(q).replaceChildren(won(v).replace(/원$/,''),mk('i','','원'));
 function lhdT(){if(lvw==='y')return;lhdo=!lhdo;try{localStorage.setItem('lhd',lhdo?'1':'0')}catch(e){}render()}
 function rHin(ym){const o=inSum(ym),E=$('#lin');E.innerHTML='';incTg($('#hbil'));hbW('#hbim',incT(o));$('#lhd').classList.toggle('hide',!lhdo);
@@ -304,7 +305,7 @@ const inBrk=o=>'임금 '+won(o.wage)+' · 기타 '+won(o.etc);
 /* v10.70 수입 보기: 임금만(incv='w') / 임금+기타(incv='a', 기본). 달력·가계부 위·월별 비교에 같이 적용, 이 기기에 기억 */
 let incv=(()=>{try{return localStorage.getItem('incv')==='w'?'w':'a'}catch(e){return 'a'}})();
 const incT=o=>incv==='w'?o.wage:o.tot,incN=()=>incv==='w'?'임금':'수입';
-function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}render()}
+function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}incMv=true;render();incMv=false}
 function incSw(){const s=mk('div','seg isw');[['w','임금만'],['a','임금+기타']].forEach(([k,t])=>{const b=mk('button',incv===k?'on':'',t);b.onclick=e=>{e.stopPropagation();setIncv(k)};s.appendChild(b)});return s}
 const relEtc=r=>/ 기타$/.test(r||''),fromOf=x=>relEtc(x.rel)?(x.shop?x.rel.replace(/ 기타$/,'')+' '+x.shop:x.rel):[x.rel,x.shop].filter(Boolean).join(' ');
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
