@@ -35,9 +35,9 @@ const rpBox=(t,h,cls)=>'<div class="rs '+(cls||'')+'"><h3>'+t+'</h3>'+h+'</div>'
    총지출 = 가계부 '사용금액'(고정비 + 카드 사용 + 별도 관리)과 같은 값. 분야별 합계도 이 합과 맞춤. */
 const RPC={fx:'#2F55B8',cd:'#5B9BE6',vx:'#C9821E'};
 function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
- if(it.ls||/대출|적금|상환/.test(n))return'대출·적금';
- if((g&&g.cat==='보험')||(!g&&INS_RX.test(n)))return'보험';
- if(g||/통신|인터넷|SK|KT|LG|U\+|휴대폰|핸드폰|넷플릭스|유튜브|티빙|웨이브|디즈니|구독|멤버십|렌탈|정수기/.test(n))return'통신·구독';
+ if(it.ls||it.kd==='ln'||it.kd==='sv'||/대출|적금|상환/.test(n))return'대출·적금';
+ if((g&&g.cat==='보험')||(!g&&insNm(it)))return'보험';
+ if(g||it.kd==='tel'||it.kd==='sub'||/통신|인터넷|SK|KT|LG|U\+|휴대폰|핸드폰|넷플릭스|유튜브|티빙|웨이브|디즈니|구독|멤버십|렌탈|정수기/.test(n))return'통신·구독';
  return'기타 고정비'}
 function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]||0)+a};let fx=0,cu=0,cp=0,vx=0,fp=0;
  fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clNm(it,ym,cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
