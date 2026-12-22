@@ -21,7 +21,7 @@ $('#dqb').onclick=()=>{const w=$('#dqw'),op=w.classList.contains('hide');if(!op)
 $('#dqs').onchange=rDet;$('#dr1').onchange=dqRng;$('#dr2').onchange=dqRng;$('#drx').onclick=()=>{$('#dr1').value='';$('#dr2').value='';if(dper==='r')dper='m';rDet()};
 $('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
 $('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};
-$('#fg').onchange=fgc;
+$('#fkd').onchange=()=>fkPick($('#fkd').value);$('#fmr').onclick=()=>{fkM=!fkM;fkVis()};
 $('#sc').onchange=()=>{if(mod==='sub'&&!edId&&!lkxT)$('#lkx').checked=$('#sc').value==='보험';insVis()};
 $('#ir').onchange=insVis;
 ['#lk','#lkx','#ipd','#lnev','#lnfx','#cdk','#sk','#kc'].forEach(q=>{const l=$(q)&&$(q).closest('label');if(l)l.classList.add('tg2')});
@@ -36,7 +36,6 @@ $('#lkx').onchange=()=>{lkxT=true;insVis()};
 $('#lnev').onchange=lnYN;
 $('#lnfx').onchange=lnYN;
 $('#ipd').onchange=()=>{if(mod==='sub'){$('#lkx').checked=!$('#ipd').checked}insVis()};
-$('#fn').addEventListener('input',()=>{if(mod==='fx'&&!edId&&!lkxT){$('#lkx').checked=INS_RX.test($('#fn').value);insVis()}});
 $$('#sg button').forEach(b=>b.onclick=()=>{if(b.dataset.sg==='all')sgv='all';else if(sgv==='all'){let k='ins';try{k=localStorage.getItem('sgf')||'ins'}catch(e){}sgv=k}sgSave();render()});
 $('#adx').onclick=()=>$('#addw').classList.remove('open');
 $('#addw').onclick=e=>{if(e.target.id==='addw')$('#addw').classList.remove('open')};
@@ -91,5 +90,5 @@ $('#dot').oninput=dotVis;
 $('#v').onchange=()=>{if($('#tg .kmb.on')){const ov=D[vidOf($('#v').value)];$('#o').value=ov&&ov.km||''}};
 $('#dpb').onclick=()=>{$('#dqpw').classList.toggle('hide');rDet()};// v10.99 기간은 버튼을 눌러야 펼침
 $('#dnf').onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};// v10.98 세부내역 고정비 빼기
-$('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시
+$('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),...(mod==='fx'?{kd:$('#fkd').value}:{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시
 $('#cdf').onchange=cdAuto;$('#fn').addEventListener('change',()=>{if(mod!=='cd'||$('#cdf').value!=='-')return;const g=kGuess($('#fn').value);if(g){$('#cdf').value=g;cdAuto()}});// v11.16 카드 자동결제 ↔ 가계부 카드 연결
