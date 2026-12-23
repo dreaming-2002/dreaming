@@ -158,7 +158,43 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
 function cfUndo(amt,shop,date){for(const m of [date.slice(0,7),prevYm(date.slice(0,7)),ymAdd(date.slice(0,7),1)])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)return[i,m]}return null}
 // 11.48 문자는 한 건씩 차례로 처리(두 폰 문자가 같이 쌓여 있을 때 서로 못 보고 둘 다 넣는 것 막기)
 let inbQ=Promise.resolve();const inbNext=d=>{inbQ=inbQ.then(()=>handleInbox(d)).catch(()=>{})};
-async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
+/* 11.58 부분취소(사용자 2026-12-23): 원래 결제 금액에서 취소된 만큼 빼고 t.rf=[{a:취소금액,d:취소일,r:원문}]로 남김(할부는 줄어든 총액을 다시 나눔)
+   자동 반영은 문자에 '부분취소'가 있고 같은 사용처의 결제가 딱 하나일 때만. 그 밖엔 위쪽 '카드 취소 문자' 알림에서 어느 결제인지 고름.
+   zCfg.cx = 반영한 취소 문자 표시(최근 30개) — 가족카드로 두 폰에 온 같은 취소 문자를 한 번만 반영 */
+const CXOLD='취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요',CXWHY='취소 문자예요. 가계부 위쪽 알림에서 원래 결제를 골라 주세요',CXBAD='취소 문자인데 금액을 읽지 못했어요';
+const cxHeld=m=>m.st==='review'&&m.src!=='bank'&&(m.why===CXOLD||(m.why==='카드 승인 문자로 읽지 못했어요'&&/취소/.test(m.text||'')));// 옛 버전이 보류한 취소 문자는 한 번 다시 처리
+const rfSum=x=>(x.rf||[]).reduce((a,v)=>a+(v.a||0),0),oAmt=x=>(x.hb?x.hb.t:x.amt)+rfSum(x);// 처음 결제한 금액
+const rfTx=x=>x.rf&&x.rf.length?'부분취소 −'+won(rfSum(x)):'';
+const cxShop=s=>kwN(s).replace(/^이랜드(몰|월드)/,'이랜드');// 이랜드몰 결제는 문자에 '이랜드월드'로도 옴
+const cxSame=(a,b)=>{const p=cxShop(a),q=cxShop(b);return!!p&&(p===q||twShop(p,q))};
+const cxKey=(r,shop)=>[r.date||TD(),r.amt,r.time||shop].join('|');
+function cxCand(r,text){const date=r.date||TD(),co=coKey(r.card),L=by('t').filter(k=>{const x=D[k];if(x.type!=='out'||!x.date||(x.hb&&x.hb.i!==1))return false;const g=dd(date,x.hb?x.hb.d:x.date),c=x.cn||'';return(x.hb?x.hb.t:x.amt)>=r.amt&&g>=0&&g<=90&&(!co||!c||c===co)});
+ // 문자에 취소일 말고 다른 날짜(원래 결제일)가 있으면 그 날짜 결제를 먼저
+ const md=[...cnorm(unInv(text)).matchAll(/(?<![\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g)].map(m=>P(+m[1])+'-'+P(+m[2])).filter(v=>v!==date.slice(5)),on=k=>md.includes((D[k].hb?D[k].hb.d:D[k].date).slice(5));
+ let same=L.filter(k=>cxSame(D[k].shop,r.shop));const hay=kwN(unInv(text)).replace(/이랜드(몰|월드)/g,'이랜드');
+ if(!same.length)same=L.filter(k=>{const q=cxShop(D[k].shop);return q.length>=3&&hay.includes(q)});// 사용처를 못 읽는 모양이면 글 안에 가게 이름이 있는 결제
+ const hit=same.filter(on);
+ return{same:hit.length?hit:same,all:L.sort((a,b)=>same.includes(b)-same.includes(a)||on(b)-on(a)||(D[a].date<D[b].date?1:-1))}}
+// 취소 반영(서버의 지금 내용 기준, 한 번만). 결과: 'ok' | 'dup'(이미 반영한 같은 문자) | 'no'(그새 지워졌거나 금액이 모자람)
+async function cxApply(id,r,shop,text,refs){const ks=hbOf(id).length?hbOf(id).sort((a,b)=>D[a].hb.i-D[b].hb.i):[id],z=ITEMS().doc('zCfg'),key=cxKey(r,shop);let out='no';
+ await fdb.runTransaction(async tx=>{out='no';const c=await tx.get(z),cx=(c.exists&&c.data().cx)||[],S=[];for(const k of ks)S.push(await tx.get(ITEMS().doc(k)));
+  if(cx.includes(key))out='dup';else if(S.every(s=>s.exists)){const X=S.map(s=>s.data()),x0=X[0],left=(x0.hb?x0.hb.t:x0.amt)-r.amt;
+   if(left>=0){out='ok';const n=X.length,e=Math.floor(left/n);X.forEach((x,i)=>{const f=ITEMS().doc(ks[i]);if(!left)tx.delete(f);else tx.set(f,{...x,amt:e+(i?0:left-e*n),...(x.hb?{hb:{...x.hb,t:left}}:{}),rf:[...(x.rf||[]),{a:r.amt,d:r.date||TD(),r:String(text||'').slice(0,300)}]})});tx.set(z,{cx:[...cx,key].slice(-30)},{merge:true})}}
+  if(out!=='no')refs.forEach(f=>tx.delete(f))});return out}
+const cxMsg=(x,a)=>'취소 문자를 반영했어요 · '+(x.shop||x.cat)+' '+won(x.hb?x.hb.t:x.amt)+' → '+won((x.hb?x.hb.t:x.amt)-a);
+// 전체 취소·결제 확인 취소도 반영했다는 표시를 남김(두 번째 폰 문자가 '짝 없음' 알림으로 뜨지 않게)
+const cxMark=(tx,key)=>tx.set(ITEMS().doc('zCfg'),{cx:[...((D['zCfg']||{}).cx||[]).filter(k=>k!==key),key].slice(-30)},{merge:true});
+let revDocs=[];
+function rCxAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};
+ revDocs.forEach(d=>{const m=d.data();if(m.why!==CXWHY&&m.why!==CXBAD)return;const r=parseCard(m.text),k=r?cxKey(r,r.shop):d.id;(G[k]=G[k]||{m,r,refs:[]}).refs.push(d.ref)});
+ const L=Object.values(G);if(!L.length)return;const w=mk('div','alert');w.appendChild(mk('b','','↩️ 카드 취소 문자 '+L.length+'건 · 어느 결제인지 골라 주세요'));
+ L.forEach(({m,r,refs})=>{const row=mk('div','arow'),s=mk('span','',r?(r.shop||'(사용처 미확인)')+' '+won(r.amt)+' 취소':String(m.text||'').replace(/\s+/g,' ').slice(0,60));if(r)s.appendChild(mk('small','',(r.date||TD()).slice(5).replace('-','/')+(r.time?' '+r.time:'')));
+  const sel=mk('select');sel.style.width='auto';sel.style.maxWidth='55%';const op=(v,t)=>{const o=mk('option','',t);o.value=v;sel.appendChild(o)};op('','결제 고르기');
+  if(r)cxCand(r,m.text).all.slice(0,15).forEach(k=>{const x=D[k];op(k,(x.hb?x.hb.d:x.date).slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.hb?x.hb.t:x.amt))});op('-','반영 안 함 (문자 지우기)');
+  sel.onchange=async()=>{const v=sel.value;if(!v)return;sel.disabled=true;try{if(v==='-'){await Promise.all(refs.map(f=>f.delete()));toast('취소 문자를 지웠어요.');return}
+   const t=cxMsg(D[v],r.amt),o=await cxApply(v,r,r.shop,m.text,refs);toast(o==='ok'?t:o==='dup'?'이미 반영한 취소예요.':'그 결제가 바뀌었어요. 다시 골라 주세요.');if(o==='no')render()}catch(e){toast('저장 실패: '+(e.code||e.message));render()}};
+  row.append(s,sel);w.appendChild(row)});$('#alerts').appendChild(w)}
+async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m)&&!cxHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
  try{
   if(m.src==='test'){await d.ref.delete();clearTimeout(tW);$('#inkeyi').textContent='✅ 연결 테스트 성공 · '+new Date().toLocaleTimeString('ko-KR');toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
   const ch=CHANNELS.find(c=>c.id===m.src);
@@ -177,16 +213,18 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
   if(adHard(m.text)){await d.ref.delete();return}
   if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?(/삼성/.test(m.text||'')?'ss':'kb'):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
-  const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold('카드 승인 문자로 읽지 못했어요');
+  const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold(/취소/.test(m.text||'')?CXBAD:'카드 승인 문자로 읽지 못했어요');
   const date=r.date||TD(),shop=r.shop&&!CARDNM.test(r.shop)?r.shop:'(사용처 미확인)';
-  if(r.cancel){const hg=by('t').find(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.hb.d,date))<=10});
-   if(hg){const K=hbOf(hg);await fdb.runTransaction(async tx=>{K.forEach(k=>tx.delete(ITEMS().doc(k)));tx.delete(d.ref)});toast('할부 취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 할부 '+K.length+'건을 지웠어요.');return}
+  if(r.cancel){const key=cxKey(r,shop);{const z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(key)){await d.ref.delete();return}}
+   if(r.part){const c=cxCand(r,m.text).same;if(c.length!==1)return hold(CXWHY);const t=cxMsg(D[c[0]],r.amt),o=await cxApply(c[0],r,shop,m.text,[d.ref]);if(o==='no')return hold(CXWHY);if(o==='ok')toast(t);return}
+   const hg=by('t').find(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.hb.d,date))<=10});
+   if(hg){const K=hbOf(hg);await fdb.runTransaction(async tx=>{K.forEach(k=>tx.delete(ITEMS().doc(k)));cxMark(tx,key);tx.delete(d.ref)});toast('할부 취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 할부 '+K.length+'건을 지웠어요.');return}
    const hit=by('t').find(k=>{const x=D[k];return x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10});
-   if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
+   if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
    {const hm=by('m').find(k=>{const x=D[k];return x.au==='lp'&&x.a===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.ym+'-'+P(x.d),date))<=10});
-    if(hm){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hm));tx.delete(d.ref)});toast('취소 문자를 반영해서 청주페이 '+shop+' '+won(r.amt)+'을 지웠어요.');return}}
-   {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
-   return hold('취소 문자인데 짝이 되는 승인 내역을 찾지 못했어요')}
+    if(hm){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hm));cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 청주페이 '+shop+' '+won(r.amt)+'을 지웠어요.');return}}
+   {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
+   return hold(CXWHY)}
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,LOCALPAY.test(m.text||''));if(h&&h.dup){await d.ref.delete();return}
    if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
@@ -194,8 +232,8 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m))||verOld())
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
   // 11.43 같은 날·금액·사용처라도 '같은 알림'(twSame)일 때만 버림 — 시각이 다르면 다른 결제라 따로 넣음(5분 이내면 위쪽 '중복 결제 의심' 알림에서 확인)
-  const dup=by('t').some(k=>{const x=D[k];return!x.hb&&x.amt===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
-  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),...(LOCALPAY.test(m.text||'')?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&x.hb.t===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
+  const dup=by('t').some(k=>{const x=D[k];return!x.hb&&oAmt(x)===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
+  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),...(LOCALPAY.test(m.text||'')?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
    if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':cat));return}}
   let added=false;
@@ -208,7 +246,7 @@ const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='rev
 function startInbox(){
  INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};rInbCfg();
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
- INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data()))))inbNext(c.doc)});rRev(s)},()=>{$('#inbst').textContent='규칙 게시 필요'})}
+ INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data())||cxHeld(c.doc.data()))))inbNext(c.doc)});rRev(s);{const n=revDocs.length;revDocs=s.docs.filter(d=>d.data().st==='review');if(loaded&&(n||revDocs.length))render()}},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
 /* 가족 폰 알림 시험(11.39): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
 $('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;

@@ -73,9 +73,14 @@ function cnorm(s){return s
  .replace(/(\d{1,2}\/\d{1,2})(\d{1,2}:\d{2})/g,'$1 $2')}
 const C_NOTAMT=/(누적|잔액|한도|잔여|포인트|적립|할인|캐시백|이용\s*가능|총)[^\n\d]{0,6}$/;
 function cardAmt(s){
+ /* 11.58 취소 문자: 원래 결제금액이 같이 적혀 있어도 '취소금액 N' · 'N원 취소' · '취소 N원'(둘 다면 작은 쪽)을 먼저 */
+ if(/취소/.test(s)){const lb=s.match(/취소\s*(?:요청\s*)?금액\s*[:：]?\s*([\d,]+)\s*원?/);if(lb&&+lb[1].replace(/,/g,'')>0)return lb;
+  const C=[/([\d,]+)\s*원[ \t]*(?:승인)?취소/,/취소[ \t]*[:：]?[ \t]*([\d,]+)\s*원/].map(q=>s.match(q)).filter(m=>m&&+m[1].replace(/,/g,'')>0&&!C_NOTAMT.test(s.slice(Math.max(0,m.index-12),m.index))).sort((a,b)=>a[1].replace(/,/g,'')-b[1].replace(/,/g,''));if(C.length)return C[0]}
  {const re=/([가-힣]{0,4})\s*금액\s*[:：]?\s*([\d,]{1,})\s*원?/g;let m;while((m=re.exec(s))){if(/누적|총|잔여|잔액|한도|할인|가능|결제예정/.test(m[1])||!(+m[2].replace(/,/g,'')>0))continue;const a=[m[0],m[2]];a.index=m.index;return a}}
  const re=/([\d,]{3,})\s*원/g;let m,first=null;while((m=re.exec(s))){if(!first)first=m;if(!C_NOTAMT.test(s.slice(Math.max(0,m.index-12),m.index)))return m}return first}
-function parseCard(t){const s=cnorm(unInv(t).replace(/\r/g,'').trim());if(!s)return null;
+/* 11.58 '부분취소'·'부분 승인취소'·'이용건' 글자는 '취소'로 맞춘 뒤 읽고, 부분취소인지는 part로 남김 */
+const C_PART=/(?:승인\s*)?(?:부분|일부)\s*(?:승인\s*|매출\s*)?취소/;
+function parseCard(t){const s0=cnorm(unInv(t).replace(/\r/g,'').trim());if(!s0)return null;const part=C_PART.test(s0),s=part?s0.replace(new RegExp(C_PART.source,'g'),' 취소 ').replace(/[ \t]*이용\s*건(?![가-힣])/g,' '):s0;
  const am=cardAmt(s);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
  const tm=s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/),tm2=tm?null:s.match(/(?<![\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/);
@@ -84,7 +89,7 @@ function parseCard(t){const s=cnorm(unInv(t).replace(/\r/g,'').trim());if(!s)ret
  let shop=cardShop(s,am);
  shop=shop.replace(/[\s\-(]*(자동납부|정기결제)\)?$/,'').trim()||shop;
  let date='';{const t2=tm||s.match(/(?:^|[\s(])(\d{1,2})\/(\d{1,2})(?![\d\/])/);if(t2&&!tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+t2[1]-1,+t2[2])-now>864e5)y--;date=y+'-'+P(+t2[1])+'-'+P(+t2[2])}}if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
- shop=shopClean(shop);return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:tm2?P(+tm2[1])+':'+tm2[2]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s)}}
+ shop=shopClean(shop);return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:tm2?P(+tm2[1])+':'+tm2[2]:'',shop,card:cd?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s),part}}
 /* v10.8 카드 할부: 총액을 n개월로 나눠 매달 같은 날짜로 1건씩(첫 달에 남는 원 단위). hb={g:묶음id,i,n,t:총액,d:원래 날짜} */
 const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
 function hbSplit(doc,n,base){const t=doc.amt,each=Math.floor(t/n),L=[];for(let i=0;i<n;i++)L.push([base+'h'+(i+1),{...doc,amt:each+(i===0?t-each*n:0),date:step(doc.date,i,'month',1),hb:{g:base,i:i+1,n,t,d:doc.date},memo:[doc.memo,(i+1)+'/'+n+'회 할부'].filter(Boolean).join(' · ')}]);return L}
@@ -128,8 +133,9 @@ function saveBatch(){const ok=pbRows.filter(r=>r.on&&r.cat),miss=pbRows.filter(r
 $('#prs').onclick=()=>{const t=$('#pt').value;if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);$('#c').value=r?r.c:'급여';toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}const segs=splitMsgs(t);
  if(segs.length>1){const rows=segs.map(parseCard).filter(r=>r&&!r.cancel).map(r=>({amt:r.amt,shop:r.shop,date:r.date||TD(),cat:guessCat(r.shop)}));if(!rows.length){toast('금액을 찾지 못했어요.');return}renderBatch(rows);toast(rows.length+'건을 인식했어요. 분류를 확인하고 저장하세요.');return}
  $('#pbl').innerHTML='';const r=parseCard(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
+ if(r.part){const c=cxCand(r,t).same;if(c.length===1){const ms=cxMsg(D[c[0]],r.amt);cxApply(c[0],r,r.shop,t,[]).then(o=>{toast(o==='ok'?ms:o==='dup'?'이미 반영한 취소예요.':'그 결제가 바뀌었어요. 다시 해 주세요.');if(o!=='no')closeSheet()}).catch(e=>toast('저장 실패: '+(e.code||e.message)));return}}
  setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
- toast(r.cancel?'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
+ toast(r.cancel?r.part?'부분취소 문자예요. 원래 결제를 찾아 취소된 만큼 금액을 줄여 주세요.':'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
 const vxList=ym=>by('m').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(x=>x.ym===ym&&!(x.mv&&D[x.mv])).sort((a,b)=>a.d-b.d);// 11.50 고정비로 옮긴 관리비(mv=고정비 id)는 숨김(기록은 그대로, 그 고정비를 지우면 다시 보임)
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
@@ -469,7 +475,7 @@ function rDetDays(ym,yr,P1){const pf=x=>perOk(x,ym,yr);
   const hr=mk('div','dds');if(out)hr.appendChild(mk('span','','−'+won(out)));if(inc)hr.appendChild(mk('span','in','+'+won(inc)));hh.append(hl,hr);box.appendChild(hh);
   L.forEach(x=>{const r=mk('div','ddi uic'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(inn?(fromOf(x)||x.cat):(x.shop||x.cat))));
    const tg=mk('div','tag');if(!inn)tg.appendChild(mk('span','ddc',x.cat));else tg.appendChild(mk('span','ddc in','수입'));
-   const nt=[inn?x.cat:'',x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
+   const nt=[inn?x.cat:'',x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
    r.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));box.appendChild(r)});
   Dl.appendChild(box)});
  if(R.length>400)Dl.appendChild(mk('div','empty','최근 400건만 보여요. 위에서 기간을 좁혀 보세요.'))}
@@ -492,7 +498,7 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출 · 큰 금액부터'));hd.appendChild(hl);Dl.appendChild(hd);
  if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));return}
  R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi uic'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.shop||x.cat)));
-  const tg=mk('div','tag');tg.append(mk('span','ddc',x.cat),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':''].filter(Boolean).join(' · ')));w.appendChild(tg);
+  const tg=mk('div','tag');tg.append(mk('span','ddc',x.cat),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ')));w.appendChild(tg);
   w.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt',won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
 /* v10.69 '월별 비교' 보기(10.70 이름 바꿈, 10.81 '자금 흐름' — 보고서 버튼도 여기로): 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */
@@ -583,12 +589,12 @@ function twSame(x,text){const a=twP(x),b=parseCard(text||'');if(!a||!b)return tr
 /* 확인할 짝: 같은 날·금액·사용처(잘린 이름 포함)인데 시각이 5분 이내이거나 시각을 모르는 것(직접 입력). 시각이 5분 넘게 다르면 따로 산 것으로 봄. dk=[id] = '둘 다 맞아요'로 확인한 짝 */
 const twShop=(a,b)=>{const p=kwN(a),q=kwN(b);return!!p&&!!q&&(p===q||(Math.min(p.length,q.length)>=3&&(p.startsWith(q)||q.startsWith(p))))};
 function twList(){const lim=ymd(new Date(Date.now()-60*864e5)),G={},L=[],used=new Set();
- by('t').forEach(i=>{const x=D[i];if(x.type!=='out'||x.hb||!(x.amt>0)||!x.date||x.date<lim)return;(G[x.date+'|'+x.amt]=G[x.date+'|'+x.amt]||[]).push(i)});
+ by('t').forEach(i=>{const x=D[i];if(x.type!=='out'||x.hb||!(x.amt>0)||!x.date||x.date<lim)return;const k=x.date+'|'+oAmt(x);(G[k]=G[k]||[]).push(i)});
  Object.values(G).filter(g=>g.length>1).forEach(g=>g.forEach((i,n)=>g.slice(n+1).forEach(j=>{const x=D[i],y=D[j];if(used.has(i)||used.has(j)||!twShop(x.shop,y.shop)||(x.dk||[]).includes(j)||(y.dk||[]).includes(i))return;
   const a=(twP(x)||{}).time,b=(twP(y)||{}).time;if(a&&b&&Math.abs(twMin(a)-twMin(b))>5)return;used.add(i);used.add(j);L.push([i,j])})));
  return L.sort((a,b)=>D[a[0]].date<D[b[0]].date?1:-1)}
 // 남길 것: 알림 원문이 있는 쪽 > 분류를 고른 쪽 > 메모가 있는 쪽. 지우는 쪽에만 있는 분류·메모는 옮겨 줌
-function twDel(i,j){const sc=x=>(x.raw?4:0)+(x.cat&&x.cat!=='미분류'?2:0)+(x.memo?1:0);const[k,r]=sc(D[j])>sc(D[i])?[j,i]:[i,j],o={...D[k]},x=D[r];let ch=false;
+function twDel(i,j){const sc=x=>(x.rf?8:0)+(x.raw?4:0)+(x.cat&&x.cat!=='미분류'?2:0)+(x.memo?1:0);const[k,r]=sc(D[j])>sc(D[i])?[j,i]:[i,j],o={...D[k]},x=D[r];let ch=false;
  if(o.cat==='미분류'&&x.cat&&x.cat!=='미분류'){o.cat=x.cat;ch=true}if(!o.memo&&x.memo){o.memo=x.memo;ch=true}
  delBackup();if(ch)persist(k,o);persist(r,null);toast('한 건만 남겼어요. '+(o.shop||'')+' '+won(o.amt))}
 function rTwinAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const L=twList();if(!L.length)return;const w=mk('div','alert twa');
