@@ -102,7 +102,11 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
  const nC=Math.ceil((new Date(y,m+1,0).getDate()+new Date(y,m,1).getDay())/7)*7; /* v10.71 다음 달만 있는 줄은 빼서 한 화면에 */
  for(let i=0;i<nC;i++){const d=new Date(f);d.setDate(f.getDate()+i);const s=ymd(d);
   const b=mk('button','day'+(d.getMonth()!==m?' out':'')+(s===t?' today':'')+(s===sel?' sel':'')+(d.getDay()===0?' sun':d.getDay()===6?' sat':''));b.appendChild(mk('span','n',d.getDate()));
-  if(mv){const L=d.getMonth()===m&&M.R[d.getDate()];if(L){const sum=L.reduce((a,x)=>a+x.a,0);b.classList.add('has');b.style.setProperty('--h',Math.round(5+25*Math.sqrt(Math.max(0,sum)/mx))+'%');b.appendChild(moS('mo',(L.some(x=>x.es)?'약 ':'')+swon(sum)));if(L.length>1)b.appendChild(mk('span','mn',L.length+'건'))}{const IN=d.getMonth()===m&&IM.R[d.getDate()];if(IN){b.classList.add('inc');b.appendChild(moS('mi','+'+swon(IN.reduce((a,x)=>a+x.a,0))))}}}
+  if(mv){const L=d.getMonth()===m&&M.R[d.getDate()],IN=d.getMonth()===m&&IM.R[d.getDate()];
+   /* 11.60 위에서부터 날짜 → 입금 → 출금 → 건수. 건수가 없는 날도 빈 줄을 두어 출금 금액이 늘 같은 높이에 오게 함(사용자 2026-12-23) */
+   if(IN){b.classList.add('inc');b.appendChild(moS('mi','+'+swon(IN.reduce((a,x)=>a+x.a,0))))}
+   if(L){const sum=L.reduce((a,x)=>a+x.a,0);b.classList.add('has');b.style.setProperty('--h',Math.round(5+25*Math.sqrt(Math.max(0,sum)/mx))+'%');b.appendChild(moS('mo',(L.some(x=>x.es)?'약 ':'')+swon(sum)))}
+   if(L||IN)b.appendChild(mk('span','mn',L&&L.length>1?L.length+'건':''))}
   else{const L=ids.filter(id=>occurs(D[id],s)),CP=d.getMonth()===m&&CPM[d.getDate()]||[],n=L.length+CP.length;
   L.slice(0,2).forEach(id=>{const e=D[id],dn=(e.done||{})[keyOf(e,s)];{const c=mk('span','chip'+(dn?' dn':s<t&&needCk(e)?' late':''),e.title);c.style.borderLeft='3px solid '+(ECC[e.cat]||ECC['기타']);b.appendChild(c)}});
   CP.slice(0,Math.max(0,2-L.length)).forEach(x=>b.appendChild(mk('span','chip cpay',cpShort(x.nm)+' '+(x.es?'약 ':'')+swon(x.a))));
