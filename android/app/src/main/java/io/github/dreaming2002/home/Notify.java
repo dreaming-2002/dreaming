@@ -14,6 +14,9 @@ import java.util.regex.Pattern;
 final class Notify {
     private static final String CH = "sent";
     private static final Pattern AMT = Pattern.compile("(\\d{1,3}(,\\d{3})+|\\d+)\\s*원");
+    private static final Pattern WON = Pattern.compile("\\d\\s*원");
+    private static final Pattern NOT_AMT = Pattern.compile("(누적|잔액|한도|잔여|수수료|총)[^\\n\\d]{0,8}[\\d,]+\\s*원");
+    private static final Pattern FAMT = Pattern.compile("((US\\$|HK\\$|\\$|¥|€|£|(?<![A-Za-z])[A-Z]{3})\\s*\\d[\\d,]*(\\.\\d+)?)|(\\d[\\d,]*(\\.\\d+)?\\s*(USD|JPY|EUR|GBP|CNY|달러|엔|유로|위안))");
     private static int id = 1000;
 
     static boolean on(Context c) { return Prefs.sp(c).getBoolean("ntf", true); }
@@ -51,6 +54,11 @@ final class Notify {
 
     /** 승인 금액(잔액·누적 말고 첫 금액) */
     static String amount(String t) {
+        // 해외결제(웹 11.59): 누적 말고 원화 금액이 없으면 외화 금액 그대로 "USD 12.99"
+        if (!WON.matcher(NOT_AMT.matcher(t).replaceAll("")).find()) {
+            Matcher f = FAMT.matcher(t);
+            if (f.find()) return f.group().trim();
+        }
         Matcher m = AMT.matcher(t.replace("잔액", "\n잔액"));
         return m.find() ? m.group(1) + "원" : "";
     }

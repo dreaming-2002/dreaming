@@ -190,3 +190,9 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .tli.ckr>span:nth-child(2){flex:1;text-align:left;white-space:normal}
 .ssw label{min-width:0;white-space:nowrap}
 @media(max-width:379px){.unr{gap:6px}.unr select{padding:0 19px 0 8px;letter-spacing:-.4px;background-position:right 7px center,0 0}.ssw{padding-left:11px}.ssw label{gap:8px;letter-spacing:-.4px}.ssw select{padding:0 23px 0 11px;letter-spacing:-.4px}.ssw label small,.ssw label .hint{letter-spacing:-.8px}}
+
+/* 11.59 폭이 좁은 휴대폰(360px): 위쪽 세 칸 글씨·세부내역 버튼 줄·합계가 칸 밖으로 넘치지 않게 */
+@media(max-width:379px){#lhb .hb3 .hb small:not(.inct),#lhg .hb3 .hb small:not(.inct){letter-spacing:-.9px}.hero small.inct,.cvs small.inct{gap:2px;letter-spacing:-1px}.hero small.inct .k,.cvs small.inct .k{width:27px}.hero small.inct .k.r::after,.cvs small.inct .k.r::after{transform:translateX(10px)}
+.hero .hdf{letter-spacing:-.5px}#dsv button{padding:8px 6px;font-size:13px;letter-spacing:-.4px}.dtr{gap:5px}.dtr #dnf{padding:6px 7px;letter-spacing:-.5px}.dtr #dqb{padding-left:9px;padding-right:9px}
+.cdn+.cth b{font-size:17px;white-space:nowrap}.cdn+.cth .ctd{letter-spacing:-.5px;white-space:nowrap}}
+.rva .arow{flex-wrap:wrap;justify-content:flex-start}.rva .arow>span{flex:1 1 100%;overflow-wrap:anywhere}

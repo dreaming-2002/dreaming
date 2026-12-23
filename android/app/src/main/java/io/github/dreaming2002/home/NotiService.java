@@ -22,6 +22,8 @@ public class NotiService extends NotificationListenerService {
     static final Set<String> KAKAO = new HashSet<>(Arrays.asList("com.kakao.talk"));
     /** 카드 앱 푸시로 볼 결제 글: 금액 + 승인·결제·취소 (+ 결제예정 청구·대금·명세서, 10.67) */
     static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용|청구|대금|명세서|자동납부)|(승인|결제|취소|사용|청구|대금|명세서|자동납부)[\\s\\S]*?\\d[\\d,]*\\s*원");
+    /** 해외결제(웹 11.59): 원화 금액이 없는 외화 승인·취소 글 — "USD 12.99", "12.99달러", "US$ 20" */
+    static final java.util.regex.Pattern FRN = java.util.regex.Pattern.compile("(?=[\\s\\S]*(승인|결제|취소|사용|이용))[\\s\\S]*?((US\\$|HK\\$|\\$|¥|€|£|(?<![A-Za-z])(USD|JPY|EUR|GBP|CNY|RMB|HKD|TWD|THB|VND|SGD|AUD|CAD|PHP|IDR|MYR|CHF|NZD))\\s*\\d|\\d\\s*(USD|JPY|EUR|GBP|CNY|RMB|HKD|TWD|THB|VND|SGD|AUD|CAD|PHP|IDR|MYR|CHF|NZD|달러|엔|유로|위안)(?![가-힣A-Za-z]))");
     /** 광고 문자(11.1): (광고)·수신거부·080 번호가 있으면 보내지 않음 */
     static final java.util.regex.Pattern AD = java.util.regex.Pattern.compile("[(\\[]\\s*광고\\s*[)\\]]|^\\s*광고|수신\\s*거부|무료\\s*거부|080[\\s-]?\\d{3,4}[\\s-]?\\d{4}", java.util.regex.Pattern.MULTILINE);
 
@@ -59,7 +61,7 @@ public class NotiService extends NotificationListenerService {
 
         String src = null;
         // 11.1 모든 카드사를 읽게 되면서: 카드 글은 금액+결제 말이 있어야 하고, 광고는 안 보냄
-        boolean pay = PAY.matcher(all).find() && !AD.matcher(all).find();
+        boolean pay = (PAY.matcher(all).find() || FRN.matcher(all).find()) && !AD.matcher(all).find();
         if (msg && Prefs.on(this, "sms") && pay && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
         // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
         else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";

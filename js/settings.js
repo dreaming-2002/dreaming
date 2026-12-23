@@ -97,7 +97,7 @@ const adSoft=t=>{const s=unInv(t);return /이벤트|캐시백|혜택|경품|응�
 const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.includes('?')?'&':'?')+'key='+encodeURIComponent(inbCfg.key)+'&src='+src+'&from='+(from||''):'';
 function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';if(document.activeElement!==$('#inpush'))$('#inpush').value=inbCfg.push||'';
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY를 바꾸고, 폰마다 "이 폰 앱에 연결"을 다시 눌러야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
- $('#inbst').textContent=inbCfg.key&&inbCfg.relay?'연결 준비됨':'설정 필요';
+ $('#inbst').textContent=!(inbCfg.key&&inbCfg.relay)?'설정 필요':revDocs.length?'확인할 문자 '+revDocs.length+'건':'연결 준비됨';
  const B=$('#inchan');B.innerHTML='';rAppBox();
  CHANNELS.forEach(c=>{const r=mk('div','chn'),h=mk('div','chh'),on=!!inbCfg.on[c.id];
   const tg=mk('button','chs'+(on?' on':''),on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on2:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
@@ -118,7 +118,7 @@ function rAppBox(){const B=$('#appbox');if(!B)return;B.innerHTML='';const ok=!!(
 // 'https://script.google.com/macros/s/긴ID/exec?key=..&src=sms' → 'script.google.com/…/exec · sms'
 function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
  L.forEach(d=>{const m=d.data(),r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(m.text||'').replace(/\s+/g,' ').slice(0,60)));w.appendChild(mk('div','tag',(m.why||'')+' · '+(m.src||'')));
-  const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>{setView('led');lvw='d';openSheet('led');$('#ptd').open=true;$('#pt').value=m.text||'';$('#prs').click()};del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}
+  const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>revAdd(m.text,[d.ref]);del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}
 /* 옛 화면 차단(v10.50): 예전 버전은 meta/inbox의 on을 보고, 새 버전은 on2를 봄. on은 모두 꺼 둠 →
    새로고침 안 한 옛 화면은 문자를 '채널 꺼짐'으로 보류만 하고 가계부엔 못 넣음 → 새 버전이 그 보류 문자를 이어서 처리 */
 const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
@@ -185,6 +185,25 @@ const cxMsg=(x,a)=>'취소 문자를 반영했어요 · '+(x.shop||x.cat)+' '+wo
 // 전체 취소·결제 확인 취소도 반영했다는 표시를 남김(두 번째 폰 문자가 '짝 없음' 알림으로 뜨지 않게)
 const cxMark=(tx,key)=>tx.set(ITEMS().doc('zCfg'),{cx:[...((D['zCfg']||{}).cx||[]).filter(k=>k!==key),key].slice(-30)},{merge:true});
 let revDocs=[];
+/* 11.59 읽지 못한 문자를 위쪽 '확인할 것'에도 보이기(예전엔 설정 안에만 있어 빠진 지출을 모름, 사용자 2026-12-23). 광고·안내로 보류한 것은 설정에만 둠 */
+const FXWHY='해외결제 문자예요. 원화 금액을 넣어 주세요',FXCX='해외결제 취소 문자예요. 원래 내역을 확인해 주세요',ERRWHY='처리 오류';
+function revAdd(text,refs){setView('led');lvw='d';openSheet('led');const q=frnOf(text);inbPend={refs,raw:String(text||'').slice(0,400),...(q?{frn:q.frn}:{})};$('#ptd').open=!q;$('#pt').value=text||'';$('#prs').click()}
+function rRevAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};
+ revDocs.forEach(d=>{const m=d.data(),w=m.why||'';if(w===CXWHY||w===CXBAD||w.startsWith('광고·안내'))return;const q=frnOf(m.text),k=q?[q.frn,q.shop,q.date,q.time,q.cancel].join('|'):kwN(unInv(m.text));(G[k]=G[k]||{m,q,refs:[]}).refs.push(d.ref)});
+ const L=Object.values(G);if(!L.length)return;const w=mk('div','alert rva');w.appendChild(mk('b','','📩 가계부에 못 넣은 문자 '+L.length+'건 · 확인해 주세요'));
+ L.forEach(({m,q,refs})=>{const y=m.why||'',row=mk('div','arow'),s=mk('span','',q?'🌐 '+q.shop+' '+q.frn+(q.cancel?' 취소':''):unInv(m.text).replace(/\[Web발신\]/g,'').replace(/\s+/g,' ').trim().slice(0,70)||'(빈 문자)');
+  s.appendChild(mk('small','',q?(q.date||TD()).slice(5).replace('-','/')+(q.time?' '+q.time:'')+' · '+(q.cancel?'가계부에 넣었다면 그 내역을 지워 주세요':'원화 금액을 넣어 주세요'):y));row.appendChild(s);
+  // 고친 뒤 다시 읽으면 되는 것(보험사·카드 등록 등)은 '다시 읽기', 나머지는 입력창으로
+  if(q?!q.cancel:true){const again=!q&&(/^(보험 출금|카드값 출금|결제예정 문자)/.test(y)||y.startsWith(ERRWHY)||y===OFFWHY),b=mk('button','',again?'다시 읽기':q?'금액 넣기':'직접 넣기');
+   b.onclick=()=>{if(!again)return revAdd(m.text,refs);refs.forEach(f=>f.update({st:firebase.firestore.FieldValue.delete()}).catch(()=>{}));toast('다시 읽는 중이에요.')};row.appendChild(b)}
+  const x=mk('button','','지우기');x.onclick=()=>{if(!x.dataset.arm){x.dataset.arm='1';x.textContent='정말 지우기?';return}refs.forEach(f=>f.delete().catch(e=>toast('지우지 못했어요: '+(e.code||e.message))))};row.appendChild(x);w.appendChild(row)});$('#alerts').appendChild(w)}
+/* 11.59 처리하는 순간 인터넷이 끊긴 문자: 보류하지 않고 두었다가, 다시 연결되면(또는 30초·1분·2분…10분 뒤) 서버의 지금 내용으로 다시 처리.
+   옛 버전이 '처리 오류'로 보류한 문자는 앱을 열 때 한 번 다시 처리(errHeld) */
+const netErr=e=>navigator.onLine===false||/unavailable|deadline|network|offline|aborted|cancelled|exhausted|failed to fetch/i.test(((e&&e.code)||'')+' '+((e&&e.message)||''));
+const inbWait=new Map(),errSeen=new Set(),errHeld=d=>{const m=d.data();return m.st==='review'&&String(m.why||'').startsWith(ERRWHY)&&!errSeen.has(d.id)};
+function inbGo(id){const w=inbWait.get(id);if(!w||w.busy)return;clearTimeout(w.t);w.ref.get({source:'server'}).then(s=>{if(inbWait.get(id)!==w)return;if(!s.exists){inbWait.delete(id);return}w.busy=true;inbNext(s)}).catch(()=>inbRetry(w.ref))}
+function inbRetry(ref){const w=inbWait.get(ref.id)||{ref,n:0};clearTimeout(w.t);w.busy=false;w.t=setTimeout(()=>inbGo(ref.id),[30,60,120,300,600][Math.min(w.n,4)]*1e3);w.n++;inbWait.set(ref.id,w)}
+window.addEventListener('online',()=>[...inbWait.keys()].forEach(inbGo));
 function rCxAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};
  revDocs.forEach(d=>{const m=d.data();if(m.why!==CXWHY&&m.why!==CXBAD)return;const r=parseCard(m.text),k=r?cxKey(r,r.shop):d.id;(G[k]=G[k]||{m,r,refs:[]}).refs.push(d.ref)});
  const L=Object.values(G);if(!L.length)return;const w=mk('div','alert');w.appendChild(mk('b','','↩️ 카드 취소 문자 '+L.length+'건 · 어느 결제인지 골라 주세요'));
@@ -194,7 +213,7 @@ function rCxAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const
   sel.onchange=async()=>{const v=sel.value;if(!v)return;sel.disabled=true;try{if(v==='-'){await Promise.all(refs.map(f=>f.delete()));toast('취소 문자를 지웠어요.');return}
    const t=cxMsg(D[v],r.amt),o=await cxApply(v,r,r.shop,m.text,refs);toast(o==='ok'?t:o==='dup'?'이미 반영한 취소예요.':'그 결제가 바뀌었어요. 다시 골라 주세요.');if(o==='no')render()}catch(e){toast('저장 실패: '+(e.code||e.message));render()}};
   row.append(s,sel);w.appendChild(row)});$('#alerts').appendChild(w)}
-async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m)&&!cxHeld(m))||verOld())return;const hold=(why)=>d.ref.update({st:'review',why}).catch(()=>{});
+async function handleInbox(d){const m=d.data();const eh=errHeld(d);if((m.st&&!offHeld(m)&&!cxHeld(m)&&!eh)||verOld())return;if(eh)errSeen.add(d.id);const hold=(why)=>m.st==='review'&&m.why===why?null:d.ref.update({st:'review',why}).catch(()=>{});
  try{
   if(m.src==='test'){await d.ref.delete();clearTimeout(tW);$('#inkeyi').textContent='✅ 연결 테스트 성공 · '+new Date().toLocaleTimeString('ko-KR');toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
   const ch=CHANNELS.find(c=>c.id===m.src);
@@ -213,6 +232,12 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m)&&!cxHeld(m)
   if(adHard(m.text)){await d.ref.delete();return}
   if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?(/삼성/.test(m.text||'')?'ss':'kb'):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
+  /* 11.59 해외결제(외화): 원화 금액을 모르니 위쪽 알림에서 넣게 함. 이미 넣은 결제의 같은 문자(두 번째 폰)는 버리고, 취소는 짝이 하나면 지움 */
+  {const q=frnOf(m.text);if(q){const qd=q.date||TD(),same=by('t').filter(k=>{const x=D[k];return x.frn===q.frn&&cxSame(x.shop,q.shop)});
+   if(!q.cancel){if(same.some(k=>D[k].date===qd&&(()=>{const o=frnOf(D[k].raw||'');return!o||!o.time||!q.time||Math.abs(twMin(o.time)-twMin(q.time))<=5})())){await d.ref.delete();return}return hold(FXWHY)}
+   const key=[qd,q.frn,q.time||q.shop].join('|'),z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(key)){await d.ref.delete();return}
+   const c=same.filter(k=>{const g=dd(qd,D[k].date);return g>=0&&g<=90});if(c.length!==1)return hold(FXCX);
+   const x=D[c[0]];await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(c[0]));cxMark(tx,key);tx.delete(d.ref)});toast('해외결제 취소를 반영해서 '+x.shop+' '+won(x.amt)+' 내역을 지웠어요.');return}}
   const r=isCardMsg(m.text)?parseCard(m.text):null;if(!r)return hold(/취소/.test(m.text||'')?CXBAD:'카드 승인 문자로 읽지 못했어요');
   const date=r.date||TD(),shop=r.shop&&!CARDNM.test(r.shop)?r.shop:'(사용처 미확인)';
   if(r.cancel){const key=cxKey(r,shop);{const z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(key)){await d.ref.delete();return}}
@@ -241,12 +266,13 @@ async function handleInbox(d){const m=d.data();if((m.st&&!offHeld(m)&&!cxHeld(m)
    nid=id;if(added)tx.set(ITEMS().doc(id),nd={type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),...(LOCALPAY.test(m.text||'')?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})});tx.delete(d.ref)});
   if(added&&!D[nid])D[nid]=nd;/* 11.48 서버에서 돌아오기 전에 다음 문자가 비교할 수 있게 */
   if(added)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':cat))}
- catch(e){hold('처리 오류: '+e.message)}}
+ catch(e){if(netErr(e)){inbRetry(d.ref);return}hold(ERRWHY+': '+e.message)}
+ finally{const w=inbWait.get(d.id);if(w&&w.busy)inbWait.delete(d.id)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
  INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};rInbCfg();
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'});
- INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data())||cxHeld(c.doc.data()))))inbNext(c.doc)});rRev(s);{const n=revDocs.length;revDocs=s.docs.filter(d=>d.data().st==='review');if(loaded&&(n||revDocs.length))render()}},()=>{$('#inbst').textContent='규칙 게시 필요'})}
+ INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data())||cxHeld(c.doc.data()))))inbNext(c.doc)});rRev(s);{const n=revDocs.length;revDocs=s.docs.filter(d=>d.data().st==='review');if(inbCfg.key&&inbCfg.relay)$('#inbst').textContent=revDocs.length?'확인할 문자 '+revDocs.length+'건':'연결 준비됨';if(loaded&&(n||revDocs.length))render()}},()=>{$('#inbst').textContent='규칙 게시 필요'})}
 $('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
 /* 가족 폰 알림 시험(11.39): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
 $('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
