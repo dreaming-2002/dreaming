@@ -196,3 +196,7 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .hero .hdf{letter-spacing:-.5px}#dsv button{padding:8px 6px;font-size:13px;letter-spacing:-.4px}.dtr{gap:5px}.dtr #dnf{padding:6px 7px;letter-spacing:-.5px}.dtr #dqb{padding-left:9px;padding-right:9px}
 .cdn+.cth b{font-size:17px;white-space:nowrap}.cdn+.cth .ctd{letter-spacing:-.5px;white-space:nowrap}}
 .rva .arow{flex-wrap:wrap;justify-content:flex-start}.rva .arow>span{flex:1 1 100%;overflow-wrap:anywhere}
+/* 11.60 달력 결제·사용금액: 줄 높이를 고정해 출금 금액이 모든 칸에서 같은 높이(입금은 그 위, 건수가 없으면 빈 줄) */
+.cal.money .day{padding:2px 1px 3px}
+.cal.money .day .mi,.cal.money .day .mo,.cal.money .day .mn{order:0;flex:none;margin-top:0}.cal.money .day .n+span{margin-top:auto}
+.cal.money .day .mi{line-height:12px}.cal.money .day .mo,.cal.money .day.inc:not(.has) .mi{line-height:15px}.cal.money .day .mn{height:11px;line-height:11px}
