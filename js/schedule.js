@@ -62,7 +62,7 @@ function evPays(ym){const R=cardPays(ym);fxList(ym).forEach(({it,v})=>{if(!it.va
 function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1),R={},nd=[];let tot=0;
  const add=(d,o)=>{d=Math.min(Math.max(1,+d||1),last);(R[d]||(R[d]=[])).push(o);tot+=o.a};const FL=fxList(ym);
  FL.forEach(({it,v})=>{const cd=it.g==='card';
-  if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}return}
+  if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}/* 11.59 카드할인·알림서비스는 날짜 칸엔 안 넣고 월 합계에서만(사용자 2026-12-23) */const j=clAdj(it,ym);if(j){nd.push({nm:it.nm+' '+clNm(it,ym,j),a:j,ty:'fx',id:it.id,adj:clNm(it,ym,j),tg:'결제 마감 · '+mmOf(ymAdd(ym,1))+'월 실제 결제금액과 차이'});tot+=j}return}
   if(mode==='pay'&&pcAt(it,ym)&&cAct(D[pcAt(it,ym)],ymAdd(ym,1)))return;
   const a=mode==='use'?useOf(it,v,ym):cd?payOf(it,v,ym):cfAmt(it,v,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):{d:v.d},bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.sh?' · '+v.d+'일이 주말이라 다음 영업일':'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(pcAt(it,ym)?'카드 · '+D[pcAt(it,ym)].nm+' · ':'')+(v.es?'예상 금액 · ':'')+'고정비',fx:!cd,es:v.es})});
  if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcAt(it,pm);if(!ci||!(cfAmt(it,v,pm)>0))return;const c=D[ci],cv=cAct(c,ym);
@@ -75,24 +75,24 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
 /* v10.69 결제/사용 합계를 누르면 그 달 전체 목록: 금액순·날짜순, 고정비 빼기 (설정은 이 기기에 기억) */
 let evo=false;/* 11.54 일정 보기: 달력 위 '오늘의 일정' 칸을 눌러 목록을 펼쳤는지(다른 날을 누르면 접힘) */
 let calAll=false,cals=(()=>{try{return localStorage.getItem('cals')||'a'}catch(e){return 'a'}})(),calnf=(()=>{try{return localStorage.getItem('calnf')==='1'}catch(e){return false}})();
-function rCalAll(ym,M){const Dl=$('#dlist');Dl.innerHTML='';const all=[];Object.entries(M.R).forEach(([d,L])=>L.forEach(x=>all.push({...x,d:+d})));M.nd.forEach(x=>all.push({...x,d:0,tg:'카드 · 날짜 없는 사용분'}));
- const L=all.filter(x=>!(calnf&&x.fx)).sort((a,b)=>cals==='a'?b.a-a.a||a.d-b.d:a.d-b.d||b.a-a.a),sum=L.reduce((s,x)=>s+x.a,0),fxs=all.filter(x=>x.fx).reduce((s,x)=>s+x.a,0);
+function rCalAll(ym,M){const Dl=$('#dlist');Dl.innerHTML='';const all=[];Object.entries(M.R).forEach(([d,L])=>L.forEach(x=>all.push({...x,d:+d})));M.nd.forEach(x=>all.push({...x,d:0,tg:x.tg||'카드 · 날짜 없는 사용분'}));
+ const L=all.filter(x=>!(calnf&&x.fx)).sort((a,b)=>!!b.adj-!!a.adj||(cals==='a'?b.a-a.a||a.d-b.d:a.d-b.d||b.a-a.a)),sum=L.reduce((s,x)=>s+x.a,0),fxs=all.filter(x=>x.fx).reduce((s,x)=>s+x.a,0);
  $('#dtt').textContent=mmOf(ym)+'월 전체 '+CVN[calv]+' · '+L.length+'건 · '+won(sum);
  const bar=mk('div','cab'),sg=mk('div','seg');[['a','금액순'],['d','날짜순']].forEach(([k,t])=>{const b=mk('button',cals===k?'on':'',t);b.onclick=()=>{cals=k;try{localStorage.setItem('cals',k)}catch(e){}render()};sg.appendChild(b)});
  const nf=mk('button','cnf'+(calnf?' on':''),(calnf?'✓ ':'')+'고정비 빼기');nf.onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};bar.append(sg,nf);Dl.appendChild(bar);
  {const o=inSum(ym);if(o.tot||o.own)Dl.appendChild(mk('div','bnote','💰 수입 '+inBrk(o)+(o.own?' · 별도수입 '+won(o.own)+'(합계 밖)':'')))}
  if(calnf&&fxs)Dl.appendChild(mk('div','bnote','고정비 '+won(fxs)+'을 뺐어요.'+(calv==='pay'?' 카드 결제는 한 줄로 보여요(카드별 내역은 사용금액에서).':'')));
  if(!L.length)Dl.appendChild(mk('div','empty','이 달에는 '+(calnf?'고정비 말고 ':'')+(calv==='pay'?'빠져나가는 돈이 없어요.':'쓴 돈이 없어요.')));
- L.forEach(x=>{const r=mk('div','item uic'),w=mk('div','it');w.appendChild(mk('b','',x.nm));w.appendChild(mk('div','tag',(x.d?mmOf(ym)+'/'+x.d:'날짜 없음')+(x.tg?' · '+x.tg:'')));w.onclick=()=>{if(x.ty!=='led')lmo=prs(ym+'-01');openSheet(x.ty,x.id)};r.append(icS(calIc(x)),w,mk('div','amt',won(x.a)));Dl.appendChild(r)})}
+ L.forEach(x=>{const r=mk('div','item uic'),w=mk('div','it');w.appendChild(mk('b','',x.nm));w.appendChild(mk('div','tag',(x.d?mmOf(ym)+'/'+x.d:x.adj?'월 합계에서만 계산':'날짜 없음')+(x.tg?' · '+x.tg:'')));w.onclick=()=>{if(x.ty!=='led')lmo=prs(ym+'-01');openSheet(x.ty,x.id)};r.append(icS(x.adj?'🏷️':calIc(x)),w,mk('div','amt',won(x.a)));Dl.appendChild(r)})}
 function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(!hhIn(x)||!x.date||!x.date.startsWith(ym)||(incv==='w'&&inKind(x)!=='wage'))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
 const moS=(c,t)=>mk('span',c+(t.length>5?' lg':''),t);/* 11.57 달력 금액: 글자가 길면(+1200만) 조금 작게 */
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
  /* v11.53 합계는 같은 크기 세 칸: 합계(누르면 전체 목록) / 수입(누르면 임금 ↔ 임금+기타) / 차이 — 수입이 없는 달은 합계 한 칸 */
- {const S=$('#cvs');S.classList.remove('hide','one','lg','ev');S.innerHTML='';$('#evl').innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+x.a,0),hasIn=!!(o.tot||o.own);
+ {const S=$('#cvs');S.classList.remove('hide','one','lg','ev');S.innerHTML='';$('#evl').innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+(x.adj?0:x.a),0),aj=M.nd.filter(x=>x.adj),ajT=[...new Set(aj.map(x=>x.adj))].map(k=>k+' '+won(aj.filter(x=>x.adj===k).reduce((s,x)=>s+x.a,0))).join(' · '),hasIn=!!(o.tot||o.own);
   const box=(cls,lb,v,go)=>{const b=mk(go?'button':'div','cvb '+cls);const w=mk('b','',v.replace('원',''));w.appendChild(mk('i','','원'));b.append(lb,w);if(go)b.onclick=go;S.appendChild(b);return b};
-  box(calAll?'on':'',mk('small','',CVN[calv]+' 합계 '+(calAll?'▴':'▾')),won(M.tot),()=>{calAll=!calAll;render()}).title='전체 목록 보기'+(nd?' · 날짜 없는 카드 사용 '+won(nd)+' 포함':'');
+  box(calAll?'on':'',mk('small','',CVN[calv]+' 합계 '+(calAll?'▴':'▾')+(!hasIn&&ajT?' · '+ajT+' 반영':'')),won(M.tot),()=>{calAll=!calAll;render()}).title='전체 목록 보기'+(nd?' · 날짜 없는 카드 사용 '+won(nd)+' 포함':'')+(ajT?' · '+ajT+' 반영':'');
   S.classList.toggle('one',!hasIn);S.classList.toggle('lg',hasIn&&Math.max(M.tot,I.tot,Math.abs(I.tot-M.tot))>=1e7);
   if(hasIn){const bl=I.tot-M.tot;box('in',incTg(mk('small')),'+'+won(I.tot),()=>setIncv(incv==='w'?'a':'w')).title='누르면 임금 ↔ 임금+기타 · '+inBrk(o)+(o.own?' · 별도 '+won(o.own):'');
    box('cvd '+(bl<0?'neg':'in'),mk('small','','차이'),(bl<0?'−':'+')+won(Math.abs(bl))).title='수입 − '+CVN[calv]}
