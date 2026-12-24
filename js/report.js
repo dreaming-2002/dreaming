@@ -41,7 +41,7 @@ function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
  return'기타 고정비'}
 function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]||0)+a};let fx=0,cu=0,cp=0,vx=0,fp=0;
  fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const u=useOf(it,v,ym),p=payOf(it,v,ym),ids=cTx(it,ym,false);let ts=0;ids.forEach(i=>{const x=D[i];ts+=x.amt||0;add(x.cat||'미분류',x.amt||0)});const cj=clAdj(it,ym);if(cj)add(clNm(it,ym,cj),cj);add('카드 (내역 없이 입력)',Math.max(0,u-ts-cj));cards.push({it,v,u,p,bill:billOf(it,ym),day:cDay(it,ym,v.d).d,n:ids.length});cu+=u;cp+=p}
-  else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k,pt:ptAll(cfV(it.id,ym))});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});fp+=ledCalc(ym).EX.reduce((s,x)=>s+x.a,0);/* 11.40 지난달 카드 고정비(연간·끝난 것) 출금 */
+  else{const a=useOf(it,v,ym),k=rpFxK(it);fix.push({it,v,a,k});fx+=a;fp+=payOf(it,v,ym);add(k,a)}});fp+=ledCalc(ym).EX.reduce((s,x)=>s+x.a,0);/* 11.40 지난달 카드 고정비(연간·끝난 것) 출금 */
  const VL=vxView(ym);VL.forEach(x=>{vx+=x.a;if(x.lp){lpTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));vxList(ym).filter(o=>o.au==='lp').forEach(o=>add(o.cat||'미분류',o.a||0))}else if(x.cash)cashTx(ym).forEach(i=>add(D[i].cat||'미분류',D[i].amt||0));else add('관리비·현금 등',x.a)});/* 11.24 청주페이는 분류별로 */
  let inc=0,nIn=0;const shop={},nU={n:0,a:0};
  by('t').forEach(i=>{const x=D[i];if(!x.date||!x.date.startsWith(ym))return;if(x.type==='in'){inc+=x.amt||0;nIn++;return}
@@ -108,7 +108,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  /* 05 고정비 | 06 카드 · 사용처 (나란히) */
  const FK=['보험','대출·적금','통신·구독','기타 고정비'],pfx=Object.fromEntries(pv.fix.map(x=>[x.it.id,x.a]));
  const kRow=FK.map(k=>{const L=m.fix.filter(x=>x.k===k),a=L.reduce((s,x)=>s+x.a,0),b=pv.fix.filter(x=>x.k===k).reduce((s,x)=>s+x.a,0);return a||b?[k,L.length+'건','<b>'+won(a)+'</b>',m.fx?(a/m.fx*100).toFixed(0)+'%':'–']:null}).filter(Boolean);
- const chg=[];m.fix.forEach(x=>{const b=pfx[x.it.id];if(b==null)chg.push(rpE(x.it.nm)+(x.pt?' 포인트 결제':' 신규 +'+won(x.a)));else if(b!==x.a)chg.push(rpE(x.it.nm)+' '+won(b)+'→'+(x.pt?'포인트 결제':won(x.a)))});pv.fix.forEach(x=>{if(!m.fix.some(y=>y.it.id===x.it.id))chg.push(rpE(x.it.nm)+' 종료 −'+won(x.a))});
+ const chg=[];m.fix.forEach(x=>{const b=pfx[x.it.id];if(b==null)chg.push(rpE(x.it.nm)+' 신규 +'+won(x.a));else if(b!==x.a)chg.push(rpE(x.it.nm)+' '+won(b)+'→'+won(x.a))});pv.fix.forEach(x=>{if(!m.fix.some(y=>y.it.id===x.it.id))chg.push(rpE(x.it.nm)+' 종료 −'+won(x.a))});
  const big=m.fix.slice().sort((a,b)=>b.a-a.a).slice(0,3);
  const S5=m.fix.length?rpSec('05','고정비 분석',rpTb(['구분','건수','금액','비중'],kRow,['l','r','r','r'],['합계',m.fix.length+'건','<b>'+won(m.fx)+'</b>',pv.fx?rpD(m.fx,pv.fx):'–'],'sm')
   +'<div class="mnote"><b>큰 항목</b> '+big.map(x=>rpE(x.it.nm)+' '+rpMan(x.a)).join(' · ')+(isTest(prevYm(ym))?'':'<br><b>전월 대비</b> '+(chg.length?chg.slice(0,3).join(' · ')+(chg.length>3?' 외 '+(chg.length-3)+'건':''):'신규·종료·금액 변경 없음'))+'</div>',isTest(prevYm(ym))?'':'전월 대비 = 합계 줄'):'';
