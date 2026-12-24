@@ -146,14 +146,15 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
  [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it,ym),ym}));vxList(ym).filter(x=>!x.au).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
+ /* 11.63 일부만 포인트로 낸 달: 카드로 나간 나머지 금액의 알림이면 그 달 확인에 합침 */C.forEach(o=>{const c=cfV(o.id,o.ym);if(c&&c.pt>0&&c.a>0){o.a=c.a;o.pt=ptWait(c)}});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
  const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)),A0=C.filter(o=>!N.includes(o)&&o.gap<=5&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co)));
  // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
  const A=local&&A0.some(o=>!o.vx&&lpOf(o.x,o.ym))?A0.filter(o=>!o.vx&&lpOf(o.x,o.ym)):A0;
  // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
  const L=[...N.sort((a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap),...A.sort((a,b)=>a.gap-b.gap)];if(!L.length)return null;
- const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
- const o=L.find(o=>!cfV(o.id,o.ym));return o?{o,ym:o.ym}:null}
+ const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&!o.pt&&c.d===date&&(c.a==null||c.a===r.amt)});if(dup)return{dup:true,o:dup};
+ const o=L.find(o=>o.pt?o.a===r.amt:!cfV(o.id,o.ym));return o?{o,ym:o.ym}:null}
 // 취소 알림: 결제 확인으로만 남은 건(새 지출이 없음)이면 그 확인을 지움
 function cfUndo(amt,shop,date){for(const m of [date.slice(0,7),prevYm(date.slice(0,7)),ymAdd(date.slice(0,7),1)])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)return[i,m]}return null}
 // 11.48 문자는 한 건씩 차례로 처리(두 폰 문자가 같이 쌓여 있을 때 서로 못 보고 둘 다 넣는 것 막기)
@@ -252,7 +253,7 @@ async function handleInbox(d){const m=d.data();const eh=errHeld(d);if((m.st&&!of
    return hold(CXWHY)}
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,LOCALPAY.test(m.text||''));if(h&&h.dup){await d.ref.delete();return}
-   if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
+   if(h){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)

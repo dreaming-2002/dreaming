@@ -202,3 +202,6 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .cal.money .day .mi{line-height:12px}.cal.money .day .mo,.cal.money .day.inc:not(.has) .mi{line-height:15px}.cal.money .day .mn{height:11px;line-height:11px}
 /* 11.61 PC: 맨 아래까지 내렸을 때 '+ 추가' 버튼이 마지막 칸을 가리지 않게 아래 여백을 버튼 높이보다 크게 */
 @media(min-width:860px){main{padding-bottom:84px}}
+
+/* 11.63 결제 확인 줄의 단추 사이 틈·포인트 입력칸 글씨 */
+#cfi .slnk{margin:4px 8px 4px 0}#cfi .ptin input{color:var(--ink)}
