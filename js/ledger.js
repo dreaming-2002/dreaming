@@ -106,7 +106,7 @@ function frnFill(q){setLt('out');$('#cdk').checked=true;$('#a').value='';$('#sp'
 const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
 function hbSplit(doc,n,base){const t=doc.amt,each=Math.floor(t/n),L=[];for(let i=0;i<n;i++)L.push([base+'h'+(i+1),{...doc,amt:each+(i===0?t-each*n:0),date:step(doc.date,i,'month',1),hb:{g:base,i:i+1,n,t,d:doc.date},memo:[doc.memo,(i+1)+'/'+n+'회 할부'].filter(Boolean).join(' · ')}]);return L}
 const hbOf=id=>{const h=D[id]&&D[id].hb;return h?by('t').filter(k=>D[k].hb&&D[k].hb.g===h.g):[]};
-function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId||lt!=='out'||!$('#cdk').checked);{const c=$('#tcw');if(c)c.classList.toggle('hide',lt!=='out'||!$('#cdk').checked)}hbInfo()}
+function hbVis(){const w=$('#hbw');if(!w)return;w.classList.toggle('hide',!!edId||lt!=='out'||!$('#cdk').checked);{const c=$('#tcw');if(c)c.classList.toggle('hide',lt!=='out'||!$('#cdk').checked)}hbInfo();pkDraw()}
 /* 카드 거래의 카드사(t.cn, v10.12~): 가계부에 있는 카드 항목의 카드사만 보여 줌 */
 function tcnFill(v){const S=$('#tcn');S.innerHTML='';const o=mk('option','','카드사 모름 (첫 카드 항목에 합산)');o.value='';S.appendChild(o);const ks=[...new Set(by('f').filter(i=>D[i].g==='card').map(i=>itCo(D[i])).filter(Boolean))];if(v&&!ks.includes(v))ks.push(v);ks.forEach(k=>{const x=mk('option','',coNm(k));x.value=k;S.appendChild(x)});S.value=v||''}
 function hbInfo(){const n=+$('#hbn').value||1,a=Math.round(+$('#a').value)||0;$('#hbi').textContent=n>1?'총액을 '+n+'개월로 나눠 이 날짜부터 매달 1건씩 넣어요'+(a?' (월 약 '+won(Math.floor(a/n))+')':'')+'. 카드 결제금액도 달마다 나뉘어 잡혀요.':''}
@@ -320,7 +320,7 @@ function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','�
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
 function fgc(){const c=$('#fg').value==='card';$('#kww').classList.toggle('hide',c);$('#pcw').classList.toggle('hide',c||$('#fpc').options.length<2);$('#cdw').classList.toggle('hide',!c);$('#aw').classList.toggle('hide',c);$('#fol').textContent=c?'이번 달 사용 카드사 (비고)':'비고 (선택)';$('#fvaw').style.setProperty('display',c?'none':'flex','important');vaVis();insVis()}
 function ledCalc(m){const L=fxList(m),VL=vxView(m);let p=0,u=0;L.forEach(({it,v})=>{p+=payOf(it,v,m);u+=useOf(it,v,m)});const EX=[];{const ids=new Set(L.map(x=>x.it.id));fxList(prevYm(m)).forEach(({it,v})=>{if(it.g==='card'||ids.has(it.id))return;const a=pcPrev(it,m);if(a){p+=a;EX.push({it,v,a})}})}/* 11.40 지난달에만 있던 카드 고정비(연간·끝난 것)도 이번 달 출금에 */const vt=VL.reduce((a,x)=>a+x.a,0);return{L,VL,vt,EX,pay:p+vt,use:u+vt}}
-function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.add('hide');$('#lhs').classList.add('hide');$('#add').textContent=s?'+ 고정 항목 추가':'+ 거래 추가';
+function rFx(){const s=lvw==='s',ym=ymd(lmo).slice(0,7);$('#lhb').classList.toggle('hide',!s);$('#lo').classList.add('hide');$('#lhs').classList.add('hide');$('#add').textContent='+ 사용내역 추가';
  if(!s){$('#s1').textContent='이번 달 수입';$('#s2').textContent='수입 - 지출';return}
  $$('#lhb .hb[data-b]').forEach(b=>b.classList.toggle('on',b.dataset.b===lbasis));$('#lbn').textContent=lbasis==='use'?mmOf(ym)+'월에 실제로 쓴 돈이에요. 카드는 '+mmOf(ymAdd(ym,1))+'월에 결제돼요.':mmOf(ym)+'월에 통장에서 실제로 빠져나가는 돈이에요. 카드는 '+mmOf(prevYm(ym))+'월 사용분이에요.';
  const calc=ledCalc;
@@ -534,7 +534,7 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
 /* v10.69 '월별 비교' 보기(10.70 이름 바꿈, 10.81 '자금 흐름' — 보고서 버튼도 여기로): 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */
 let yrSel=null;
-function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.remove('hide');$('#ln').classList.remove('hide');$('#add').textContent='+ 거래 추가';
+function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.remove('hide');$('#ln').classList.remove('hide');$('#add').textContent='+ 사용내역 추가';
  const ms=[];for(let i=1;i<=12;i++){const ym=Y+'-'+P(i),c=ledCalc(ym),o=inSum(ym);ms.push({ym,fut:ym>now,tst:isTest(ym),pay:c.pay,use:c.use,o,it:incT(o),df:incT(o)-c.pay})}
  /* v11.7 테스트 기간 마지막 달(2026-12)은 금액을 보여 줌(확인용, '테스트' 표시) — 합계·비교(A)엔 안 넣음 */
  ms.forEach(x=>{x.sh=x.tst&&!x.fut&&x.ym>='2026-12'});

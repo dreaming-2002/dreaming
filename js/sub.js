@@ -255,7 +255,7 @@ function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=b
   else{const A=K.slice().sort((a,b)=>a.exp<b.exp?-1:1),SG=kSug();sec(F,A.length+SG.length,'',[...A.map(x=>{const IT=kItems(x),d=dd(cardEnd(x),t),n=IT.length,ok=IT.filter(i=>(x.ok||{})[i]).length;
    return ovRow(x.nm,'자동결제 '+n+'곳'+(d<=90&&n?' · 변경 '+ok+'/'+n:''),d<0?'유효기간 지남':'D-'+d,'유효기간 '+x.exp.replace('-','.'),d<=90,()=>{sgv='cd';cgo=x.id;render();scrollTo(0,0)})}),...SG.map(o=>ovRow(D[o.id].nm,'가계부 자동이체 '+o.n+'곳 · '+(o.has?'카드 연결 안 됨':'아직 등록 안 함'),'등록 ›','유효기간 넣기',false,()=>kAdd(o.id)))])}})}
 /* + 추가 고르기 (한눈에 보기에서) */
-function addPick(){const g=$('#adg');g.innerHTML='';FLD.forEach(F=>{const b=mk('button','',F.ic+' '+F.nm);b.style.setProperty('--c',F.c);b.onclick=()=>{$('#addw').classList.remove('open');addIn(F.k)};g.appendChild(b)});$('#addw').classList.add('open')}
+function addPick(){const g=$('#adg');g.innerHTML='';FLD.forEach(F=>{const b=mk('button','',F.ic+' '+F.nm);b.style.setProperty('--c',F.c);b.onclick=()=>{$('#addw').classList.remove('open');addIn(F.k)};g.appendChild(b)});{const b=mk('button','','💸 사용내역');b.onclick=()=>{$('#addw').classList.remove('open');payAdd(TD())};g.appendChild(b)}$('#addw').classList.add('open')}
 function addIn(k){if(k==='cd')openSheet('cd');else if(k==='ln')openSheet('ln');else{openSheet('sub');$('#sc').value=k==='ins'?'보험':(sgv==='tel'&&sf!=='전체'?sf:'통신·인터넷');$('#lkx').checked=k==='ins';insVis()}}
 
 /* v10.18 중복 정리: 자산·대출(l)에 있는 대출·적금·예금이 가입현황(g)이나 가계부 고정비(f)에 따로 또 있으면 돈이 두 번 계산됨 → 알림 + '합치기' */

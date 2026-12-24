@@ -188,7 +188,7 @@ const cxMark=(tx,key)=>tx.set(ITEMS().doc('zCfg'),{cx:[...((D['zCfg']||{}).cx||[
 let revDocs=[];
 /* 11.59 읽지 못한 문자를 위쪽 '확인할 것'에도 보이기(예전엔 설정 안에만 있어 빠진 지출을 모름, 사용자 2026-12-23). 광고·안내로 보류한 것은 설정에만 둠 */
 const FXWHY='해외결제 문자예요. 원화 금액을 넣어 주세요',FXCX='해외결제 취소 문자예요. 원래 내역을 확인해 주세요',ERRWHY='처리 오류';
-function revAdd(text,refs){setView('led');lvw='d';openSheet('led');const q=frnOf(text);inbPend={refs,raw:String(text||'').slice(0,400),...(q?{frn:q.frn}:{})};$('#ptd').open=!q;$('#pt').value=text||'';$('#prs').click()}
+function revAdd(text,refs){setView('led');lvw='d';openSheet('led');setPk('card');const q=frnOf(text);inbPend={refs,raw:String(text||'').slice(0,400),...(q?{frn:q.frn}:{})};$('#ptd').open=!q;$('#pt').value=text||'';$('#prs').click()}
 function rRevAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};
  revDocs.forEach(d=>{const m=d.data(),w=m.why||'';if(w===CXWHY||w===CXBAD||w.startsWith('광고·안내'))return;const q=frnOf(m.text),k=q?[q.frn,q.shop,q.date,q.time,q.cancel].join('|'):kwN(unInv(m.text));(G[k]=G[k]||{m,q,refs:[]}).refs.push(d.ref)});
  const L=Object.values(G);if(!L.length)return;const w=mk('div','alert rva');w.appendChild(mk('b','','📩 가계부에 못 넣은 문자 '+L.length+'건 · 확인해 주세요'));

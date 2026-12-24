@@ -205,3 +205,6 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 
 /* 11.63 결제 확인 줄의 단추 사이 틈·포인트 입력칸 글씨 */
 #cfi .slnk{margin:4px 8px 4px 0}#cfi .ptin input{color:var(--ink)}
+/* 11.64 사용내역 추가: 맨 위 '어떤 내역인가요?'에서 고르므로 옛 지출/수입·카드/청주페이 칸은 숨김(고치는 창에서는 그대로) */
+#sheet .box.pkn #lt,#sheet .box.pkn #cdkw{display:none!important}
+#sheet #pk button{padding:9px 2px!important;font-size:13.5px;letter-spacing:-.4px;white-space:nowrap}#sheet #pk0{margin:10px 0 2px}#sheet .pkw{margin-bottom:8px}
