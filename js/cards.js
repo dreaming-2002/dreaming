@@ -271,4 +271,5 @@ function rInsChgAl(){if(!loaded)return;const t=TD().slice(0,7),L=[];by('f').forE
   const btn=(tx,fn)=>{const b=mk('button','',tx);b.onclick=fn;r.appendChild(b)};
   if(!ry)[1,3,5].forEach(y=>btn(y+'년',()=>{insNewAmt(i,ym,c.a,y);toast(y+'년마다 갱신으로 저장했어요. '+ymAdd(ym,y*12).replace('-','.')+'에 다시 확인할게요.')}));
   else btn('새 금액으로',()=>{insNewAmt(i,ym,c.a,0);toast('새 금액 '+won(c.a)+'으로 바꿨어요('+mmOf(ym)+'월부터).'+(ren?' 다음 갱신 '+ymAdd(ym,ry*12).replace('-','.'):''))});
+  if(!isR&&c.a<v.a&&ptYm(i,ym)===ym)btn('나머지는 포인트',()=>ptSet(i,ym,v.a-c.a));/* 11.63 */
   btn('이번 달만',()=>{insKeep(i,ym);toast('이번 달만 '+won(c.a)+'으로 두고 기준 금액은 그대로예요.')});w.appendChild(r)});$('#alerts').appendChild(w)}

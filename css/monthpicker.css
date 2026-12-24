@@ -455,7 +455,7 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 #vano{margin-top:6px}#vahd{margin-top:10px}
 #vah{width:100%;box-sizing:border-box;margin-top:6px;font-size:14px;line-height:1.5}
 /* 11.51 고정비 항목 고르기: 항목을 고르기 전엔 고르는 칸만 보임 */
-#sheet .box.nk>*:not(:first-child):not(#fkdw):not(.btns){display:none!important}
+#sheet .box.nk>*:not(:first-child):not(#fkdw):not(#pk0):not(#pkw):not(.btns){display:none!important}
 #fmr{margin-top:12px}
 #g-lkx.lkbox>div{margin-top:8px}
 #sheet .box[data-m=fx] #g-fx2:not(.hide){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:end}

@@ -87,7 +87,7 @@ function rCalAll(ym,M){const Dl=$('#dlist');Dl.innerHTML='';const all=[];Object.
 function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(!hhIn(x)||!x.date||!x.date.startsWith(ym)||(incv==='w'&&inKind(x)!=='wage'))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
 const moS=(c,t)=>mk('span',c+(t.length>5?' lg':''),t);/* 11.57 달력 금액: 글자가 길면(+1200만) 조금 작게 */
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
- $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));
+ $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));$('#add').textContent=mv?'+ 사용내역 추가':'+ 일정 추가';
  const M=mv?moneyDays(ym,calv):null,mx=M?Math.max(1,...Object.values(M.R).map(L=>L.reduce((s,x)=>s+x.a,0))):1,col=CVC[calv];
  /* v11.53 합계는 같은 크기 세 칸: 합계(누르면 전체 목록) / 수입(누르면 임금 ↔ 임금+기타) / 차이 — 수입이 없는 달은 합계 한 칸 */
  {const S=$('#cvs');S.classList.remove('hide','one','lg','ev');S.innerHTML='';$('#evl').innerHTML='';if(mv){const I=incDays(ym),o=inSum(ym),nd=M.nd.reduce((s,x)=>s+(x.adj?0:x.a),0),aj=M.nd.filter(x=>x.adj),ajT=[...new Set(aj.map(x=>x.adj))].map(k=>k+' '+won(aj.filter(x=>x.adj===k).reduce((s,x)=>s+x.a,0))).join(' · '),hasIn=!!(o.tot||o.own);
