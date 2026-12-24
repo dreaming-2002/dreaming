@@ -7,6 +7,10 @@
 쓰는 형식:
 ```
 
+## 11.66 · 2026-12-24
+- 이미 낸 연간 결제(카드 확인·포인트로 냄)는 '곧 자동 갱신' 알림이 안 뜨고, 낸 뒤 '해지'(갱신 안 함)해도 그 달 금액은 가계부에 남고 다음 해부터 멈춤(`yrPaid`, `yrStop`). 아직 안 낸 결제는 예전처럼 이번 갱신부터 빠짐.
+- 파일: js/sub.js, js/sheet.js, js/config.js, CLAUDE.md, HISTORY.md
+
 ## 11.65 · 2026-12-24
 - 포인트로 낸 금액을 0원이 아니라 현금처럼 그 달 사용·결제금액에 넣음(사용자: 포인트는 현금성 자산). 다음 달 카드 결제에선 그대로 빠지고, 일부만 포인트면 카드 몫만 다음 달 결제(`ptAmt`, `useOf`·`payOf`·`fxTx`·`moneyDays`). 이미 표시한 달도 새 기준으로 계산됨.
 - 파일: js/ledger.js, js/schedule.js, js/report.js, js/config.js, CLAUDE.md, HISTORY.md
