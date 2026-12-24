@@ -132,11 +132,13 @@ gPaid=x=>(insPh(x,false)||{}).k==='done',gMon=x=>isYr(x)||gPaid(x)?0:gAmt(x),gAm
 function yrNext(x){const t=TD(),m=String(x.pm||1).padStart(2,'0');let y=+t.slice(0,4);const mk2=y=>y+'-'+m+'-'+String(Math.min(x.pd||1,dim(y,(x.pm||1)-1))).padStart(2,'0');let d=mk2(y);if(d<t)d=mk2(y+1);return d}
 /* v11.15 연간 결제 자동 갱신: g.ar='off' = 갱신 안 함(해지 예정), g.ae = 마지막으로 가계부에 남는 달(다음 결제 달 바로 전), g.ak = '계속 쓸게요'로 확인한 결제일 */
 const yrOff=x=>isYr(x)&&x.ar==='off',yrGone=x=>yrOff(x)&&!!x.ae&&TD()>=ymAdd(x.ae,1)+'-'+String(Math.max(1,x.pd||1)).padStart(2,'0'),yrAct=x=>!yrGone(x);
-const yrStop=x=>prevYm(yrNext(x).slice(0,7));
+/* 11.66 이미 낸 달(결제 확인·포인트)이면 그 달은 가계부에 남기고 다음 해부터 멈춤 */
+const yrPaid=x=>!!(x.fx&&cfOf(x.fx,yrNext(x).slice(0,7)));
+const yrStop=x=>{const n=yrNext(x).slice(0,7);return yrPaid(x)?n:prevYm(n)};
 function yrPayTx(x){if(!isYr(x))return'';if(yrGone(x))return'해지됨';const n=yrNext(x),d=dd(n,TD()),dl=d<=60?' · '+(d===0?'D-day':'D-'+d):'',md=(+n.slice(5,7))+'월'+(x.pd?' '+x.pd+'일':'');return yrOff(x)?md+' 갱신 안 함'+dl:md+' 자동 갱신'+dl}
 /* 연간 결제를 해지 예정으로: 가계부 고정비는 다음 결제 달 전까지만 */
 function yrSetOff(id,off){const g={...D[id]};if(off){g.ar='off';g.ae=g.ae||yrStop(g)}else{delete g.ar;delete g.ae}persist(id,g);const f=g.fx&&D[g.fx];if(f){const o={...f};if(off)o.en=g.ae;else o.en=insPe(g)||'';persist(g.fx,o)}}
-function rYrAl(){if(!loaded)return;const t=TD(),L=by('g').filter(i=>{const g=D[i];if(!isYr(g)||yrOff(g))return false;const n=yrNext(g),d=dd(n,t);return d>=0&&d<=14&&g.ak!==n});if(!L.length)return;
+function rYrAl(){if(!loaded)return;const t=TD(),L=by('g').filter(i=>{const g=D[i];if(!isYr(g)||yrOff(g))return false;const n=yrNext(g),d=dd(n,t);return d>=0&&d<=14&&g.ak!==n&&!yrPaid(g)});if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','🔁 곧 자동 갱신되는 연간 결제'));L.forEach(i=>{const g=D[i],n=yrNext(g),r=mk('div','arow');r.appendChild(mk('span','',g.nm+' · '+(+n.slice(5,7))+'/'+(+n.slice(8))+' '+won(gAmt(g))+' (D-'+dd(n,t)+')'));
   const b=mk('button','','계속');b.onclick=()=>{persist(i,{...D[i],ak:n});toast('계속 쓰는 걸로 둘게요. 가계부에도 그대로 나가요.')};const x=mk('button','','해지');x.onclick=()=>{yrSetOff(i,true);toast('해지 예정으로 바꿨어요. 이번 갱신부터 가계부에 안 나가요. 실제 해지는 그 서비스에서 해 주세요.')};r.append(b,x);w.appendChild(r)});$('#alerts').appendChild(w)}
 function sumTx(A){A=A.filter(x=>yrAct(x)&&!gPaid(x));const M=A.filter(x=>!isYr(x)),Y=A.filter(isYr),ys=Y.reduce((s,x)=>s+gAmt(x),0);return[M.length||!Y.length?'월 '+won(M.reduce((s,x)=>s+gAmt(x),0)):'',Y.length?'연 '+won(ys):''].filter(Boolean).join(' · ')}

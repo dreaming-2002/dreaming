@@ -172,7 +172,9 @@ function cfMan(id,ym){const o=D[id];if(!o)return;const v=o.ym?{a:o.a}:curV(o,ym)
    11.65(사용자: 포인트는 현금성 자산) 포인트 몫(ptAmt)은 현금처럼 그 달 사용·결제 둘 다에 넣고, 카드 몫(cfAmt=a)만 다음 달 카드 결제로. 일부만 포인트면 나중에 온 카드 알림(금액이 a와 같을 때)이 여기에 합쳐짐(ptWait, fxHit) → s가 사용처로 바뀜 */
 const PTS='포인트 사용';
 const ptWait=c=>!!(c&&c.pt>0&&c.a>0&&c.s===PTS);
-const ptKeep=(id,ym)=>{const c=cfV(id,ym);return ptWait(c)?{pt:c.pt,ok:1}:{}};
+const ptKeep=(id,ym)=>{const c=cfV(id,ym);return ptWait(c)?{pt:c.pt,pd:c.pd||c.d,ok:1}:{}};
+/* 11.66 포인트 쓴 날(cf.pd, 없으면 표시한 날 cf.d) — 현금처럼 그 날짜 칸에. 그 달 날짜가 아니면 납부일 */
+const ptDay=(id,ym,d)=>{const c=cfV(id,ym)||{},x=c.pd||c.d||'';return x.startsWith(ym)?+x.slice(8,10):d};
 const ptAmt=(id,ym)=>(cfV(id,ym)||{}).pt||0;
 const ptAll=c=>!!(c&&c.pt>0&&!c.a);
 const ptTx=c=>'포인트로 '+(c.a?won(c.pt)+' + 카드 '+won(c.a):'냄 · '+won(c.pt));
@@ -180,14 +182,15 @@ const ptTx=c=>'포인트로 '+(c.a?won(c.pt)+' + 카드 '+won(c.a):'냄 · '+won
 function ptYm(id,ym){if(!id||id[0]!=='f'||!D[id]||D[id].g==='card'||D[id].va)return'';return[ym,prevYm(ym)].find((m,i)=>{const x=fxList(m).find(o=>o.it.id===id);return x&&(!i||!fxList(ym).some(o=>o.it.id===id))&&x.v.a>0&&pcAt(x.it,m)})||''}
 // 카드 알림으로 이미 확인된 달은 카드 금액은 그대로 두고 모자란 만큼을 포인트로
 const ptCard=c=>!!(c&&!c.m&&c.a>0);
-function ptSet(id,ym,p){const o=D[id],v=o&&curV(o,ym);if(!v)return;const c=cfV(id,ym);persist(id,{...o,cf:{...(o.cf||{}),[ym]:ptCard(c)?{...c,pt:v.a-c.a,ok:1}:{d:c&&c.d||TD(),a:v.a-p,pt:p,s:PTS,m:1,ok:1}}});toast('✓ '+mmOf(ym)+'월 '+fxNm(id)+' · '+ptTx(cfV(id,ym)))}
-function ptClear(id,ym){const o={...D[id],cf:{...D[id].cf}},c=cfV(id,ym);if(ptCard(c)){const n={...c};delete n.pt;delete n.ok;o.cf[ym]=n}else delete o.cf[ym];persist(id,o);toast('포인트 표시를 지웠어요.')}
+function ptSet(id,ym,p){const o=D[id],v=o&&curV(o,ym);if(!v)return;const c=cfV(id,ym);persist(id,{...o,cf:{...(o.cf||{}),[ym]:ptCard(c)?{...c,pt:v.a-c.a,pd:c.d,ok:1}:{d:c&&c.d||TD(),a:v.a-p,pt:p,pd:c&&c.pd||(TD().startsWith(ym)?TD():fxDay(ym,v.d)),s:PTS,m:1,ok:1}}});toast('✓ '+mmOf(ym)+'월 '+fxNm(id)+' · '+ptTx(cfV(id,ym)))}
+function ptClear(id,ym){const o={...D[id],cf:{...D[id].cf}},c=cfV(id,ym);if(ptCard(c)){const n={...c};delete n.pt;delete n.pd;delete n.ok;o.cf[ym]=n}else delete o.cf[ym];persist(id,o);toast('포인트 표시를 지웠어요.')}
 function ptFill(W,id,ym0,ym){const c=cfV(id,ym),v=curV(D[id],ym),btn=(t,fn,E)=>{const b=mk('button','slnk',t);b.type='button';b.onclick=fn;(E||W).appendChild(b)},re=()=>cfFill(id,ym0);
  if(!(c&&c.pt)){if(!ptCard(c)||c.a<v.a)btn('Ⓟ '+mmOf(ym)+'월 포인트로 냄',()=>{ptSet(id,ym,v.a);re()});return}
  W.append(mk('span','','✓ '+mmOf(ym)+'월 '+ptTx(c)+' '));
  if(!ptCard(c))btn(c.a?'포인트 금액 고치기':'일부만 포인트',()=>{if(W.querySelector('.ptin'))return;const F=mk('div','sinp ptin'),I=mk('input');I.type='text';I.inputMode='numeric';I.placeholder='쓴 포인트';I.setAttribute('aria-label','쓴 포인트');if(c.a)I.value=fm(c.pt);I.oninput=()=>{const n=I.value.replace(/\D/g,'');I.value=n?fm(+n):''};F.appendChild(I);
   btn('저장',()=>{const p=+I.value.replace(/\D/g,'');if(!(p>0&&p<=v.a)){I.focus();toast('1원부터 '+won(v.a)+'까지 넣어 주세요.');return}ptSet(id,ym,p);re()},F);F.lastChild.className='';W.appendChild(F);I.focus()});
- btn('표시 지우기',()=>{ptClear(id,ym);re()})}
+ btn('표시 지우기',()=>{ptClear(id,ym);re()});
+ {const F=mk('label','ptdt','포인트 쓴 날 '),I=mk('input');I.type='date';I.min=fxDay(ym,1);I.max=fxDay(ym,31);I.value=fxDay(ym,ptDay(id,ym,v.d));I.onchange=()=>{const x=I.value;if(!x.startsWith(ym)){I.value=fxDay(ym,ptDay(id,ym,v.d));toast(mmOf(ym)+'월 날짜로 골라 주세요.');return}const o=D[id];persist(id,{...o,cf:{...o.cf,[ym]:{...cfV(id,ym),pd:x}}});toast('✓ '+x.slice(5).replace('-','/')+' 칸에 표시할게요.')};F.appendChild(I);W.appendChild(F)}}
 function cfFill(id,ym){const W=$('#cfi');W.innerHTML='';{const m=ptYm(id,ym);if(m&&(m!==ym||(cfV(id,m)||{}).pt)){ptFill(W,id,ym,m);return}}if(id&&id[0]==='m'&&D[id]&&!D[id].au&&VARX.test(D[id].nm||'')&&!vaHas(D[id].nm)){const b=mk('button','slnk','🏠 고정비로 옮기기 (말일 예상 → 낸 뒤 확정)');b.type='button';b.onclick=()=>vaMove(D[id].nm);W.appendChild(b)}const c=id&&ym&&cfV(id,ym);if(!c){if(id&&ym&&id[0]==='f'&&D[id]&&D[id].g!=='card'){/* 11.25 고정비만(사용자: 별도 항목은 변동이라 필요 없음) */const b=mk('button','slnk','✓ '+mmOf(ym)+'월 낸 것으로 표시');b.type='button';b.onclick=()=>cfMan(id,ym);W.appendChild(b);if(ptYm(id,ym))ptFill(W,id,ym,ym)}return}
  if(c.m){W.append(mk('span','','✓ '+mmOf(ym)+'월 직접 확인 · '+String(c.d||'').slice(5).replace('-','/')+' '));const b=mk('button','slnk','확인 지우기');b.type='button';b.onclick=()=>{const o={...D[id],cf:{...D[id].cf}};delete o.cf[ym];persist(id,o);cfFill(id,ym);toast('결제 확인을 지웠어요.')};W.appendChild(b);if(ptYm(id,ym))ptFill(W,id,ym,ym);return}
  W.append(mk('span','','✓ '+mmOf(ym)+'월 결제 확인 · '+String(c.d||'').slice(5).replace('-','/')+(c.a!=null?' '+won(c.a):'')+(c.c&&D[c.c]?' · '+D[c.c].nm+' 결제에 포함':'')+' — 이 알림은 새 지출로 안 넣었어요. '));
@@ -202,7 +205,7 @@ function vaEst(f,ym){if((f.ve||{})[ym]!=null)return{a:f.ve[ym],me:true};const up
  for(const k of [0,1,-1,2,-2])for(let y=1;y<=3;y++){const b=ymAdd(ym,k-12*y),o=vaPast(f,b);if(o>0)return{a:up(o,y),b,o,k,y}}
  for(let k=1;k<=12;k++){const b=ymAdd(ym,-k),o=vaPast(f,b);if(o>0)return{a:up(o,1),b,o,k:-k,y:0}}
  return{a:(curV(f,ym)||f.h[0]||{}).a||0}}
-function vaRow(it,ym){const v=curV(it,ym),f=D[it.id];if(!it.va||!f)return{it,v};const c=cfV(it.id,ym);if(c&&c.a!=null)return{it,v:{...v,a:c.a,d:String(c.d||'').startsWith(ym)?+c.d.slice(8,10):v.d}};
+function vaRow(it,ym){const v=curV(it,ym),f=D[it.id];if(f&&ptAll(cfV(it.id,ym)))return{it,v:{...v,d:ptDay(it.id,ym,v.d)}};if(!it.va||!f)return{it,v};const c=cfV(it.id,ym);if(c&&c.a!=null)return{it,v:{...v,a:c.a,d:String(c.d||'').startsWith(ym)?+c.d.slice(8,10):v.d}};
  return{it:{...it,nm:it.nm+' (예상)'},v:{...v,a:vaEst(f,ym).a,es:true}}}
 /* 입력창 칸(#vaw) */
 const vaOn=()=>mod==='fx'&&$('#fg').value!=='card'&&$('#fva').checked;
