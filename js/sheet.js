@@ -13,9 +13,9 @@ function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dat
 /* v10.87 수입 이름 칸: 준 사람을 목록(할머니 등)에서 고르면 숨김(이미 적힌 이름이 있으면 보여 줌), '친가/외가 기타'면 이름 칸, 안 고르면 보낸 곳(회사 등) */
 function spVis(){const i=lt==='in',r=i?$('#trel').value:'',hd=!!r&&!relEtc(r)&&!$('#sp').value.trim();(i?$('#trel'):$('#inw')).after($('#spl'),$('#sp'));$('#spl').classList.toggle('hide',hd);$('#sp').classList.toggle('hide',hd);
  $('#spl').textContent=!i?'사용처':relEtc(r)?'준 사람 이름':r?'준 사람 이름 (선택)':'보낸 곳 (선택)';$('#sp').placeholder=!i?'예: 스타벅스, 이마트':relEtc(r)?'예: 고모, 이모, 큰아빠':r?'':'예: 청주도시공사';hintify()}
-/* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸) */
+/* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸, 11.73 '가족' = 온 가족이 같이 받은 돈 → 기본 기타수입) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
-$$('#tto button').forEach(b=>b.onclick=()=>{setTo(b.dataset.to);if(KIDS.includes(b.dataset.to)&&$('#c').value==='급여')$('#c').value='용돈';if(!hhT)hhSet(hhDef());hhVis()});
+$$('#tto button').forEach(b=>b.onclick=()=>{setTo(b.dataset.to);if((KIDS.includes(b.dataset.to)||b.dataset.to==='가족')&&$('#c').value==='급여')$('#c').value='용돈';if(!hhT)hhSet(hhDef());hhVis()});
 /* v10.69 수입 구분: 기타수입(생활비로 씀) / 별도수입(딸 용돈 등, 합계 밖). 임금 분류(급여 등)는 숨김. 직접 누르기 전엔 받은 사람에 따라 자동 */
 let hhT=false;const hhDef=()=>OWN_TO.includes(toVal())?'0':'1';
 function hhSet(v){$$('#thh button').forEach(b=>b.classList.toggle('on',b.dataset.h===v))}

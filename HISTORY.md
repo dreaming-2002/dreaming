@@ -7,6 +7,10 @@
 쓰는 형식:
 ```
 
+## 11.73 · 2026-12-25
+- 수입 '받은 사람'에 '가족' 추가(사용자 2026-12-25: 용돈이 아빠만 기타수입이라 가족 기타수입도 하나): 고르면 분류 '용돈'·수입 구분 '기타수입'이 저절로 골라지고 생활비 합계에 들어감. 월간 보고서 받은 사람별 합계에도 '가족'. 예전 내역과 계산은 그대로.
+- 파일: index.html, js/sheet.js, js/report.js, js/config.js, tests/smoke.js, CLAUDE.md, HISTORY.md
+
 ## 11.72 · 2026-12-25
 - 자금 흐름 표(사용자 2026-12-25: 색 줄은 지저분함): 달마다 있던 파랑·초록 막대(`.yrb`)를 빼고, 맨 아래에 합계(이번 달까지)와 월평균(끝난 달만, `rYr`의 `ft`)을 표시. 첫 달이 끝나기 전엔 월평균이 '–'.
 - 파일: js/ledger.js, js/config.js, css/monthpicker.css, css/gloss.css, CLAUDE.md, HISTORY.md
