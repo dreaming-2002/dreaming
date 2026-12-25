@@ -2,6 +2,9 @@
 const SC=['보험','통신·인터넷','구독','렌탈·멤버십','기타'];
 const SCC={'보험':'#2563EB','통신·인터넷':'#16A34A','구독':'#7C3AED','렌탈·멤버십':'#EA580C','기타':'#64748B'};
 const cardEnd=x=>ymd(new Date(+x.exp.slice(0,4),+x.exp.slice(5,7),0));
+/* 11.70 '변경 완료' ✓ = k.ok[이름]: 누른 날짜(예전 자료는 true). 이번 만료 1년 안에 누른 것만 이번 만료의 완료로 보고, 그 밖은 누른 뒤 90일만 ✓로 보임
+   → 새 유효기간으로 바꾼 카드도 다음 만료 때 다시 알림. 유효기간을 고쳐 저장하면 true는 그날 날짜로 바뀜(js/sheet.js) */
+const kOk=(x,n)=>{const v=(x.ok||{})[n];return !!v&&(v===true||dd(cardEnd(x),v)<=365||dd(TD(),v)<=90)};
 /* v11.16 카드 자동결제(k) ↔ 가계부 카드 연결: k.fc = 가계부 카드 항목(f, g:'card') id, '-'=연결 안 함, 없으면 카드사 이름으로 짐작(그 카드사 카드가 하나일 때만).
    가계부에서 그 카드로 내는 고정비(f.pc)는 자동결제 사용처에 자동으로 보임(저장 안 함 → 쓰기 없음) */
 const cardLive=i=>!(D[i].en&&D[i].en<TD().slice(0,7));
@@ -30,18 +33,18 @@ function cdAuto(){const W=$('#cdfl');W.innerHTML='';const cid=$('#cdf').value===
  by('k').forEach(i=>{if(i!==edId)kLinked(D[i],i).forEach(o=>nm[o.id]=D[i].nm)});
  L.forEach(o=>{const f=D[o.id],v=curV(f,TD().slice(0,7))||(f.h||[])[0],r=mk('label','cdfi'),c=mk('input');c.type='checkbox';c.value=o.id;c.checked=on.has(o.id);
   r.append(c,mk('span','',o.nm),mk('small','',(nm[o.id]&&!on.has(o.id)?nm[o.id]+' · ':'')+(v?won(v.a):'')));W.appendChild(r)})}
-function rCardAl(){const t=TD(),A=$('#alerts'),L=by('k').map(i=>({id:i,x:D[i]})).map(o=>({...o,d:dd(cardEnd(o.x),t)})).filter(o=>o.d<=90&&!(kItems(o.x).length&&kItems(o.x).every(n=>(o.x.ok||{})[n]))).sort((a,b)=>a.d-b.d);if(!L.length)return;
+function rCardAl(){const t=TD(),A=$('#alerts'),L=by('k').map(i=>({id:i,x:D[i]})).map(o=>({...o,d:dd(cardEnd(o.x),t)})).filter(o=>o.d<=90&&!(kItems(o.x).length&&kItems(o.x).every(n=>kOk(o.x,n)))).sort((a,b)=>a.d-b.d);if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💳 카드 유효기간이 다가와요 · 자동결제 변경이 필요해요'));
- L.forEach(({id,x,d})=>{const r=mk('div','arow'),s=mk('span','',x.nm);s.appendChild(mk('small','',(d<0?'유효기간 지남':'D-'+d)+' · 변경 완료 '+kItems(x).filter(n=>(x.ok||{})[n]).length+'/'+kItems(x).length));const b=mk('button','','확인');b.onclick=()=>{sgv='cd';cgo=id;setView('sub')};r.append(s,b);w.appendChild(r)});A.appendChild(w)}
+ L.forEach(({id,x,d})=>{const r=mk('div','arow'),s=mk('span','',x.nm);s.appendChild(mk('small','',(d<0?'유효기간 지남':'D-'+d)+' · 변경 완료 '+kItems(x).filter(n=>kOk(x,n)).length+'/'+kItems(x).length));const b=mk('button','','확인');b.onclick=()=>{sgv='cd';cgo=id;setView('sub')};r.append(s,b);w.appendChild(r)});A.appendChild(w)}
 function rCards(){const t=TD();$('#add').textContent='+ 카드 추가';
  const K=by('k').map(i=>({id:i,...D[i]})).sort((a,b)=>a.exp<b.exp?-1:1),nx=K[0];
  $('#cm2').textContent=nx?(()=>{const d=dd(cardEnd(nx),t);return d<0?'유효기간 지남':'D-'+d})():'-';$('#cs1').textContent=K.length+'장';$('#cs2').textContent=K.reduce((s,x)=>s+kItems(x).length,0)+'곳';
  const L=$('#cdl');L.innerHTML='';{const S=kSug();if(S.length){const w=mk('div','card ksug');w.appendChild(mk('b','','어느 카드인지 안 정한 자동이체가 있어요'));w.appendChild(mk('small','','카드를 등록하면 유효기간 전에 바꿀 자동이체를 알려 드려요.'));S.forEach(o=>{const r=mk('div','arow'),b=mk('button','','등록');r.appendChild(mk('span','',D[o.id].nm+' · '+(o.has?'연결 안 된 ':'')+'고정비 '+o.n+'건'));b.onclick=()=>kAdd(o.id);r.appendChild(b);w.appendChild(r)});L.appendChild(w)}}
  if(!K.length&&!kSug().length)L.appendChild(mk('div','empty','+ 카드 추가로 자동결제가 걸린 카드를 등록해 보세요. (카드 번호는 입력하지 않아요)'));
- K.forEach(x=>{const d=dd(cardEnd(x),t),k=tile(d<=30?'#DC2626':d<=90?'#EA580C':'#16A34A'),open=cgo===x.id,IT=kItems(x),done=IT.filter(n=>(x.ok||{})[n]).length,au=new Set(kAuto(x).map(o=>o.nm));k.classList.add('big');
+ K.forEach(x=>{const d=dd(cardEnd(x),t),k=tile(d<=30?'#DC2626':d<=90?'#EA580C':'#16A34A'),open=cgo===x.id,IT=kItems(x),done=IT.filter(n=>kOk(x,n)).length,au=new Set(kAuto(x).map(o=>o.nm));k.classList.add('big');
   const top=mk('div','trow2'),eb=mk('button','','수정');eb.onclick=()=>openSheet('cd',x.id);top.append(mk('b','',x.nm),eb);k.appendChild(top);
   k.appendChild(mk('div','tbig'+(d<=30?' late':''),d<0?'유효기간 지남':'D-'+d));k.appendChild(mk('small','','유효기간 '+x.exp.replace('-','.')+' 말일까지 · 변경 완료 '+done+'/'+IT.length));
-  const ls=mk('div','tls');IT.forEach(nm=>{const ok=!!(x.ok||{})[nm],r=mk('div','tli ckr');r.append(mk('i','uck'+(ok?' on':''),ok?'✓':''),mk('span','',nm));if(au.has(nm))r.appendChild(mk('small','kfx','가계부'));r.onclick=()=>{const o=JSON.parse(JSON.stringify(x));delete o.id;o.ok=o.ok||{};if(o.ok[nm])delete o.ok[nm];else o.ok[nm]=true;persist(x.id,o)};ls.appendChild(r)});k.appendChild(ls);
+  const ls=mk('div','tls');IT.forEach(nm=>{const ok=kOk(x,nm),r=mk('div','tli ckr');r.append(mk('i','uck'+(ok?' on':''),ok?'✓':''),mk('span','',nm));if(au.has(nm))r.appendChild(mk('small','kfx','가계부'));r.onclick=()=>{const o=JSON.parse(JSON.stringify(x));delete o.id;o.ok=o.ok||{};if(ok)delete o.ok[nm];else o.ok[nm]=TD();persist(x.id,o)};ls.appendChild(r)});k.appendChild(ls);
   const gb=mk('button','',open?'변경 절차 닫기':'변경 절차 보기');gb.onclick=()=>{cgo=open?'':x.id;rCards()};k.appendChild(gb);
   if(open){const g=mk('div','guide');['새 카드(갱신 카드)를 받으면 카드사 앱이나 전화로 사용 등록(활성화)을 하세요.','유효기간만 바뀌고 카드번호는 그대로인 경우도 있고, 번호까지 바뀌는 경우도 있어요. 카드사에 확인해 주세요.','위 자동결제 등록처를 하나씩 열어서 결제수단(카드 정보)을 새 정보로 바꾸고, 바꾼 곳은 눌러서 ✓ 표시하세요.','모두 바꾼 뒤 다음 결제일에 정상적으로 결제되는지 확인하세요.','이전 카드는 자동결제가 남아 있지 않은지 확인한 뒤 해지하거나 폐기하세요.'].forEach((tx,i)=>g.appendChild(mk('div','',(i+1)+'. '+tx)));k.appendChild(g)}
   L.appendChild(k)})}
@@ -256,7 +259,7 @@ function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=b
   else if(F.k==='ln'){const A=LL.slice().sort((a,b)=>['loan','save','dep','asset'].indexOf(a.x.k)-['loan','save','dep','asset'].indexOf(b.x.k)),pm=A.reduce((s,o)=>s+lnPay(o),0);
    sec(F,A.length,pm?'월 '+won(pm):'',A.map(({id,x,c})=>{const k=x.k,m=(k==='loan'||k==='save')&&!c.end,[e1,w]=x.k==='asset'?['',false]:enTx(x.e);
     return ovRow(x.nm,[LNN[k],x.co,k==='loan'?'잔액 '+wonK(c.debt):k==='save'?'현재 '+wonK(c.val):''].filter(Boolean).join(' · '),m?'월 '+won(c.pay):won(k==='loan'?c.debt:c.val),e1,w&&dd(x.e,t)>=0,()=>openSheet('ln',id))}))}
-  else{const A=K.slice().sort((a,b)=>a.exp<b.exp?-1:1),SG=kSug();sec(F,A.length+SG.length,'',[...A.map(x=>{const IT=kItems(x),d=dd(cardEnd(x),t),n=IT.length,ok=IT.filter(i=>(x.ok||{})[i]).length;
+  else{const A=K.slice().sort((a,b)=>a.exp<b.exp?-1:1),SG=kSug();sec(F,A.length+SG.length,'',[...A.map(x=>{const IT=kItems(x),d=dd(cardEnd(x),t),n=IT.length,ok=IT.filter(i=>kOk(x,i)).length;
    return ovRow(x.nm,'자동결제 '+n+'곳'+(d<=90&&n?' · 변경 '+ok+'/'+n:''),d<0?'유효기간 지남':'D-'+d,'유효기간 '+x.exp.replace('-','.'),d<=90,()=>{sgv='cd';cgo=x.id;render();scrollTo(0,0)})}),...SG.map(o=>ovRow(D[o.id].nm,'가계부 자동이체 '+o.n+'곳 · '+(o.has?'카드 연결 안 됨':'아직 등록 안 함'),'등록 ›','유효기간 넣기',false,()=>kAdd(o.id)))])}})}
 /* + 추가 고르기 (한눈에 보기에서) */
 function addPick(){const g=$('#adg');g.innerHTML='';FLD.forEach(F=>{const b=mk('button','',F.ic+' '+F.nm);b.style.setProperty('--c',F.c);b.onclick=()=>{$('#addw').classList.remove('open');addIn(F.k)};g.appendChild(b)});{const b=mk('button','','💸 사용내역');b.onclick=()=>{$('#addw').classList.remove('open');payAdd(TD())};g.appendChild(b)}$('#addw').classList.add('open')}

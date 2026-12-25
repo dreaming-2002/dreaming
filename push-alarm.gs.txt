@@ -1,4 +1,4 @@
-/* 우리집 관리 — 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~ (v10.74~ 전체 일정도 보냄)
+/* 우리집 관리 — 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~ (v10.74~ 전체 일정도 보냄, v11.70~ 방학처럼 긴 일정은 시작하는 날까지만 알림)
  *
  * 하는 일: 매시간 깨어나서, 앱 설정(주요 일정 알림)의 "알림 시각"이 되면 하루 한 번
  *          일정(앱 설정에 따라 전체 일정 또는 ★ 주요 일정만) 중 "1주 전·1일 전…"에 해당하는 일정을 찾아 등록된 휴대폰으로 알림(FCM)을 보냅니다.
@@ -47,13 +47,15 @@ function hourly() {
   if (P.getProperty('LAST') === today) return;
   const c = loadCfg();
   if (!c.cfg.on || hour < c.cfg.hr) return;
-  P.setProperty('LAST', today);
   const due = dueEvents(c.col, today, c.cfg.days, c.cfg.all);
   const nm = x => (x.key ? '★ ' : '') + x.title, md = x => x.date.slice(5).replace('-', '/');
   // 4건 이상이면 알림창이 넘치지 않게 한 개로 묶어서 보냄
-  if (due.length > 3) sendAll(c, '일정 알림 ' + due.length + '건', due.map(x => whenTxt(x.d) + ' ' + nm(x)).join('\n'), 'nt-day-' + today);
-  else due.forEach(x => sendAll(c, nm(x), whenTxt(x.d) + ' · ' + md(x) + (x.cat ? ' · ' + x.cat : ''), 'nt-' + x.id + '-' + x.date));
-  Logger.log(today + ' 알림 ' + due.length + '건 보냄');
+  const R = due.length > 3 ? [sendAll(c, '일정 알림 ' + due.length + '건', due.map(x => whenTxt(x.d) + ' ' + nm(x)).join('\n'), 'nt-day-' + today)]
+    : due.map(x => sendAll(c, nm(x), whenTxt(x.d) + ' · ' + md(x) + (x.cat ? ' · ' + x.cat : ''), 'nt-' + x.id + '-' + x.date));
+  // v11.70: 한 대라도 받았을 때(또는 보낼 것이 없을 때)만 '오늘 보냄'으로 적음 → 구글 서버 문제로 모두 실패한 날은 다음 시간에 다시 보냄
+  const ok = R.reduce((s, r) => s + r.ok, 0), fail = R.reduce((s, r) => s + r.fail, 0);
+  if (ok || !fail) P.setProperty('LAST', today);
+  Logger.log(today + ' 알림 ' + due.length + '건 ' + (ok || !fail ? '보냄' : '모두 실패 — 다음 시간에 다시 보냄'));
 }
 
 /* 손으로 실행: 등록된 모든 기기로 테스트 알림 */
@@ -198,6 +200,7 @@ function dueEvents(col, today, days, all) {
     if (!x.document) return;
     const id = x.document.name.split('/').pop(); if (id[0] !== 'e') return;
     const e = obj(x.document.fields); if (!e.start) return;
+    if (e.type === 'range' && e.start < today) return; // v11.70: 이미 시작한 긴 일정(방학·여행)은 끝날 때까지 매일 '오늘'로 울리지 않게
     const n = nextOcc(e, today); if (!n) return;
     const d = dd(n, today);
     if (days.indexOf(d) >= 0) L.push({ id, key: !!e.key, title: e.title || '(제목 없음)', cat: e.cat || '', date: n, d });
@@ -210,10 +213,13 @@ function sendAll(c, title, body, tag) {
   let ok = 0, fail = 0;
   Object.keys(c.cfg.tk).forEach(dev => {
     const t = c.cfg.tk[dev] && c.cfg.tk[dev].t; if (!t) return;
-    const r = api('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
-      method: 'post',
-      payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: './' } } } }
-    });
+    let r;
+    try {
+      r = api('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
+        method: 'post',
+        payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: './' } } } }
+      });
+    } catch (x) { fail++; Logger.log('보내기 실패(' + (c.cfg.tk[dev].nm || dev) + '): ' + x); return; } // 한 대가 실패해도 나머지 기기는 계속 보냄
     if (r.code === 200) { ok++; return; }
     fail++;
     const why = JSON.stringify(r.body);

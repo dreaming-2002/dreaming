@@ -16,12 +16,37 @@ const CATMAP={'카페·간식':'식비','교통':'교통·차량','주유·차�
 const catFix=(id,x)=>{if(id[0]==='t'&&x&&x.type!=='in'&&CATMAP[x.cat])x.cat=CATMAP[x.cat];return x};
 const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입',set:'설정',cd:'카드 자동결제',ln:'자산·대출'};
 let sgv='a',cgo='',dupOk=false,kcat='전체',lbasis='pay',kmode='',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
-const by=p=>Object.keys(D).filter(i=>i[0]===p);
-function persist(id,doc){if(doc)D[id]=doc;else delete D[id];
- if(col){(doc?col.doc(id).set(doc):col.doc(id).delete()).catch(()=>{$('#st').textContent='저장 실패: 다시 시도해 주세요'})}
+/* 11.70 화면·보고서를 한 번 그리는 동안(memoRun)만 같은 목록을 기억: 기록이 쌓이면 같은 목록을 수천 번 다시 만들어 가계부가 느려짐(2년 치 약 3초).
+   그리는 중에 자료가 바뀌면(persist) 비우고 새로 만듦. 기억한 목록은 읽기만 할 것(memo가 준 객체를 고치지 말 것) */
+let memoM=null,memoN=0;
+const memo=(k,f)=>{if(!memoM)return f();if(!memoM.has(k)){const v=f();memoM.set(k,v);return v}return memoM.get(k)};
+function memoRun(f){if(!memoN++)memoM=new Map();try{return f()}finally{if(!--memoN)memoM=null}}
+const by=p=>memo(p,()=>Object.keys(D).filter(i=>i[0]===p)).slice();
+function persist(id,doc){if(doc)D[id]=doc;else delete D[id];if(memoM)memoM.clear();
+ if(col)svGo(id,()=>doc?col.doc(id).set(doc):col.doc(id).delete(),doc);
  else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
+/* 11.70 저장 상태 띠(#net): 인터넷이 끊겨도, 하루 저장 한도를 넘겨도 Firestore는 오류 없이 답만 기다림(이 기기에 적어 두고 연결되면 보냄)
+   → 답을 못 받은 저장(svQ)을 세어 끊겼으면 바로, 아니면 10초 뒤 화면 위에 보임. 서버가 거절한 저장(svErr)은 화면에서도 되돌아가므로 '닫기'를 누를 때까지 알림 */
+const svQ=new Map(),SVW=1e4;let svErr=null,svLocal=true,netAt=0,netN=0;// svLocal=이 기기에 적어 둘 수 있음, netAt=다시 연결된 때, netN=띠에 보여 준 건수
+function svGo(id,f,doc){const k={t:Date.now()};let p;svQ.set(id,k);try{p=f()}catch(e){p=Promise.reject(e)}
+ p.catch(e=>{if(id!=='zVer')svErr={n:doc&&(doc.title||doc.shop||doc.nm)||'',m:e.code||e.message}}).then(()=>{if(svQ.get(id)===k)svQ.delete(id);rNet()});
+ rNet();setTimeout(rNet,SVW+50)}
+/* 지난번에 끊긴 채 닫아서 아직 못 보낸 것도 이어서 셈(보내는 일은 Firestore가 알아서 함) */
+function svOld(s){const W=s.docs.filter(d=>d.metadata&&d.metadata.hasPendingWrites);if(!W.length)return;const p=fdb.waitForPendingWrites();W.forEach(d=>svGo(d.id,()=>p))}
+function rNet(){const B=$('#net'),off=navigator.onLine===false,W=[...svQ].filter(([i])=>i!=='zVer').map(x=>x[1]),n=W.length,late=W.some(k=>Date.now()-Math.max(k.t,netAt)>=SVW),
+  kp=svLocal?'은 이 기기에 있어요. 연결되면 저장돼요.':'은 아직 저장 전이에요. 앱을 닫지 말고 기다려 주세요.';let a='',b='';
+ if(svErr){a='❌ 저장하지 못했어요';b=(svErr.n?"'"+svErr.n+"' ":'')+'다시 적어 주세요. ('+svErr.m+')'}
+ else if(off){a='⚠️ 인터넷이 끊겼어요';b=n?'방금 적은 '+n+'건'+kp:svLocal?'지금 적는 것은 이 기기에 두었다가 연결되면 저장해요.':'다시 연결된 뒤에 적어 주세요.'}
+ else if(late){a='⚠️ 아직 저장되지 않았어요';b='적은 '+n+'건'+kp}
+ else if(n&&netN){a='🔄 저장하는 중이에요';b='적은 '+n+'건을 보내고 있어요.'}
+ if(a&&!svErr)netN=Math.max(netN,n);if(!n&&netN){toast('✓ 밀려 있던 '+netN+'건을 저장했어요.');netN=0}
+ B.classList.toggle('hide',!a);if(!a||B.dataset.t===a+b)return;B.dataset.t=a+b;B.innerHTML='';B.append(mk('b','',a),mk('div','',b));
+ if(svErr){const x=mk('button','','닫기');x.onclick=()=>{svErr=null;rNet()};B.append(x)}}
+{const back=()=>{netAt=Date.now();rNet();setTimeout(rNet,SVW+50)};window.addEventListener('online',back);window.addEventListener('offline',()=>setTimeout(rNet,2000));// 와이파이 ↔ 데이터로 잠깐 바뀔 때는 안 보이게
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')back()})}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function render(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rIncAl();rOldTxAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
+function render(){memoRun(draw)}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rCoAl();rIncAl();rOldTxAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];

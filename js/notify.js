@@ -11,7 +11,7 @@ const ntSam=()=>/SamsungBrowser/i.test(navigator.userAgent);
 function ntChrome(){const u=location.href.split('#')[0].replace(/^https?:\/\//,'');location.href='intent://'+u+'#Intent;scheme=https;package=com.android.chrome;end'}
 const ntOk=()=>'Notification' in window&&'serviceWorker' in navigator&&typeof firebase!=='undefined'&&typeof firebase.messaging==='function';
 // 오늘(t) 기준으로 알림 대상인 일정(all=false면 ★만): 다음 날짜까지 남은 날이 고른 날(days) 중 하나
-function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D[id];if(!all&&!e.key)return;const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d)}
+function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D[id];if(!all&&!e.key||e.type==='range'&&e.start<t)return;/* 11.70 이미 시작한 긴 일정은 알리지 않음 */const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d)}
 const ntWhen=d=>d===0?'오늘':d===1?'내일':d===7?'1주 뒤':d===14?'2주 뒤':d+'일 뒤';
 let ntAllFix=0; /* v11.12 '★만' 선택 없앰 → 예전에 ★만으로 저장돼 있으면 한 번만 전체로 바꿔 저장 */
 function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me];

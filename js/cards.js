@@ -1,13 +1,15 @@
 /* 카드사별 결제일 · 결제예정금액 문자 · 미매입 이월 (v10.12~) */
 // 1일~말일 사용분이 다음 달에 청구되는 결제일 (2026-12 카드고릴라·알면좋은 등 정리 기준, 카드사 사정에 따라 바뀔 수 있어 설정에서 고칠 수 있음)
-const CARDCO=[{k:'hd',nm:'현대카드',re:/현대/,d:12},{k:'sh',nm:'신한카드',re:/신한/,d:14},{k:'kb',nm:'KB국민카드',re:/KB|국민/,d:14},{k:'ss',nm:'삼성카드',re:/삼성/,d:13},{k:'nh',nm:'NH농협카드',re:/농협|NH/,d:14},{k:'hn',nm:'하나카드',re:/하나/,d:13},{k:'wr',nm:'우리카드',re:/우리/,d:14},{k:'lt',nm:'롯데카드',re:/롯데/,d:14},{k:'bc',nm:'BC카드',re:/BC|비씨/,d:14},{k:'ct',nm:'씨티카드',re:/씨티|시티/,d:14},{k:'ib',nm:'IBK기업카드',re:/IBK|기업(?=\s*(카드|체크|BC))/,d:14},{k:'kk',nm:'카카오뱅크',re:/카카오뱅크/,d:14},{k:'tb',nm:'토스뱅크',re:/토스뱅크/,d:14},{k:'kbk',nm:'케이뱅크',re:/케이뱅크/,d:14},{k:'sc',nm:'SC제일카드',re:/SC\s*제일/,d:14},{k:'bnk',nm:'BNK카드',re:/BNK|(경남|부산)(?=\s*(카드|체크))/,d:14},{k:'im',nm:'iM카드',re:/iM(?=\s*(카드|뱅크|체크))|DGB|대구(?=\s*(카드|체크))/,d:14},{k:'sh2',nm:'수협카드',re:/수협(?=\s*(카드|체크|은행))/,d:14},{k:'kj',nm:'광주카드',re:/광주(?=\s*(카드|체크))/,d:14},{k:'jb',nm:'전북카드',re:/전북(?=\s*(카드|체크))/,d:14},{k:'jj',nm:'제주카드',re:/제주(?=\s*(카드|체크))/,d:14},{k:'po',nm:'우체국카드',re:/우체국(?=\s*(카드|체크))/,d:14},{k:'mg',nm:'MG새마을금고',re:/MG(?=\s*(카드|체크|새마을))|새마을(?=\s*금고\s*(카드|체크))/,d:14},{k:'cu',nm:'신협카드',re:/신협(?=\s*(카드|체크))/,d:14}];// 11.1 다른 카드사도(결제일은 설정에서 고침)
-const MYCO=['hd','sh','kb','ss','nh'];
+const CARDCO=[{k:'hdp',nm:'현대백화점카드',re:/현대백화점(?=\s*카드)/,d:15},{k:'hd',nm:'현대카드',re:/현대/,d:12},{k:'sh',nm:'신한카드',re:/신한/,d:14},{k:'kb',nm:'KB국민카드',re:/KB|국민/,d:14},{k:'ss',nm:'삼성카드',re:/삼성/,d:13},{k:'nh',nm:'NH농협카드',re:/농협|NH/,d:14},{k:'hn',nm:'하나카드',re:/하나/,d:13},{k:'wr',nm:'우리카드',re:/우리/,d:14},{k:'lt',nm:'롯데카드',re:/롯데/,d:14},{k:'bc',nm:'BC카드',re:/BC|비씨/,d:14},{k:'ct',nm:'씨티카드',re:/씨티|시티/,d:14},{k:'ib',nm:'IBK기업카드',re:/IBK|기업(?=\s*(카드|체크|BC))/,d:14},{k:'kk',nm:'카카오뱅크',re:/카카오뱅크/,d:14},{k:'tb',nm:'토스뱅크',re:/토스뱅크/,d:14},{k:'kbk',nm:'케이뱅크',re:/케이뱅크/,d:14},{k:'sc',nm:'SC제일카드',re:/SC\s*제일/,d:14},{k:'bnk',nm:'BNK카드',re:/BNK|(경남|부산)(?=\s*(카드|체크))/,d:14},{k:'im',nm:'iM카드',re:/iM(?=\s*(카드|뱅크|체크))|DGB|대구(?=\s*(카드|체크))/,d:14},{k:'sh2',nm:'수협카드',re:/수협(?=\s*(카드|체크|은행))/,d:14},{k:'kj',nm:'광주카드',re:/광주(?=\s*(카드|체크))/,d:14},{k:'jb',nm:'전북카드',re:/전북(?=\s*(카드|체크))/,d:14},{k:'jj',nm:'제주카드',re:/제주(?=\s*(카드|체크))/,d:14},{k:'po',nm:'우체국카드',re:/우체국(?=\s*(카드|체크))/,d:14},{k:'mg',nm:'MG새마을금고',re:/MG(?=\s*(카드|체크|새마을))|새마을(?=\s*금고\s*(카드|체크))/,d:14},{k:'cu',nm:'신협카드',re:/신협(?=\s*(카드|체크))/,d:14}];// 11.1 다른 카드사도(결제일은 설정에서 고침)
+const MYCO=['hd','sh','kb','ss','nh','hdp'];
 // 글에서 카드사 찾기: 'OO카드'를 먼저, 없으면 은행 이름(출금 계좌)이 아닌 것 중 가장 앞에 나온 것
 const coKey=s=>{s=String(s||'');for(const tail of ['\\s*카드','(?!\\s*은행)']){let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')'+tail));if(m&&m.index<bi){bi=m.index;best=c.k}});if(best)return best}return ''};
 const coNm=k=>(CARDCO.find(c=>c.k===k)||{}).nm||'';
 const coDef=k=>(CARDCO.find(c=>c.k===k)||{}).d||14;
 const itCo=it=>it.co||coKey(it.nm);
-const txCo=t=>t.cn||coKey(t.raw)||(t.src==='sms'?(/삼성/.test(t.raw||'')?'ss':'kb'):t.src==='kakao'?'ss':'');
+// 카드 이름이 없는 문자는 KB(예전부터), 11.70 '[예시카드]'처럼 모르는 카드 이름이 적혀 있으면 '모름'
+const smsCo=t=>/삼성/.test(t||'')?'ss':/\[[^\]\n]{1,14}카드\s*\]/.test(unInvS(t))?'':'kb';
+const txCo=t=>t.cn||coKey(t.raw)||(t.src==='sms'?smsCo(t.raw):t.src==='kakao'?'ss':'');
 const bmOf=t=>t.bm||t.date.slice(0,7);
 const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
 // m월 사용분을 담을 카드 항목들(그 달 또는 다음 달에 있는 카드 항목, id 순 → 첫 항목이 '카드사 모름' 내역을 받음)
@@ -123,7 +125,7 @@ function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD()
    r.append(s,clPick(i,ym,b,df,render));w.appendChild(r)});$('#alerts').appendChild(w)})}
 /* 11.22 카드값 통장 출금: KB스타뱅킹 출금 알림에 'OO카드'가 있으면(예: 현대카드·KB카드·삼성카드) 그 카드의 그 달 실제 결제금액으로 저장 f.wd[YYYY-MM]={a:합계,d:출금일,at,L:[{d,a}]}.
    결제예정 문자를 못 받아도 이걸로 비교. 실제 알림 글자는 아직 못 봄(카드사 이름 + '카드' 기준). 체크카드 결제 출금은 뺌 */
-const coCard=s=>{s=String(s||'');let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')\\s*카드'));if(m&&m.index<bi){bi=m.index;best=c.k}});return best};
+const coCard=s=>{s=String(s||'');let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')\\s*카드'));if(m&&m.index<bi){bi=m.index;best=c.k}});return best||(/현대백화/.test(s)?'hdp':'')};
 function parseCdW(t){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;return{amt:w.amt,date:w.date||TD(),co}}
 function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym)).sort(),id=L.find(i=>itCo(D[i])===r.co);
  if(!id)return{why:'카드값 출금('+coNm(r.co)+' '+won(r.amt)+')인데 가계부에 '+coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일)'};
@@ -152,6 +154,17 @@ $('#ccosv').onclick=()=>{const ym=TD().slice(0,7);let nw=0,ch=0;
  toast(nw||ch?(nw?'카드 '+nw+'개를 가계부에 등록':'')+(nw&&ch?', ':'')+(ch?ch+'개 결제일 변경':'')+'했어요. 일정 달력 결제일에 출금이 보여요.':'바뀐 게 없어요.')};
 $('#kbnsv').onclick=()=>{const v=$('#kbn').value.trim();const c=D['zCfg']||{},bn={...(c.bnum||{})};if(v)bn.kb=v;else delete bn.kb;persist('zCfg',{...c,bnum:bn});toast(v?'저장했어요.':'지웠어요.')};
 $('#fco').onchange=()=>{const k=$('#fco').value;if(!k||edId)return;if(!$('#fn').value.trim())$('#fn').value=coNm(k);if(!$('#fd').value)$('#fd').value=coDef(k)};
+
+/* 11.70 입력창 카드사 목록도 위 표에서 채움(전엔 8곳만 있어 다른 카드사 항목을 열면 '모름'으로 보였음) */
+{const S=$('#fco');CARDCO.forEach(c=>{if([...S.options].some(o=>o.value===c.k))return;const o=mk('option','',c.nm);o.value=c.k;S.appendChild(o)})}
+/* 11.70 가계부에 없는 카드로 결제한 내역(현대백화점카드 등): 카드 항목이 없으면 첫 카드 줄에 합쳐져 다음 달 결제금액이 틀림 → 결제일만 고르면 카드 줄을 만듦. '안 넣기'는 zCfg.nco에 기억 */
+function coMiss(){const cur=TD().slice(0,7),no=(D['zCfg']||{}).nco||[],G={};[prevYm(cur),cur].forEach(m=>{if(isTest(m))return;const have=cardsIn(m).map(i=>itCo(D[i]));by('t').forEach(i=>{const x=D[i];if(x.type==='out'&&x.card&&x.cn&&String(x.date).startsWith(m)&&coNm(x.cn)&&!have.includes(x.cn)&&!no.includes(x.cn))(G[x.cn]=G[x.cn]||[]).push(i)})});return Object.entries(G)}
+function rCoAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const L=coMiss();if(!L.length)return;const w=mk('div','alert twa');w.appendChild(mk('b','','💳 가계부에 없는 카드로 결제했어요'));
+ L.forEach(([k,ids])=>{const r=mk('div','arow'),s=mk('span','',coNm(k)+' '+ids.length+'건 '+won(ids.reduce((a,i)=>a+(D[i].amt||0),0))),sel=mk('select'),b=mk('button','pri','카드 넣기'),n=mk('button','','안 넣기');
+  s.appendChild(mk('small','','결제일을 고르고 넣으면 가계부에 이 카드 줄이 따로 생기고, 다음 달 결제금액도 따로 계산해요.'));sel.style.width='auto';
+  for(let d=1;d<=28;d++){const o=mk('option','','결제일 '+d+'일');o.value=d;sel.appendChild(o)}sel.value=String(coDef(k));
+  b.onclick=()=>{const f=ids.map(i=>D[i].date.slice(0,7)).sort()[0];persist('f'+Date.now().toString(36)+k,{nm:coNm(k),st:f,en:'',h:[{f,d:+sel.value,a:0}],g:'card',co:k,u:{},p:{}});toast(coNm(k)+'를 가계부에 넣었어요 · 매달 '+sel.value+'일 결제')};
+  n.onclick=()=>{const c=D['zCfg']||{};persist('zCfg',{...c,nco:[...(c.nco||[]),k]})};r.append(s,sel,b,n);w.appendChild(r)});$('#alerts').appendChild(w)}
 
 /* KB스타뱅킹 입금 알림 → 가계부 수입 (v10.32~). 정한 보낸 사람(zCfg.inc=[{w,c}])이 들어간 입금만 넣고, 나머지 입금·출금 알림은 넣지 않음 */
 function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입출금/g,'');if(!/입금/.test(s)||/입금\s*(예정|하세요|해\s*주)/.test(s))return null;
