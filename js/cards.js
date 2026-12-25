@@ -136,7 +136,7 @@ const wdMsg=o=>o.why?o.why:o.dup?'이미 받은 카드값 출금이에요.':'�
 
 /* 달력: 카드사별 출금 (결제금액 = 카드 사용분 + 이 카드로 자동납부된 고정비) */
 function cardPays(ym){const R={},pm=prevYm(ym);fxList(ym).forEach(({it,v})=>{if(it.g!=='card')return;const a=payOf(it,v,ym)+pcSum(it.id,pm);if(!(a>0))return;const b=cDay(it,ym,v.d);(R[b.d]||(R[b.d]=[])).push({id:it.id,nm:it.nm,a,bt:bdTx(b),wd:b.wd,bill:!!billOf(it,ym)})});return R}
-const cpShort=nm=>String(nm||'').replace(/\s*카드$/,'').replace(/^NH\s*/,'')||nm;
+const cpShort=nm=>String(nm||'').replace(/\s*카드$/,'').replace(/^NH\s*/,'').replace(/^현대백화점$/,'현대백')||nm;
 
 /* 설정 → 카드 결제일 */
 function rCco(){const B=$('#ccol');if(!B)return;B.innerHTML='';const ym=TD().slice(0,7),act=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym));

@@ -341,14 +341,15 @@ function dlFile(str,name,mime){const u=URL.createObjectURL(new Blob([str],{type:
 const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
 const icsD=d=>d.replace(/-/g,'');
 function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//home-app//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:우리집 관리'];let n=0;
+ /* 11.71 시간을 적은 일정(e.tm)은 그 시각부터 1시간, 1시간 전 알림. 나머지는 예전처럼 종일 */if(by('e').some(i=>D[i].tm))L.push('BEGIN:VTIMEZONE','TZID:Asia/Seoul','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0900','TZOFFSETTO:+0900','TZNAME:KST','END:STANDARD','END:VTIMEZONE');
  by('e').forEach(id=>{const e=D[id];if(onlyKey&&!e.key)return;n++;
-  const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);
-  L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),'DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd)));
-  if(e.type==='repeat'&&e.unit==='lyear'){const R=[];for(let k=1;k<40;k++){const x=stepE(e,k);if(!x)break;R.push(icsD(x))}if(R.length)L.push('RDATE;VALUE=DATE:'+R.join(','))}
+  const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);const tm=e.tm&&e.tm.split(':').map(Number),at=(d,h=0)=>{const x=prs(d);x.setHours(tm[0]+h,tm[1]);return icsD(ymd(x))+'T'+P(x.getHours())+P(x.getMinutes())+'00'},TZ=';TZID=Asia/Seoul:';
+  L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),...(tm?['DTSTART'+TZ+at(e.start),'DTEND'+TZ+at(e.start,1)]:['DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd))]));
+  if(e.type==='repeat'&&e.unit==='lyear'){const R=[];for(let k=1;k<40;k++){const x=stepE(e,k);if(!x)break;R.push(tm?at(x):icsD(x))}if(R.length)L.push('RDATE'+(tm?TZ:';VALUE=DATE:')+R.join(','))}
   else if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1))}
   const memo=[e.cat,e.memo].filter(Boolean).join(' · ');if(memo)L.push('DESCRIPTION:'+icsEsc(memo));
-  if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT15H','END:VALARM');
-  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:PT9H','END:VALARM','END:VEVENT')});
+  if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT'+(tm?900+tm[0]*60+tm[1]+'M':'15H'),'END:VALARM');
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+(tm?'-PT1H':'PT9H'),'END:VALARM','END:VEVENT')});
  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
 $('#icsb').onclick=()=>{const r=buildIcs(false);if(!r.n){toast('내보낼 일정이 없어요.');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
 const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
