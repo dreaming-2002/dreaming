@@ -1,0 +1,144 @@
+// 돈 계산 점검: 가짜 카드·청주페이 알림을 앱의 문자 처리(handleInbox)에 차례로 넣어 보고, 가계부 사용금액이 맞게 바뀌는지 확인합니다.
+// 실제 Firebase에는 접속하지 않습니다. 가게·금액·문자는 모두 지어낸 것입니다(저장소가 공개라 실제 자료를 넣지 말 것).
+// 실행: node tests/money.js [무작위로 만들어 볼 달 수, 기본 6]
+const path = require('path');
+const { chromium } = require('playwright');
+
+const ROOT = path.join(__dirname, '..');
+const MONTHS = +process.argv[2] || 6;
+
+// stub.js의 가짜 저장소에 고치기·지우기·트랜잭션을 더함
+function fakeStore() {
+  const S = window.__S, copy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o)), DEL = { del: 1 };
+  const write = {
+    set(p, d, o) { S[p] = o && o.merge ? { ...S[p], ...copy(d) } : copy(d); },
+    delete(p) { delete S[p]; },
+    update(p, d) { // 'cf.2027-01'처럼 점이 있는 이름은 안쪽 값
+      if (!S[p]) throw new Error('없는 문서: ' + p);
+      const doc = copy(S[p]);
+      Object.entries(d).forEach(([name, v]) => {
+        const ks = name.split('.'), last = ks.pop(), at = ks.reduce((o, k) => o[k] = o[k] || {}, doc);
+        if (v === DEL) delete at[last]; else at[last] = copy(v);
+      });
+      S[p] = doc;
+    },
+  };
+  const Doc = p => ({
+    id: p.split('/').pop(), path: p, collection: n => Coll(p + '/' + n),
+    get: async () => ({ id: p.split('/').pop(), exists: p in S, data: () => copy(S[p]), ref: Doc(p) }),
+    set: async (d, o) => write.set(p, d, o), update: async d => write.update(p, d), delete: async () => write.delete(p),
+    onSnapshot(cb) { setTimeout(async () => cb(await Doc(p).get()), 0); return () => {}; },
+  });
+  const Coll = p => {
+    const list = () => Object.keys(S).filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'))
+      .map(k => ({ id: k.slice(p.length + 1), exists: true, data: () => copy(S[k]), ref: Doc(k) }));
+    const snap = () => { const docs = list(); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), docChanges: () => [], metadata: { hasPendingWrites: false } }; };
+    const c = { doc: id => Doc(p + '/' + (id || 'x' + Math.random().toString(36).slice(2))), limit: () => c, orderBy: () => c, where: () => c, get: async () => snap(), onSnapshot(cb) { setTimeout(() => cb(snap()), 0); return () => {}; } };
+    return c;
+  };
+  const queue = () => { const ops = [], tx = { get: r => r.get() }; Object.keys(write).forEach(k => tx[k] = (r, ...a) => { ops.push(() => write[k](r.path, ...a)); return tx; }); return { tx, run: () => ops.forEach(f => f()) }; };
+  const db = {
+    collection: Coll, enablePersistence: async () => {},
+    runTransaction: async f => { const q = queue(), v = await f(q.tx); q.run(); return v; },
+    batch: () => { const q = queue(); return { ...q.tx, commit: async () => q.run() }; },
+  };
+  window.firebase.firestore = Object.assign(() => db, { FieldValue: { delete: () => DEL, serverTimestamp: () => Date.now() } });
+
+  // 가짜 가계부: 카드 4장, 고정비 6개(카드·청주페이로 냄), 손으로 적은 현금 3건
+  const P = 'households/main/data/', put = (id, o) => S[P + id] = o;
+  Object.keys(S).filter(k => k.startsWith(P)).forEach(k => delete S[k]);
+  [['kb', 'KB국민카드'], ['ss', '삼성카드'], ['hd', '현대카드'], ['nh', 'NH농협카드']].forEach(([k, nm]) => put('fc' + k, { nm, g: 'card', co: k, st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }] }));
+  [['fp1', '휴대폰', 'tel', 'fcss', 21, 68000], ['fp2', '휴대폰', 'tel', 'fckb', 21, 55000], ['fs1', '영상구독', 'sub', 'fchd', 3, 17000],
+    ['fs2', '학습지', 'edu', 'fckb', 5, 99000], ['fa1', '영어학원', 'edu', 'lp', 1, 250000], ['fa2', '음악학원', 'edu', 'lp', 1, 170000]]
+    .forEach(([id, nm, kd, pc, d, a]) => put(id, { nm, kd, pc, g: '', st: '2026-12', en: '', h: [{ f: '2026-12', d, a }] }));
+  [['떡집', 30000, 9], ['축의금', 100000, 15], ['과일가게', 20000, 22]].forEach(([nm, a, d], i) => put('mz' + i, { nm, ym: '2027-01', d, a, cat: '식비' }));
+}
+
+// 여기부터는 앱 화면 안에서 돌아감
+async function check(months) {
+  const P = 'households/main/data/', YM = '2027-01', base = JSON.stringify(Object.fromEntries(Object.keys(__S).filter(k => k.startsWith(P)).map(k => [k, __S[k]])));
+  window.render = () => {}; // 화면은 안 그리고 계산만
+  const keys = () => Object.keys(__S).filter(k => k.startsWith(P));
+  const sync = () => { Object.keys(D).forEach(k => delete D[k]); keys().forEach(k => D[k.slice(P.length)] = JSON.parse(JSON.stringify(__S[k]))); };
+  const reset = () => { keys().forEach(k => delete __S[k]); Object.assign(__S, JSON.parse(base)); sync(); };
+  const use = () => ledCalc(YM).use, P2 = n => String(n).padStart(2, '0'), won = n => n.toLocaleString('en-US') + '원';
+  let seq = 0;
+  const send = async ([src, text]) => { // 알림 1건을 받은 것처럼 처리하고, 보류된 이유를 돌려줌
+    const rec = { src, text, from: src === 'sms' ? '15881688' : '' }; let why = '';
+    const ref = { path: 'households/main/inbox/m' + (++seq), get: async () => ({ exists: true, data: () => rec }), update: async v => { why = v.why || why; }, delete: async () => {} };
+    await handleInbox({ id: 'm' + seq, data: () => rec, ref }); sync(); return why;
+  };
+  const M = (co, a, d, t, shop, o = {}) => { // 카드사별 알림 글
+    const day = '01/' + P2(d), can = o.cancel ? '취소' : '', cum = won(o.cum || 1234567);
+    if (co === 'kb') return ['sms', `[Web발신]\nKB국민카드1234승인${can}\n김*수님\n${won(a)} 일시불\n${day} ${t}\n${shop}\n누적${cum}${o.tail || ''}`];
+    if (co === 'ss') return ['sms', `[Web발신]\n삼성1234승인${can} 김*수\n${won(a)} 일시불\n${day} ${t} ${shop}\n누적${cum}`];
+    if (co === 'hd') return ['push', `[현대카드] 승인${can} ${won(a)} 일시불 ${day} ${t} ${shop} 누적 ${cum}`];
+    if (co === 'nh') return ['push', `NH카드1*3*승인${can}\n김*수\n${won(a)} 일시불\n${day} ${t}\n${shop}\n총누적${cum}`];
+    return ['push', `[청주페이] 결제${can ? ' 취소' : ''} ${won(a)} ${day} ${t} ${shop} 잔액 120,000원`];
+  };
+  const bad = [], ok = [];
+  const one = async (name, msgs, want, more) => { // msgs를 차례로 넣은 뒤 사용금액이 want만큼 늘었는지
+    reset(); if (more && more.before) more.before(); const u = use(), why = [];
+    for (const m of msgs) why.push(await send(m));
+    const got = use() - u, extra = more && more.after ? more.after(why) : true;
+    (got === want && extra ? ok : bad).push(name + (got === want ? extra ? '' : ' → 금액은 맞지만 다른 것이 틀림' : ` → ${won(want)} 늘어야 하는데 ${won(got)}`));
+  };
+  const cf = (id, ym) => cfV(id, ym || YM), kb = (a, d, t, s, o) => M('kb', a, d, t, s, o);
+
+  await one('카드 결제', [kb(12900, 23, '19:20', '김밥나라')], 12900);
+  await one('같은 문자가 두 폰에 옴', [kb(12900, 23, '19:20', '김밥나라'), kb(12900, 23, '19:20', '김밥나라', { cum: 555555 })], 12900);
+  await one('승인 거절', [['sms', '[Web발신]\nKB국민카드1234승인거절\n김*수님\n12,900원 일시불\n01/23 19:20\n김밥나라\n한도초과']], 0);
+  await one('인증번호', [['sms', '[Web발신]\n[삼성카드] 인증번호 123456 김밥나라 45,900원 결제']], 0);
+  await one('청주페이 충전', [['push', '[청주페이] 충전 200,000원이 완료되었습니다. 사용 가능 금액 320,000원']], 0);
+  await one('청주페이 결제에 남은 금액이 같이 적힘', [['push', '[청주페이] 결제완료 23,000원 전통시장 보유금액 327,000원']], 23000);
+  await one('카드값 미납 안내', [['sms', '[Web발신]\n[삼성카드] 김*수님 01/13 카드대금 45,900원 미납 상태입니다.']], 0, { after: w => /미납/.test(w[0]) });
+  await one('휴대폰 요금과 금액만 같은 치킨', [kb(55000, 20, '19:20', '맛나치킨')], 55000, { after: () => !cf('fp2') });
+  await one('치킨 다음에 온 진짜 휴대폰 요금', [kb(55000, 20, '19:20', '맛나치킨'), kb(55000, 21, '09:20', 'SK텔레콤-자동납부')], 55000, { after: () => !!cf('fp2') });
+  await one('모르는 가게가 고정비와 금액이 같으면 넣고 물어봄', [kb(99000, 5, '09:20', '한빛상사')], 99000, { after: () => fxOvList().length === 1 });
+  await one('손으로 적은 현금과 금액이 같은 장보기', [M('lp', 30000, 9, '18:10', '전통시장')], 30000, { after: () => !cf('mz0') });
+  await one('학원비(청주페이)', [M('lp', 250000, 2, '10:00', '예시영어원서어학원')], 0, { after: () => !!cf('fa1') });
+  await one('직접 낸 것으로 표시한 뒤 사흘 뒤 온 알림', [M('hd', 17000, 6, '09:10', '영상구독')], 0,
+    { before: () => { __S[P + 'fs1'].cf = { [YM]: { d: '2027-01-03', a: 17000, s: '직접 확인', m: 1 } }; sync(); }, after: () => cf('fs1').d === '2027-01-06' });
+  await one('결제 뒤 취소', [kb(15000, 10, '10:00', '예시카페'), kb(15000, 11, '10:00', '예시카페', { cancel: 1 })], 0);
+  await one('두 번 쓴 가게, 취소한 날과 같은 날 것을 지움', [kb(15000, 8, '10:00', '예시카페'), kb(15000, 11, '10:00', '예시카페'), kb(15000, 11, '12:00', '예시카페', { cancel: 1 })], 15000, { after: () => by('t').some(i => D[i].date === '2027-01-08') });
+  await one('어느 날 것인지 모르는 취소는 지우지 않고 물어봄', [kb(15000, 8, '10:00', '예시카페'), kb(15000, 10, '10:00', '예시카페'), kb(15000, 12, '12:00', '예시카페', { cancel: 1 })], 30000, { after: w => /취소/.test(w[2]) });
+
+  // 무작위 한 달: 결제 55건 + 두 폰 중복 + 취소 + 고정비 알림을 섞어 넣고 합계 확인
+  const shops = ['맛나치킨', '이마트', '예시마트', '동네빵집', '예시커피', '다이소', '전통시장', '한빛주유소', '늘봄소아과의원', '예시시네마', '김밥나라', '올리브영', '한빛상사', '본죽', '예시문고', '미소세탁소'];
+  let wrong = 0;
+  for (let k = 1; k <= months; k++) {
+    let r = k * 7919 + 17; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)], int = n => Math.floor(rnd() * n);
+    reset(); const L = [], seen = new Set(); let want = use();
+    for (let i = 0; i < 55; i++) {
+      const co = pick(['kb', 'kb', 'kb', 'kb', 'ss', 'hd', 'nh', 'lp', 'lp']), d = 1 + int(30), h = 8 + int(13), mi = P2(int(60)), s = pick(shops);
+      const a = rnd() < .3 ? pick([5000, 10000, 17000, 20000, 30000, 55000, 68000, 99000, 100000, 170000]) : 2500 + int(9000) * 10, id = d + s + a; // 고정비·현금과 같은 금액이 자주 나오게
+      if (seen.has(id)) continue; seen.add(id); want += a;
+      L.push([d * 24 + h, M(co, a, d, P2(h) + ':' + mi, s)]);
+      if (co === 'kb' && rnd() < .4) L.push([d * 24 + h + .1, M(co, a, d, P2(h) + ':' + mi, s, { cum: 500000 + int(400000) })]);
+      if (rnd() < .06) { L.push([d * 24 + h + .5, M(co, a, d, P2(h + 1) + ':' + mi, s, { cancel: 1 })]); want -= a; }
+    }
+    [['ss', 68000, 21, 'SK텔레콤-자동납부'], ['kb', 55000, 21, 'SK텔레콤-자동납부'], ['hd', 17000, 3, '영상구독'], ['kb', 99000, 5, '학습지교육'], ['lp', 250000, 1, '영어학원'], ['lp', 170000, 1, '음악학원']]
+      .forEach(([co, a, d, s]) => { const q = Math.max(1, d + int(7) - 3), h = 9 + int(8); L.push([q * 24 + h, M(co, a, q, P2(h) + ':05', s)]); });
+    for (const [, m] of L.sort((a, b) => a[0] - b[0])) await send(m);
+    if (use() !== want) { wrong++; bad.push(`무작위 ${k}번째 달 합계 → ${won(want)}이어야 하는데 ${won(use())}`); }
+  }
+  if (!wrong) ok.push(`무작위로 만든 ${months}달 합계`);
+  return { ok, bad };
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Seoul', locale: 'ko-KR' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(new Date('2027-01-31T21:00:00+09:00'));
+  await page.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.addInitScript({ path: path.join(ROOT, 'stub.js') });
+  await page.addInitScript(fakeStore);
+  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded && inbCfg.on.push, null, { timeout: 15000 }); // 문자 받는 설정까지 읽은 뒤
+  const { ok, bad } = await page.evaluate(check, MONTHS);
+  await browser.close();
+  ok.forEach(x => console.log('✓ ' + x));
+  if (bad.length) { console.error('\n✗ 돈 계산이 틀림'); bad.forEach(x => console.error('  - ' + x)); process.exit(1); }
+  console.log('\n✓ 돈 계산 점검 통과');
+})().catch(e => { console.error(e); process.exit(1); });

@@ -37,7 +37,8 @@
 | `manifest.json`, `icon-*-v2.png` | 홈 화면 설치용 정보와 아이콘 |
 | `sw.js` | 오프라인에서도 열리게 해 주는 서비스워커 |
 | `stub.js` | 점검용 가짜 저장소 (실제 데이터에 접속하지 않음) |
-| `tests/smoke.js` | 기본 점검 스크립트 |
+| `tests/smoke.js` | 기본 점검 스크립트 (화면이 열리는지) |
+| `tests/money.js` | 돈 계산 점검 스크립트 (가짜 알림으로 합계 확인) |
 | `CLAUDE.md` | Claude Code 작업용 안내 |
 
 데이터는 Firebase(구글 로그인 + Firestore)에 저장되며, 허용된 구글 계정만 로그인할 수 있습니다.
@@ -60,6 +61,7 @@ GitHub에 올릴 때마다 **Actions** 탭에서 "기본 점검"이 자동으로
 - 코드에 문법 오류가 없는지
 - 휴대폰 화면·PC 화면에서 **일정 / 가계부 / 차계부 / 가입현황 / 설정** 탭이 모두 열리는지
 - 화면을 여는 중 자바스크립트 오류가 없는지
+- 가짜 카드·청주페이 알림을 넣었을 때 **가계부 사용금액 합계**가 맞는지
 
 초록색 ✓ 이면 통과, 빨간색 ✗ 이면 무엇이 실패했는지 로그에 한국어로 나옵니다.
 점검은 가짜 저장소(`stub.js`)로 돌기 때문에 **실제 데이터를 읽거나 쓰지 않습니다.**
@@ -69,4 +71,5 @@ GitHub에 올릴 때마다 **Actions** 탭에서 "기본 점검"이 자동으로
 npm install --no-save playwright
 npx playwright install chromium
 node tests/smoke.js
+node tests/money.js
 ```
