@@ -458,3 +458,4 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 #sheet .box[data-m=fx] #g-fx2:not(.hide){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:10px;align-items:end}
 #sheet .box[data-m=fx] #fdr,#sheet .box[data-m=fx] #fer{display:contents}
 #sheet .box[data-m=fx] #g-fx2:has(#fzw.hide):not(:has(#aw.hide)) #few{grid-column:1/-1}
+#sheet #fdh{grid-column:1/-1;margin-top:6px}/* 11.69 쉬는 날이라 옮겨진 출금일 안내 */
