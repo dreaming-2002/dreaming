@@ -32,7 +32,7 @@ function fkUse(k){$('#fg').value=k==='card'?'card':'ins';$('#fn').placeholder=FK
 function fkPick(k){const o=$('#fn').value.trim();if(!o||Object.values(FK).some(x=>x.nm===o))$('#fn').value=FK[k]&&FK[k].nm||(edId?o:'');
  $('#lkx').checked=!!FKLK[k];const va=k==='va'||(k==='etc'&&$('#fva').checked);if($('#fva').checked!==va){$('#fva').checked=va;if(!va&&!edId&&$('#fd').value==='31')$('#fd').value='';$('#fva').onchange()}
  fkUse(k);fcatFill({...(edId&&D[edId]||{}),nm:$('#fn').value,kd:k,cat:$('#fcat').value})}
-function fkVis(){const fx=mod==='fx',k=fx?$('#fkd').value:'';$('#sheet .box').classList.toggle('nk',fx&&!k);
+function fkVis(){fdHint();const fx=mod==='fx',k=fx?$('#fkd').value:'';$('#sheet .box').classList.toggle('nk',fx&&!k);
  if(!fx){['va','who','kw','cat','fo','nm0'].forEach(x=>$(FKW[x]).classList.remove('hide'));['#fmr','#fcmw','#fbaw','#fkh'].forEach(q=>$(q).classList.add('hide'));return}if(!k)return;
  const F=FK[k],pe=$('#ipe').value,has={va:$('#fva').checked,fz:!!$('#fz').value&&!(k==='ins'&&$('#fz').value===pe),pc:!!$('#fpc').value,who:!!fwv,kw:!!$('#fkw').value.trim(),cat:!!$('#fcat').value,fo:!!$('#fo').value.trim(),nm0:$('#fr').checked&&k!=='ins'&&k!=='card'};let more=0;
  Object.keys(FKW).forEach(x=>{const no=k==='card'&&!['fz','fo'].includes(x),r=F.r.includes(x)&&!has[x]&&!no;if(r)more++;$(FKW[x]).classList.toggle('hide',no||!(F.m.includes(x)||has[x]||(r&&fkM)))});

@@ -22,10 +22,8 @@ const pcSum=(cid,m)=>fxList(m).reduce((s,{it,v})=>pcAt(it,m)===cid?s+cfAmt(it,v,
 // 실제 청구액: 직접 입력(p) > 통장 출금(wd, 11.22 — 실제로 빠져나간 돈) > 결제예정 문자(bl). 모두 '카드 자동납부 고정비 포함 총액'
 const billOf=(it,ym)=>{const p=(it.p||{})[ym];if(p!=null)return{a:p,src:'직접 입력'};const w=(it.wd||{})[ym],b=(it.bl||{})[ym];if(w)return{a:w.a,src:'통장 출금',at:w.at,wd:1,...(b?{ba:b.a}:{})};return b?{a:b.a,src:'결제예정 문자',at:b.at,ok:b.ok,...(b.P?{P:b.P}:{})}:null};
 const expOf=(it,ym)=>{const pm=prevYm(ym);return((it.u||{})[pm]||0)+cSum(it,pm,true)+pcSum(it.id,pm)};
-// 결제일이 토·일이면 다음 월요일로 (공휴일은 반영 안 함)
-function bday(ym,d){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1);d=Math.min(Math.max(1,+d||1),last);const w=new Date(y,m-1,d).getDay(),n=w===6?2:w===0?1:0;return n&&d+n<=last?{d:d+n,sh:true}:{d,sh:false}}
-// 카드 출금일: 결제예정 문자에 적힌 출금일(bl.d)이 있으면 그 날, 없으면 결제일(주말이면 다음 월요일)
-function cDay(c,ym,d){const w=(c.wd||{})[ym];if(w&&w.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(w.d,dim(y,m-1)),sh:false,wd:true}}const b=(c.bl||{})[ym];if(b&&b.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(b.d,dim(y,m-1)),sh:false,wd:true}}return bday(ym,d)}
+// 카드 출금일: 통장 출금(wd)이나 결제예정 문자에 적힌 출금일(bl.d)이 있으면 그 날, 없으면 결제일(주말·공휴일이면 다음 영업일 — bday, js/schedule.js)
+function cDay(c,ym,d){const w=(c.wd||{})[ym];if(w&&w.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(w.d,dim(y,m-1)),wd:true}}const b=(c.bl||{})[ym];if(b&&b.d&&(c.p||{})[ym]==null){const[y,m]=ym.split('-').map(Number);return{d:Math.min(b.d,dim(y,m-1)),wd:true}}return bday(ym,d)}
 
 /* 결제예정금액 문자 */
 const BILL_RE=/카드\s*대금|명세서|결제\s*금액|결제\s*예정|청구\s*(?:예정\s*)?금액|결제\s*하실\s*금액|결제\s*금액\s*안내|출금\s*예정|납부\s*하실\s*금액/;
@@ -135,7 +133,7 @@ function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='car
 const wdMsg=o=>o.why?o.why:o.dup?'이미 받은 카드값 출금이에요.':'🏦 '+o.nm+' '+mmOf(o.ym)+'월 카드값 통장 출금 반영'+(!billCmp(o.ym)?'':o.auto?' · 지난달과 같은 청구할인 '+won(Math.abs(o.df))+'으로 마감':billOff(o.df)?' · 내역 합계와 '+won(Math.abs(o.df))+' 차이 (위쪽 알림에서 맞추기)':o.df?' · 내역과 거의 같아요':' · 내역과 같아요');
 
 /* 달력: 카드사별 출금 (결제금액 = 카드 사용분 + 이 카드로 자동납부된 고정비) */
-function cardPays(ym){const R={},pm=prevYm(ym);fxList(ym).forEach(({it,v})=>{if(it.g!=='card')return;const a=payOf(it,v,ym)+pcSum(it.id,pm);if(!(a>0))return;const b=cDay(it,ym,v.d);(R[b.d]||(R[b.d]=[])).push({id:it.id,nm:it.nm,a,sh:b.sh,wd:b.wd,bill:!!billOf(it,ym)})});return R}
+function cardPays(ym){const R={},pm=prevYm(ym);fxList(ym).forEach(({it,v})=>{if(it.g!=='card')return;const a=payOf(it,v,ym)+pcSum(it.id,pm);if(!(a>0))return;const b=cDay(it,ym,v.d);(R[b.d]||(R[b.d]=[])).push({id:it.id,nm:it.nm,a,bt:bdTx(b),wd:b.wd,bill:!!billOf(it,ym)})});return R}
 const cpShort=nm=>String(nm||'').replace(/\s*카드$/,'').replace(/^NH\s*/,'')||nm;
 
 /* 설정 → 카드 결제일 */

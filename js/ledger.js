@@ -237,7 +237,16 @@ function rVaAl(){if(!loaded)return;const t=TD().slice(0,7),box=(ti,L)=>{const w=
  let no='';try{no=localStorage.getItem('vaNo')||''}catch(e){}if(no||view!=='led'||lvw!=='s'||by('f').some(i=>VARX.test(D[i].nm||'')))return;
  const x=by('m').filter(i=>VARX.test(D[i].nm||'')&&!D[i].au).sort((a,b)=>D[a].ym<D[b].ym?1:-1)[0],nm=x?D[x].nm:'관리비';
  box('🏠 관리비를 고정비로 옮길까요?',[['말일에 예상 금액으로 미리 잡고, 낸 뒤 확정해요.',[['옮기기',()=>vaMove(nm)],['닫기',()=>{try{localStorage.setItem('vaNo','1')}catch(e){}render()}]]]])}
-function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)&&(it.cy!=='y'||+ym.slice(5)===(it.pm||1))).map(it=>vaRow(it,ym)).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
+/* 11.69 통장에서 저절로 빠지는 고정비(보험·대출·적금·통신·구독)는 납부일이 쉬는 날이면 다음 영업일로(사용자 2026-12-25). 카드·청주페이로 내는 것과 직접 보내는 것(관리비·학원비·용돈 등)은 납부일 그대로.
+   저장된 납부일은 안 바꾸고 화면·계산용 v.d만 옮김(v.d0=원래 날, v.why·v.nx는 bday 참고). 통장 출금 알림으로 확인된 달(cf.b)은 실제로 빠진 날 */
+const isBank=(k,f)=>['ins','ln','sv','tel','sub'].includes(k)||(k==='etc'&&fxCoK(f).length>0);
+function bizDay(id,ym,d){const b=bday(ym,d),c=b.why&&cfV(id,ym);if(c&&c.b&&c.d){const r=+c.d.slice(8);if(!c.d.startsWith(ym))b.nx=c.d;else if(r===b.d0)return{d:r};else{b.d=r;delete b.nx}}return b}
+function bizRow(o,ym){const{it,v}=o,b=bizDay(it.id,ym,v.d),f=b.why&&D[it.id];if(!f||f.g==='card'||pcRaw(it,ym)||lpOf(it,ym)||(f.va&&!v.es)||!isBank(fkOf(f),f))return o;return{it,v:{...v,...b,d:b.nx?v.d:b.d}}}
+/* 입력창 납부일 칸 아래 한 줄: 보고 있는 달에 쉬는 날이라 옮겨지면 언제 빠지는지 */
+function fdHint(){const k=mod==='fx'?$('#fkd').value:'',d=+$('#fd').value,ym=ymd(lmo).slice(0,7),e=edId&&D[edId]||{};let t='';
+ if(k&&d>0&&(e.cy!=='y'||+ym.slice(5)===(e.pm||1)))t=k==='card'?bdTx(cDay(e,ym,d)):isBank(k,{...e,nm:$('#fn').value})&&!$('#fpc').value?bdTx(bizDay(edId,ym,d)):'';
+ $('#fdh').textContent=t&&mmOf(ym)+'월은 '+t}
+function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)&&(it.cy!=='y'||+ym.slice(5)===(it.pm||1))).map(it=>bizRow(vaRow(it,ym),ym)).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 /* v10.12~: 카드 사용 내역은 카드사별 카드 항목에 나눠 담음(cardsIn/txItem, js/cards.js). 결제는 미매입 이월(bm) 반영, 실제 청구액(직접 입력 p / 결제예정 문자 bl)이 있으면 그 금액에서 이 카드 자동납부 고정비를 뺀 만큼 */
@@ -321,7 +330,7 @@ const pcRaw=(it,ym)=>{if(!it)return'';if(ym&&Array.isArray(it.ph)&&it.ph.length)
 const pcOf=(it,ym)=>{const p=pcRaw(it,ym);return it.g!=='card'&&p&&D[p]&&D[p].g==='card'?p:''};
 /* 11.23 납부 방법 '청주페이'(f.pc='lp', 사용자 2026-12-20: 계좌이체·카드·청주페이만 정하면 알아서 결제 확인). 카드가 아니라서 pcOf는 ''. 예전 항목은 비고에 '청주페이'가 있으면 청주페이로 봄(저장 안 함) */
 const lpOf=(it,ym)=>{if(!it||pcOf(it,ym))return false;const p=pcRaw(it,ym);return p==='lp'||(!p&&!(it.ph||[]).length&&/청주페이|지역화폐|지역사랑/.test(it.nt||''))};
-function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (납부일에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','','청주페이 (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (그 달에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','','청주페이 (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
  cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
  {const p=pcRaw(e,ym);S.value=p&&D[p]?p:lpOf(e,ym)?'lp':''}}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);

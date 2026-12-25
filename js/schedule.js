@@ -11,6 +11,24 @@ const LSC={};
 function sol2lun(s){if(LSC[s]!==undefined)return LSC[s];const t=prs(s);let y=t.getFullYear(),n0=lunNy(y);if(n0&&t<n0){y--;n0=lunNy(y)}let r=null;
  if(n0){const q=LUN[y-LUN0];let off=Math.round((t-n0)/864e5);for(let i=0;i<(q.l?13:12);i++){const L=lunLen(q,i);if(off<L){const lp=q.l&&i===q.l;r={y,m:i+1-(q.l&&i>=q.l?1:0),d:off+1,l:!!lp};break}off-=L}}
  return LSC[s]=r}
+/* 11.69 쉬는 날(공휴일)과 은행 영업일 (사용자 2026-12-25: 25일 보험료 출금일이 성탄절이면 다음 영업일에 빠짐)
+   공휴일은 해마다 규칙으로 계산: 양력(HOLF) + 음력(설·부처님오신날·추석) + 대체공휴일(2=토·일과 겹치면, 1=일요일만(설·추석), 0=없음. 평일에 두 공휴일이 겹치면 하루).
+   노동절·제헌절은 2026년부터 공휴일. 선거일·임시공휴일은 계산할 수 없어 HOLX에 적음(새로 정해지면 여기에 추가). 2027·2028년 날 수를 tests/money.js에서 확인 */
+const HOLF=[['01-01','신정',0],['03-01','3·1절',2],['05-01','노동절',2],['05-05','어린이날',2],['06-06','현충일',0],['07-17','제헌절',2],['08-15','광복절',2],['10-03','개천절',2],['10-09','한글날',2],['12-25','성탄절',2]];
+const HOLX={'2026-06-03':'지방선거일','2028-04-12':'국회의원 선거일'},HOLC={};
+const dAdd=(s,n)=>{const d=prs(s);d.setDate(d.getDate()+n);return ymd(d)},wkd=s=>prs(s).getDay();
+function holYr(y){if(HOLC[y])return HOLC[y];const R={},K={},put=(d,nm,k)=>{if(!d)return;if(!R[d])R[d]=nm;(K[d]||(K[d]=[])).push(k)};
+ HOLF.forEach(([d,nm,k])=>{if(y>=2026||(nm!=='노동절'&&nm!=='제헌절'))put(y+'-'+d,nm,k)});
+ [[1,1,'설 연휴'],[8,15,'추석 연휴']].forEach(([m,d,nm])=>{const c=lun2sol(y,m,d);if(c)[-1,0,1].forEach(n=>put(dAdd(c,n),nm,1))});put(lun2sol(y,4,8),'부처님오신날',2);
+ Object.keys(HOLX).forEach(d=>{if(+d.slice(0,4)===y)put(d,HOLX[d],0)});
+ Object.keys(K).sort().forEach(d=>{const w=wkd(d),L=K[d];let n=w===0?L.filter(k=>k).length:w===6?L.filter(k=>k===2).length:L.some(k=>k)?L.length-1:0;
+  for(let x=d;n>0;){x=dAdd(x,1);if(wkd(x)%6&&!R[x]){R[x]='대체공휴일';n--}}});return HOLC[y]=R}
+const holNm=s=>holYr(+s.slice(0,4))[s]||'',offNm=s=>holNm(s)||{0:'일요일',6:'토요일'}[wkd(s)]||'';
+/* 통장에서 빠지는 날 {d:표시할 날, d0:원래 날, why:옮긴 이유, nx:다음 달로 넘어간 실제 출금일}. 쉬는 날이면 다음 영업일로, 그게 다음 달이면 그 달 합계가 안 바뀌게 원래 날에 두고 nx만 알려 줌 */
+function bday(ym,d){const[y,m]=ym.split('-').map(Number),d0=Math.min(Math.max(1,+d||1),dim(y,m-1));let t=ym+'-'+P(d0);const why=offNm(t);if(!why)return{d:d0};
+ do t=dAdd(t,1);while(offNm(t));return t.startsWith(ym)?{d:+t.slice(8),d0,why}:{d:d0,d0,why,nx:t}}
+const iRa=w=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?'이라':'라');
+const bdTx=b=>!b.why?'':b.d0+'일이 '+iRa(b.why)+' '+(b.nx?'실제 출금은 '+(+b.nx.slice(5,7))+'/'+(+b.nx.slice(8)):b.d+'일 출금');
 /* 반복 일정의 k번째 날짜(음력 반복은 lm·ld로) */
 function stepE(e,k){if(e.unit!=='lyear')return step(e.start,k,e.unit,e.n||1);const p=sol2lun(e.start);return p&&lun2sol(p.y+k*(e.n||1),e.lm,e.ld)}
 function step(s,k,u,n){const d=prs(s);if(u==='day'||u==='week'){d.setDate(d.getDate()+k*n*(u==='week'?7:1));return ymd(d)}
@@ -64,7 +82,7 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
  FL.forEach(({it,v})=>{const cd=it.g==='card';
   if(cd&&mode==='use'){const u=(it.u||{})[ym]||0;if(u){nd.push({nm:it.nm,a:u,ty:'fx',id:it.id});tot+=u}/* 11.59 카드할인·알림서비스는 날짜 칸엔 안 넣고 월 합계에서만(사용자 2026-12-23) */const j=clAdj(it,ym);if(j){nd.push({nm:it.nm+' '+clNm(it,ym,j),a:j,ty:'fx',id:it.id,adj:clNm(it,ym,j),tg:'결제 마감 · '+mmOf(ymAdd(ym,1))+'월 실제 결제금액과 차이'});tot+=j}return}
   if(mode==='pay'&&pcAt(it,ym)&&cAct(D[pcAt(it,ym)],ymAdd(ym,1))){const pt=ptAmt(it.id,ym);if(pt)add(v.d,{nm:it.nm,a:pt,ty:'fx',id:it.id,tg:'포인트 결제 · 고정비',fx:true});return}/* 11.65 포인트 몫은 현금처럼 그 달 결제 */
-  const a=mode==='use'?useOf(it,v,ym):cd?payOf(it,v,ym):cfAmt(it,v,ym)+ptAmt(it.id,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):{d:v.d},bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.sh?' · '+v.d+'일이 주말이라 다음 영업일':'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(ptAll(cfV(it.id,ym))?'포인트 결제 · ':pcAt(it,ym)?(ptAmt(it.id,ym)?'포인트 '+won(ptAmt(it.id,ym))+' + ':'')+'카드 · '+D[pcAt(it,ym)].nm+' · ':'')+(v.es?'예상 금액 · ':'')+'고정비',fx:!cd,es:v.es})});
+  const a=mode==='use'?useOf(it,v,ym):cd?payOf(it,v,ym):cfAmt(it,v,ym)+ptAmt(it.id,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):v,bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:(cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(ptAll(cfV(it.id,ym))?'포인트 결제 · ':pcAt(it,ym)?(ptAmt(it.id,ym)?'포인트 '+won(ptAmt(it.id,ym))+' + ':'')+'카드 · '+D[pcAt(it,ym)].nm+' · ':'')+(v.es?'예상 금액 · ':'')+'고정비')+(bdTx(bd)?' · '+bdTx(bd):''),fx:!cd,es:v.es})});
  if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcAt(it,pm);if(!ci||!(cfAmt(it,v,pm)>0))return;const c=D[ci],cv=cAct(c,ym);
   if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:cfAmt(it,v,pm),ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분',fx:true})})}
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:x.au==='lp'?'청주페이':'별도 관리'})});
@@ -125,7 +143,7 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
  $('#dtt').textContent=dh;
  const dl=ids.filter(id=>occurs(D[id],sel)),cp=(sel.slice(0,7)===ym?CPM:evPays(sel.slice(0,7)))[sd.getDate()]||[],n=dl.length+cp.length;
  const fill=Dl=>{if(!n)Dl.appendChild(mk('div','empty','이 날은 일정이 없어요.'));dl.forEach(id=>Dl.appendChild(item(id,sel)));
- cp.forEach(x=>{const r=mk('div','item cpi uic'),w=mk('div','it');w.appendChild(mk('b','',x.va?x.nm+(x.es?' (예상)':''):x.nm+' 출금'));w.appendChild(mk('div','tag',x.va?(x.es?'예상 금액 · 낸 뒤 눌러서 확정하세요':'고정비 · 확정'):mmOf(prevYm(sel.slice(0,7)))+'월 사용분'+(x.bill?' · 실제 청구액':' · 앱 계산')+(x.sh?' · 주말이라 다음 영업일':'')+(x.wd?' · 문자에 적힌 출금일':'')));w.onclick=()=>{lmo=new Date(sd.getFullYear(),sd.getMonth(),1);openSheet('fx',x.id)};r.append(icS(x.va?'🏠':'💳'),w,mk('div','amt',won(x.a)));Dl.appendChild(r)})};
+ cp.forEach(x=>{const r=mk('div','item cpi uic'),w=mk('div','it');w.appendChild(mk('b','',x.va?x.nm+(x.es?' (예상)':''):x.nm+' 출금'));w.appendChild(mk('div','tag',x.va?(x.es?'예상 금액 · 낸 뒤 눌러서 확정하세요':'고정비 · 확정'):mmOf(prevYm(sel.slice(0,7)))+'월 사용분'+(x.bill?' · 실제 청구액':' · 앱 계산')+(x.bt?' · '+x.bt:'')+(x.wd?' · 문자에 적힌 출금일':'')));w.onclick=()=>{lmo=new Date(sd.getFullYear(),sd.getMonth(),1);openSheet('fx',x.id)};r.append(icS(x.va?'🏠':'💳'),w,mk('div','amt',won(x.a)));Dl.appendChild(r)})};
  fill(Dl);
  /* 11.54 고른 날의 일정을 달력 위 칸으로(결제·사용금액 합계 칸과 같은 높이). 휴대폰은 이 칸을 누르면 목록이 펼쳐지고 달력 아래 목록은 숨김, 넓은 화면은 오른쪽 목록 그대로 */
  const S=$('#cvs');S.classList.add('one','ev');const nar=!matchMedia('(min-width:860px)').matches,op=evo&&n&&nar,go=n&&nar,b=mk(go?'button':'div','cvb'+(n?'':' no')+(op?' on':'')),h=mk('small','',dh+(sel===t?'의 일정':' 일정'));
