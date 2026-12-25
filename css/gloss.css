@@ -113,7 +113,7 @@ main .pre button.on{color:#fff;border-color:transparent;background:linear-gradie
 .hero .hb3.two{grid-template-columns:1fr 1fr}
 /* 자금 흐름: 확정된 달은 진하게, 아직 안 온 달은 흐리게(가계부 고정비처럼, '예정' 글자 없음) */
 .yrr .in,.yrr .df.pos{color:var(--ok)}.yrr .df.neg{color:var(--warn)}
-.yrr.fut{opacity:1}.yrr.fut>span,.yrr.fut .in small{color:color-mix(in srgb,var(--sub) 88%,var(--card))}.yrr.fut .ym,.yrr.fut .in{font-weight:400}.yrr.fut .yrb{opacity:.4}
+.yrr.fut{opacity:1}.yrr.fut>span,.yrr.fut .in small{color:color-mix(in srgb,var(--sub) 88%,var(--card))}.yrr.fut .ym,.yrr.fut .in{font-weight:400}
 /* 파란 카드 세 칸: 백만 원대 금액의 '원'이 칸 밖으로 밀리지 않게 */
 @media(max-width:1023px){#lhb .hb3 .hb,#lhg .hb3 .hb{padding-left:8px;padding-right:6px}#lhb .hb3 .hb b,#lhg .hb3 .hb b{font-size:14.8px;letter-spacing:-.7px}}
 @media(max-width:379px){#lhb .hb3 .hb,#lhg .hb3 .hb{padding-left:7px;padding-right:5px}#lhb .hb3 .hb b,#lhg .hb3 .hb b{font-size:13.6px}}
@@ -251,3 +251,8 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 @media(max-width:379px){.rpt-bar{gap:4px;padding:8px 7px}.rpt-bar button{padding:7px 8px;font-size:12.5px}.rpt-bar b{font-size:13px}#rpt-x{min-width:30px}}
 /* 안내 글도 한 글자만 다음 줄로 넘어가지 않게 */
 .mtest,#yrl .bnote{word-break:keep-all;overflow-wrap:anywhere}
+
+/* ===== 11.72 자금 흐름 — 색 막대를 빼고 맨 아래에 합계·월평균 ===== */
+.yrr{padding:9px 4px}
+.yrr.yrt .ym small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);white-space:nowrap}
+.yrr.yra{border-top:1px solid var(--line,#EEF0F3)}

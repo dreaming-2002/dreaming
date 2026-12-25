@@ -576,14 +576,17 @@ function rYr(){const Y=lmo.getFullYear(),now=TD().slice(0,7);$('#lp').classList.
  $('#lbd').textContent=A.length?(A.length<12?(A.length>1?+A[0].ym.slice(5)+'~':'')+ +A[A.length-1].ym.slice(5)+'월':'1년')+' 합계 · '+incN()+' − 결제 '+(df<0?'−':'+')+won(Math.abs(df)):(ms.some(x=>x.tst)?'2026년 12월부터 기록했어요':'아직 지난 달이 없어요');
  $('#yrt').textContent=Y+'년 달마다 보기';const T=$('#yrl');T.innerHTML='';
  /* 11.71 기록을 시작하기 전 달은 줄을 만들지 않음 */if(ms.some(x=>x.tst))T.appendChild(mk('div','bnote','2026년 12월부터 기록했어요.'));if(ms.every(x=>x.tst))return;
- const mx=Math.max(1,...ms.filter(x=>!x.tst).map(x=>Math.max(x.pay,x.it))),h=mk('div','yrr yrh');['월','결제','사용',incN(),incN()+'−결제'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
- ms.filter(x=>!x.tst).forEach(x=>{const r=mk('div','yrr'+(x.fut?' fut':'')+(x.ym===now?' now':'')),bar=mk('div','yrb'),bp=mk('i','p'),bi=mk('i','n');bp.style.width=(x.pay/mx*100)+'%';bi.style.width=(x.it/mx*100)+'%';bar.append(bp,bi);
+ const h=mk('div','yrr yrh');['월','결제','사용',incN(),incN()+'−결제'].forEach(t=>h.appendChild(mk('span','',t)));T.appendChild(h);
+ ms.filter(x=>!x.tst).forEach(x=>{const r=mk('div','yrr'+(x.fut?' fut':'')+(x.ym===now?' now':''));
   const ic=mk('span','in',x.it?swon(x.it):'–');if(incv==='a'&&x.it&&x.o.etc)ic.appendChild(mk('small','','기타 '+swon(x.o.etc)));
   const ymS=mk('span','ym',+x.ym.slice(5)+'월');
-  r.append(ymS,mk('span','',swon(x.pay)),mk('span','',swon(x.use)),ic,mk('span','df'+(x.fut||!x.it?'':x.df<0?' neg':' pos'),x.fut||!x.it?'–':(x.df<0?'−':'+')+swon(Math.abs(x.df))),bar);
+  r.append(ymS,mk('span','',swon(x.pay)),mk('span','',swon(x.use)),ic,mk('span','df'+(x.fut||!x.it?'':x.df<0?' neg':' pos'),x.fut||!x.it?'–':(x.df<0?'−':'+')+swon(Math.abs(x.df))));
   r.onclick=()=>{lvw='s';lmo=prs(x.ym+'-01');render()};T.appendChild(r)});
- if(A.length){const f=mk('div','yrr yrt');f.append(mk('span','ym','합계'),mk('span','',swon(pay)),mk('span','',swon(use)),mk('span','in',swon(inc)),mk('span','df'+(df<0?' neg':' pos'),(df<0?'−':'+')+swon(Math.abs(df))));T.appendChild(f)}
- T.appendChild(mk('div','bnote',(ms.some(x=>x.fut&&!x.tst)?'흐린 글씨는 아직 오지 않은 달이에요. ':'')+'달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 별도수입'+(ow?' '+won(ow):'')+'(딸 용돈 등)은 빼고 계산해요.'))}
+ /* 11.72 맨 아래 합계(이번 달까지)와 월평균(끝난 달만 — 이번 달은 아직 바뀌니까 다음 달부터 들어감) */
+ const E=A.filter(x=>x.ym<now),rng=L=>(L.length>1?+L[0].ym.slice(5)+'~':'')+ +L[L.length-1].ym.slice(5)+'월',ft=(c,nm,L,n)=>{const f=mk('div','yrr '+c),y=mk('span','ym',nm),s=k=>Math.round(L.reduce((t,x)=>t+k(x),0)/n),p=s(x=>x.pay),i=s(x=>x.it);if(L.length)y.appendChild(mk('small','',rng(L)));
+  f.append(y,...(L.length?[mk('span','',swon(p)),mk('span','',swon(s(x=>x.use))),mk('span','in',swon(i)),mk('span','df'+(i<p?' neg':' pos'),(i<p?'−':'+')+swon(Math.abs(i-p)))]:[0,0,0,0].map(()=>mk('span','','–'))));T.appendChild(f)};
+ if(A.length){ft('yrt','합계',A,1);ft('yrt yra','월평균',E,E.length||1)}
+ T.appendChild(mk('div','bnote',(ms.some(x=>x.fut&&!x.tst)?'흐린 글씨는 아직 오지 않은 달이에요. ':'')+(A.length?'월평균은 끝난 달만 넣어 계산해요'+(E.length?'. ':'(이번 달이 끝나면 나와요). '):'')+'달을 누르면 그 달 가계부로 가요. 결제 = 통장에서 빠져나간 돈(카드는 전달 사용분), 별도수입'+(ow?' '+won(ow):'')+'(딸 용돈 등)은 빼고 계산해요.'))}
 function rDetOld(){$$('#dp button').forEach(b=>b.classList.toggle('on',b.dataset.p===dper));
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in');
