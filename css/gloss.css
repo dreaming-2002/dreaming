@@ -210,3 +210,44 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 #sheet #pk button{padding:9px 2px!important;font-size:13.5px;letter-spacing:-.4px;white-space:nowrap}#sheet #pk0{margin:10px 0 2px}#sheet .pkw{margin-bottom:8px}
 /* 11.70 인터넷 끊김·저장 안 됨 띠: 아래로 내려도 위에 붙어 보임 */
 #net{--ac:var(--pO);--ab:var(--pOb);position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:9;font-size:13px;line-height:1.45;color:var(--ink)}#net>b{color:var(--pO);font-size:14.5px}#net>button{margin-top:6px;color:var(--pO)}
+
+/* ===== 11.71 일정 달력 ===== (--dp = 칸 좌우 안쪽 여백) */
+.cal{--dp:1px}
+/* 공휴일: 숫자 빨강(세 보기 모두), 이름은 일정 보기에서 숫자 옆에 작게(좁은 화면은 짧은 이름 data-hs, 넓은 화면은 전체 data-hf) */
+.day{position:relative}.day.hol:not(.today) .n{color:var(--sun)}
+.day[data-hs]::after{content:attr(data-hs);position:absolute;top:6px;left:calc(var(--dp) + 18px);font-size:9.5px;font-weight:700;line-height:18px;letter-spacing:-.8px;color:var(--sun);white-space:nowrap}
+.day.today[data-hs]::after{left:auto;right:0;font-size:9px}
+/* 좁은 칸을 고르면 세 글자 이름이 파란 테두리에 걸림 → 그때는 숨김(바로 위 칸에 전체 이름이 있음) */
+@media(max-width:599px),(min-width:1024px) and (max-width:1239px){.day.sel.h3::after{content:none}}
+/* 여러 날 일정: 날짜 아래 얇은 줄(.rgs i)로 칸 사이까지 잇고, 이름(.rgn)은 줄 바로 아래에 글씨만 */
+.cal:not(.money) .day.rgd{overflow:visible;min-width:0}
+.rgs{display:flex;flex-direction:column;gap:2px;margin:1px calc(-2px - var(--dp)) 0;pointer-events:none}
+.rgs i{display:block;height:4px}.rgs i.on{background:color-mix(in srgb,var(--rc) 54%,var(--sf))}.rgs i.late{--rc:var(--warn)!important}.rgs i.dn{opacity:.45}
+.rgs i.s{margin-left:calc(3px + var(--dp));border-radius:3px 0 0 3px}.rgs i.e{margin-right:calc(3px + var(--dp));border-radius:0 3px 3px 0}.rgs i.s.e{border-radius:3px}
+.day .chip.rgn{padding-left:2px;padding-right:0;background:none;border-left:0!important;font-weight:700;color:color-mix(in srgb,var(--rc) 66%,var(--ink));pointer-events:none}.day .chip.rgn.late{color:var(--warn)}
+.day .chip.rgn.w{position:relative;z-index:1;width:calc(var(--k)*100% + (var(--k) - 1)*(4px + 2*var(--dp)));text-overflow:ellipsis}
+.day .rgs+.chip:last-child:not(.w){white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* 두 줄로 적을 때 '가족 모 / 임'처럼 한 글자만 넘어가지 않게 띄어쓰기에서 줄을 바꿈 */
+.day .n+.chip:last-child,.day .rgs+.chip:last-child{word-break:keep-all;overflow-wrap:anywhere}
+/* 카드 출금: 이름과 금액 두 줄, 다른 일정이 있는 칸은 금액만(넓은 화면은 이름이 다 들어갈 때만 이름도) — 금액은 줄지 않음 */
+.day .chip.cpay,.day .n+.chip.cpay:last-child,.day .rgs+.chip.cpay:last-child{display:flex;white-space:nowrap}.day .chip.cpay.two{flex-direction:column}
+.chip.cpay span{min-width:0;overflow:hidden}.chip.cpay b{flex:none;font-weight:800}.chip.cpay:not(.two) span{display:none}
+@media(max-width:379px){.day .chip{padding-left:1px;padding-right:0;letter-spacing:-.85px}.chip.cpay{word-spacing:-2px}.day[data-hs]:not(.today) .n{min-width:16px}.day.today[data-hs] .n{min-width:18px}.day[data-hs]::after{left:17px;font-size:9px;letter-spacing:-.9px}.day.today[data-hs]::after{right:-1px;font-size:8.5px}}
+@media(min-width:1024px){.cal{--dp:2px}#sch .cal:not(.money) .day{padding-left:2px;padding-right:2px}#sch .cal .day .chip{padding:2px 2px 2px 3px}.rgs i{height:5px}.rgs{margin-bottom:1px}.day[data-hs]::after{top:8px}}
+@media(min-width:1240px){.cal{--dp:5px}#sch .cal:not(.money) .day{padding-left:5px;padding-right:5px}#sch .cal .day .chip{padding:2px 6px}.day .chip.cpay:not(.two){flex-wrap:wrap-reverse;align-content:flex-end;max-height:calc(1.3em + 4px)}.chip.cpay:not(.two) span{display:block;flex:none;margin-right:4px}.day[data-hs]::after,.day.today[data-hs]::after{content:attr(data-hf);left:26px;right:auto;font-size:11px;letter-spacing:-.5px}}
+/* ===== 11.71 가계부 ===== */
+/* 세부내역 분류별: 지난달 이맘때 ↔ 지난달 전체 비교가 영화 끝 자막처럼 아래에서 위로 올라가며 바뀜(3초 멈춤, 1초 이동). 휴대폰 '애니메이션 줄이기'면 두 줄을 함께 */
+.cdn+.cth{flex-wrap:wrap;row-gap:0}.rol{display:block;height:24px;margin-left:auto;overflow:hidden;align-self:center;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.rol>span{display:flex;flex-direction:column;align-items:flex-end;animation:rol 8s cubic-bezier(.45,.05,.3,1) infinite}.rol .ctd{height:24px;line-height:24px}
+@keyframes rol{0%,37.5%{transform:translateY(0)}50%,87.5%{transform:translateY(-24px)}100%{transform:translateY(-48px)}}
+@media(prefers-reduced-motion:reduce){.rol{height:auto;-webkit-mask-image:none;mask-image:none}.rol>span{animation:none}.rol .ctd{height:auto;line-height:1.5}.rol .ctd:last-child{display:none}}
+/* 세부내역 일자별: '앞으로 나갈 돈' 한 줄(누르면 펼침) */
+.dfw{margin-bottom:10px}.dfu{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;border:0;border-radius:16px;font-size:14px;text-align:left;color:var(--ink);background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -4px var(--gsh)}
+.dfu>span{flex:1;min-width:0;font-weight:600}.dfu b{display:flex;flex-direction:column;align-items:flex-end;font-weight:700;font-variant-numeric:tabular-nums}.dfu b .in{font-size:12.5px;color:var(--ok)}.dfu i{flex:none;font-style:normal;font-size:12px;color:var(--acc)}
+.dfw.on{padding:0 8px 1px;border-radius:18px;background:var(--trk)}.dfw.on .dfu{width:calc(100% + 16px);margin:0 -8px 9px}
+@media(min-width:1024px){.dfw.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}.dfw.on .dfu{grid-column:1/-1}}
+/* 보고서 단추: 휴대폰에서도 한 줄 */
+#rpt-x{min-width:34px}@media(max-width:600px){.rpt-bar{flex-wrap:nowrap;gap:5px}.rpt-bar button{flex:none;padding:7px 9px;white-space:nowrap}.rpt-bar b{min-width:0;white-space:nowrap}#rpt-pr span{display:none}}
+@media(max-width:379px){.rpt-bar{gap:4px;padding:8px 7px}.rpt-bar button{padding:7px 8px;font-size:12.5px}.rpt-bar b{font-size:13px}#rpt-x{min-width:30px}}
+/* 안내 글도 한 글자만 다음 줄로 넘어가지 않게 */
+.mtest,#yrl .bnote{word-break:keep-all;overflow-wrap:anywhere}

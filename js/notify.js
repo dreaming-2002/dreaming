@@ -11,7 +11,7 @@ const ntSam=()=>/SamsungBrowser/i.test(navigator.userAgent);
 function ntChrome(){const u=location.href.split('#')[0].replace(/^https?:\/\//,'');location.href='intent://'+u+'#Intent;scheme=https;package=com.android.chrome;end'}
 const ntOk=()=>'Notification' in window&&'serviceWorker' in navigator&&typeof firebase!=='undefined'&&typeof firebase.messaging==='function';
 // 오늘(t) 기준으로 알림 대상인 일정(all=false면 ★만): 다음 날짜까지 남은 날이 고른 날(days) 중 하나
-function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D[id];if(!all&&!e.key||e.type==='range'&&e.start<t)return;/* 11.70 이미 시작한 긴 일정은 알리지 않음 */const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d)}
+function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D[id];if(!all&&!e.key||e.type==='range'&&e.start<t)return;/* 11.70 이미 시작한 긴 일정은 알리지 않음 */const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d||evSrt(a.id,b.id))}
 const ntWhen=d=>d===0?'오늘':d===1?'내일':d===7?'1주 뒤':d===14?'2주 뒤':d+'일 뒤';
 let ntAllFix=0; /* v11.12 '★만' 선택 없앰 → 예전에 ★만으로 저장돼 있으면 한 번만 전체로 바꿔 저장 */
 function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me];
@@ -27,7 +27,7 @@ function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me]
  const L=Object.entries(c.tk).map(([k,v])=>(k===me?'✓ ':'· ')+(v.nm||'기기')+' (등록 '+(v.at||'')+')'+(k===me?' · 지금 이 기기':''));
  $('#ntdl').textContent=L.length?L.join('\n'):'아직 알림 받을 기기가 없어요. 휴대폰에서 "이 기기에서 알림 받기"를 눌러 주세요.';
  const P=ntDue(TD(),[...Array(31).keys()]).filter(x=>x.d<=Math.max(...c.days)).slice(0,3);
- $('#ntpv').textContent=P.length?'다가오는 일정: '+P.map(x=>(x.e.key?'★ ':'')+x.e.title+' ('+(x.d?'D-'+x.d:'D-day')+')').join(', '):'알림 범위 안에 다가오는 '+(c.all?'':'★ 주요 ')+'일정이 없어요.'}
+ $('#ntpv').textContent=P.length?'다가오는 일정: '+P.map(x=>(x.e.key?'★ ':'')+x.e.title+' ('+(x.d?'D-'+x.d:'D-day')+(x.e.tm?' '+tmTx(x.e.tm):'')+')').join(', '):'알림 범위 안에 다가오는 '+(c.all?'':'★ 주요 ')+'일정이 없어요.'}
 async function ntReg(){const c=ntCfg(),me=ntDev();
  if(c.tk[me]){const tk={...c.tk};delete tk[me];ntSave({tk});try{if(ntOk())await firebase.messaging().deleteToken()}catch(e){}toast('이 기기는 알림을 받지 않아요.');return}
  if(!ntOk()){toast('이 브라우저는 앱 알림을 지원하지 않아요. 휴대폰 크롬에서 홈 화면에 추가한 앱으로 열어 주세요.');return}
@@ -52,7 +52,7 @@ async function ntTest(){if(!('Notification' in window)||!('serviceWorker' in nav
  // 이미 허용됐으면 권한을 다시 묻지 않음(삼성 인터넷은 다시 물으면 응답이 없을 수 있음)
  if(Notification.permission!=='granted'){toast('먼저 "이 기기에서 알림 받기"로 알림을 허용해 주세요.');return}
  try{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,r)=>setTimeout(()=>r(new Error('앱 준비가 안 됐어요. 앱을 껐다 켜 주세요.')),10000))]),L=ntDue(TD(),[...Array(31).keys()]).slice(0,1);
-  await reg.showNotification('일정 알림 (테스트)',{body:L.length?(L[0].e.key?'★ ':'')+L[0].e.title+' · '+ntWhen(L[0].d)+' ('+L[0].n+')':'알림이 이렇게 표시돼요.',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:'nt-test-'+Date.now(),data:{url:'./'}});
+  await reg.showNotification('일정 알림 (테스트)',{body:L.length?(L[0].e.key?'★ ':'')+L[0].e.title+' · '+ntWhen(L[0].d)+(L[0].e.tm?' '+tmTx(L[0].e.tm):'')+' ('+L[0].n+')':'알림이 이렇게 표시돼요.',icon:'icon-192-v2.png',badge:'icon-192-v2.png',tag:'nt-test-'+Date.now(),data:{url:'./'}});
   toast('테스트 알림을 보냈어요. 화면 맨 위를 끌어내려 알림창을 확인해 보세요.')}
  catch(e){toast('테스트 알림 실패: '+(e.message||e))}}
 // 앱을 열 때 이 기기의 알림 주소(토큰)가 바뀌었으면 조용히 갱신(바뀌었을 때만 1번 저장)

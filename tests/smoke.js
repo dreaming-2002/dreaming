@@ -58,6 +58,21 @@ function syntaxCheck() {
       else if (!r.len) fails.push(`[${label}] ${name} 탭 내용이 비어 있음`);
       else console.log(`✓ [${label}] ${name} 탭 열림`);
     }
+    // 일정 달력(11.71): 공휴일 이름, 긴 일정은 줄로 잇고 이름은 한 주에 한 번, 그 사이 하루 일정이 가려지지 않는지. 시간은 다시 열어 저장해도 남는지
+    const cal = await page.evaluate(() => {
+      Object.keys(D).filter(k => k[0] === 'e').forEach(k => delete D[k]);
+      D.ea = { title: '겨울방학', type: 'range', start: '2027-02-03', end: '2027-02-17', cat: '기타', done: {} };
+      D.eb = { title: '병원', type: 'once', start: '2027-02-10', tm: '14:30', cat: '기타', done: {} };
+      calv = 'ev'; cur = prs('2027-02-01'); sel = '2027-02-10'; setView('sch');
+      const all = q => [...document.querySelectorAll('#cal .day:not(.out)' + q)].map(x => x.dataset.hf || x.textContent);
+      const seen = [all('.hol'), all(' .rgs i.on').length, all(' .rgn'), all(' .chip:not(.rgn)'), $('#cvs b').textContent];
+      openSheet('sch', 'eb'); const tm = $('#tm').value; $('#sv').click();
+      return JSON.stringify([...seen, tm, D.eb.tm]);
+    }).catch(e => e.message);
+    const want = JSON.stringify([['설 연휴', '설날', '설 연휴', '대체공휴일'], 15, ['겨울방학', '겨울방학', '겨울방학'], ['병원'], '오후 2:30 병원 · 겨울방학', '14:30', '14:30']);
+    if (cal === want) console.log(`✓ [${label}] 달력: 공휴일·긴 일정·시간`);
+    else fails.push(`[${label}] 달력이 다름\n      기대: ${want}\n      실제: ${cal}`);
+
     const ver = await page.evaluate(() => typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?').catch(() => '?');
     if (label === 'PC') console.log(`  (앱 버전 ${ver})`);
     errors.forEach(e => fails.push(`[${label}] 자바스크립트 오류: ${e}`));
