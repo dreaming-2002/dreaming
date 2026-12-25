@@ -24,6 +24,8 @@ public class NotiService extends NotificationListenerService {
     static final java.util.regex.Pattern PAY = java.util.regex.Pattern.compile("\\d[\\d,]*\\s*원[\\s\\S]*?(승인|결제|취소|사용|청구|대금|명세서|자동납부)|(승인|결제|취소|사용|청구|대금|명세서|자동납부)[\\s\\S]*?\\d[\\d,]*\\s*원");
     /** 해외결제(웹 11.59): 원화 금액이 없는 외화 승인·취소 글 — "USD 12.99", "12.99달러", "US$ 20" */
     static final java.util.regex.Pattern FRN = java.util.regex.Pattern.compile("(?=[\\s\\S]*(승인|결제|취소|사용|이용))[\\s\\S]*?((US\\$|HK\\$|\\$|¥|€|£|(?<![A-Za-z])(USD|JPY|EUR|GBP|CNY|RMB|HKD|TWD|THB|VND|SGD|AUD|CAD|PHP|IDR|MYR|CHF|NZD))\\s*\\d|\\d\\s*(USD|JPY|EUR|GBP|CNY|RMB|HKD|TWD|THB|VND|SGD|AUD|CAD|PHP|IDR|MYR|CHF|NZD|달러|엔|유로|위안)(?![가-힣A-Za-z]))");
+    /** 11.70 목록에 없는 카드사도: '[OO카드]' 머리말 + 승인·취소 + 일시불·N개월이 다 있으면 카드 승인 글로 봄(가게·결제대행 안내의 '[신용카드]' 같은 말은 뺌) */
+    static final java.util.regex.Pattern ANY = java.util.regex.Pattern.compile("(?=[\\s\\S]*\\[\\s*(?!신용|체크|법인|선불|교통|기프트|멤버십|포인트)[가-힣A-Za-z0-9 ]{2,14}카드\\s*\\])(?=[\\s\\S]*(승인|취소))(?=[\\s\\S]*(일시불|\\d\\s*개월))");
     /** 광고 문자(11.1): (광고)·수신거부·080 번호가 있으면 보내지 않음 */
     static final java.util.regex.Pattern AD = java.util.regex.Pattern.compile("[(\\[]\\s*광고\\s*[)\\]]|^\\s*광고|수신\\s*거부|무료\\s*거부|080[\\s-]?\\d{3,4}[\\s-]?\\d{4}", java.util.regex.Pattern.MULTILINE);
 
@@ -43,7 +45,7 @@ public class NotiService extends NotificationListenerService {
     }
 
     /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
-    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private void handle(StatusBarNotification sbn) {
         Notification n = sbn.getNotification();
@@ -62,12 +64,13 @@ public class NotiService extends NotificationListenerService {
         String src = null;
         // 11.1 모든 카드사를 읽게 되면서: 카드 글은 금액+결제 말이 있어야 하고, 광고는 안 보냄
         boolean pay = (PAY.matcher(all).find() || FRN.matcher(all).find()) && !AD.matcher(all).find();
-        if (msg && Prefs.on(this, "sms") && pay && Prefs.hasAny(all, Prefs.smsWords(this))) src = "sms";
+        boolean any = pay && ANY.matcher(all).find();
+        if (msg && Prefs.on(this, "sms") && pay && (any || Prefs.hasAny(all, Prefs.smsWords(this)))) src = "sms";
         // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
         else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";
         else if (bank && Prefs.on(this, "bank") && (all.contains("입금") || (all.contains("출금") && INS.matcher(all).find()))) src = "bank";
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
-        else if (other && Prefs.on(this, "push") && pay && Prefs.hasAny(all, Prefs.pushWords(this))) src = "push";
+        else if (other && Prefs.on(this, "push") && pay && (any || Prefs.hasAny(all, Prefs.pushWords(this)))) src = "push";
         if (src == null) {
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
             if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && pay

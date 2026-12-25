@@ -37,12 +37,13 @@ function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜
    ① '날짜 시각' 바로 뒤 글자 → ② 금액 바로 뒤 글자 → ③ 머리말·카드 이름·승인·이름·금액·날짜 줄을 뺀 첫 줄 순서로 찾음 */
 const CSTOP=/\s*(고객명|승인시각|총\s*누적|누적|(?:충전|보유|사용\s*가능)\s*잔액|잔액|(?:보유|잔여|남은|충전|사용\s*가능|이용\s*가능)\s*금액|결제금액|한 달 동안|\d{1,2}\/\d{1,2}(?!\d))[\s\S]*$/;
 /* 국내 카드사 이름(11.1, 사용자: 가진 카드 말고 모든 카드사 공통) — 카드 이름 거르기·카드사 찾기·여러 문자 나누기에 같이 씀 */
-const CNM='(?:KB\\s*)?국민|신한|삼성|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|시티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|BNK\\s*경남|BNK\\s*부산|BNK|경남|부산|iM|DGB|대구|SC\\s*제일|우체국|MG|새마을|신협|KDB|산업';
+const CNM='(?:KB\\s*)?국민|신한|삼성|현대백화점|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|시티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|BNK\\s*경남|BNK\\s*부산|BNK|경남|부산|iM|DGB|대구|SC\\s*제일|우체국|MG|새마을|신협|KDB|산업';
 // 이름만 한 줄로 와도 카드사로 볼 것(우체국·제주처럼 가게 이름일 수 있는 건 뒤에 체크·카드·뱅크가 붙어야)
 const CNM1='KB\\s*국민|KB|국민|신한|삼성|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|BNK\\s*경남|BNK\\s*부산|BNK|DGB|SC\\s*제일';
 const CCO='(?:KB|NH|IBK|BNK)?\\s*(?:'+CNM+')(?:\\s*체크)?';
-const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM1+')\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM+')\\s*(체크카드|체크|뱅크|카드)\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소|결제|사용|결제완료|승인완료|결제\\s*취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\[?\\s*(청주페이|지역화폐|지역사랑상품권)\\s*\\]?$','(완료|처리|승인|결제)\\s*(되었|됐|하셨)(습니다|어요)','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
+const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM1+')\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM+')\\s*(체크카드|체크|뱅크|카드)\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소|결제|사용|결제완료|승인완료|결제\\s*취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\[?\\s*(청주페이|지역화폐|지역사랑상품권)\\s*\\]?$','(완료|처리|승인|결제)\\s*(되었|됐|하셨)(습니다|어요)','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^\\(\\s*(본인|가족)[^)]*\\)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
 const CSHOPLB=/(?:^|\n)[ \t\-·•*▶■□○●>]*(?:이용|사용)?\s*(?:가맹점\s*명?|사용처|이용처|상호\s*명?)\s*[:：]\s*([^\n]+)/;
+const DPC=/현대백화점\s*카드/;
 const CLBL=/^[\s\-·•*▶■□○●>]*[가-힣A-Za-z ]{1,10}\s*[:：]/;// '- 승인일시: 12/21 14:23'처럼 항목 이름이 붙은 줄
 // 11.42 사용처 앞뒤에 붙은 승인·일시불·이름(김*해님)·카드 이름·금액·날짜 글자를 떼어 냄(순서가 바뀐 문자용)
 const C_TOK=new RegExp('^(?:\\[|\\]|승인취소|승인완료|결제완료|승인|취소|결제|사용|완료|일시불|\\(?\\s*\\d+\\s*개월\\s*\\)?|\\(\\s*일시불\\s*\\)|[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(?:님|회원님)?|[가-힣]{2,4}님|(?:KB\\s*)?(?:'+CNM+')\\s*(?:체크)?\\s*카드\\s*\\(?[\\d*]{0,4}\\)?|[\\d,]+\\s*원|\\([\\d*]{3,6}\\)|\\d{1,2}\\/\\d{1,2}|\\d{1,2}:\\d{2})(?=\\s|$|\\[|\\(|\\]|승인|취소)');
@@ -50,8 +51,11 @@ function cTrim(v){let s=String(v||'').trim(),o;do{o=s;s=s.replace(C_TOK,'').repl
  do{o=s;s=s.replace(/\s+(?:승인|취소|일시불|[\d,]+\s*원|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2})$/,'').trim()}while(s&&s!==o);return s}
 function cardShop(s,am){
  /* 11.68 '가게에서 23,000원이 결제되었습니다' 같은 문장·'항목 / 항목' 한 줄·'(충전금 N원 + …)' 묶음도 읽게 글을 먼저 다듬음 */
- const t=s.replace(/\[[^\]\n]*발신\]/g,'\n').replace(/(\d\s*원)[이을]\s+/g,'$1 ').replace(/(?:결제|승인|사용|이용|처리)*(?:이|가)?\s*(?:정상\s*)?(?:결제|승인|처리|완료)*\s*(?:되었|됐|하셨)(?:습니다|어요)[.!]?/g,' ').replace(/\([^()\n]*\d\s*원[^()\n]*\)/g,x=>x.includes(am[0])?x:' ').replace(/[ \t]+\/[ \t]+/g,'\n'),ok=v=>v&&!CNOISE.test(v)&&!CLBL.test(v)&&!/^[\d,.\s:()\-]+$/.test(v)&&!CARDNM.test(v);
+ const t=s.replace(/\[[^\]\n]*발신\]/g,'\n').replace(/(\d\s*원)[이을]\s+/g,'$1 ').replace(/(?:결제|승인|사용|이용|처리)*(?:이|가)?\s*(?:정상\s*)?(?:결제|승인|처리|완료)*\s*(?:되었|됐|하셨)(?:습니다|어요)[.!]?/g,' ').replace(/\([^()\n]*\d\s*원[^()\n]*\)/g,x=>x.includes(am[0])?x:' ').replace(/[ \t]+\/[ \t]+/g,'\n').replace(/(\d{1,2}:\d{2})[ \t]*\(\s*(?:본인|가족)[^)\n]*\)/g,'$1 '),ok=v=>v&&!CNOISE.test(v)&&!CLBL.test(v)&&!/^[\d,.\s:()\-]+$/.test(v)&&!CARDNM.test(v);
  const sen=/(?:되었|됐|하셨)(?:습니다|어요)|결제\s*완료/.test(s),fix=v=>cTrim(String(v||'').replace(/\s+(?:일시불|\d+\s*개월)\s*\/.*$/,'').replace(/\s*[|·]\s*[^|·]*(카드|체크)\s*$/,'').replace(CSTOP,'').replace(/\s*(승인|취소)\s*$/,'').replace(/^[\s:·,\-]+/,'').trim()).replace(sen?/에서$/:/$^/,'');
+ /* 11.70 현대백화점카드(현대카드와 다른 회사, 사용자 2026-12-25): '일시(본인)' 다음에 지점·매장이 한 줄씩 온 뒤 금액 → 매장 이름만(매장이 없으면 지점) */
+ if(DPC.test(s)){const m=t.match(/\d{1,2}:\d{2}([\s\S]*?)[\d,]+\s*원/),B=m?m[1].split('\n').map(cTrim).filter(ok):[],v=B.pop();
+  if(v){const w=B.length?v:v.replace(/^(?:(?:더현대|커넥트현대|현대\S*)\s+)?(?:\S+점|청주)\s+(?=\S)/,'');return/^[가-힣]{1,4}점$/.test(w)?'현대백화점 '+w:w}}
  /* 11.41 '- 항목: 값' 줄 형식(신한카드 새 문자 등): '가맹점명: OO'이 있으면 그 값, 다른 항목 줄(승인일시·금액·카드…)은 사용처 후보에서 뺌 */
  {const m=t.match(CSHOPLB);if(m){const c=fix(m[1]);if(c&&!CARDNM.test(c)&&!/^[\d,.\s:()\-\/]+$/.test(c))return c}}
  {const m=t.match(/(?:^|\n)([^\n]+?)에서[ \t]*[\d,]+\s*원/);if(m){const c=fix(m[1].replace(/\[[^\]]*\]/g,' ').replace(/^.*\d{1,2}:\d{2}[ \t]+/,''));if(ok(c))return c}}
@@ -154,7 +158,7 @@ $('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}i
  setLt('out');$('#cdk').checked=!r.cancel;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
  toast(r.cancel?r.part?'부분취소 문자예요. 원래 결제를 찾아 취소된 만큼 금액을 줄여 주세요.':'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
-const vxList=ym=>by('m').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(x=>x.ym===ym&&!(x.mv&&D[x.mv])).sort((a,b)=>a.d-b.d);// 11.50 고정비로 옮긴 관리비(mv=고정비 id)는 숨김(기록은 그대로, 그 고정비를 지우면 다시 보임)
+const vxList=ym=>memo('vx'+ym,()=>by('m').filter(i=>D[i].ym===ym&&!(D[i].mv&&D[D[i].mv])).map(i=>({id:i,...D[i],nm:fxNm(i)})).sort((a,b)=>a.d-b.d)).slice();// 11.50 고정비로 옮긴 관리비(mv=고정비 id)는 숨김(기록은 그대로, 그 고정비를 지우면 다시 보임)
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
 /* v10.30 보험 고정비에 피보험자 표시 → 10.94 사람 이름을 앞으로(사용자 2026-12-18: '아빠 · 실비보험'). 고정비·별도 항목 who(입력창 '누구 것') 우선, 없으면 연결된 보험의 피보험자 — 화면만 */
 function fxWho(i){const f=D[i]||{};if(f.who)return f.who;const g=f.gs&&D[f.gs];return g&&g.cat==='보험'?whoOf(g):''}
@@ -246,7 +250,7 @@ function bizRow(o,ym){const{it,v}=o,b=bizDay(it.id,ym,v.d),f=b.why&&D[it.id];if(
 function fdHint(){const k=mod==='fx'?$('#fkd').value:'',d=+$('#fd').value,ym=ymd(lmo).slice(0,7),e=edId&&D[edId]||{};let t='';
  if(k&&d>0&&(e.cy!=='y'||+ym.slice(5)===(e.pm||1)))t=k==='card'?bdTx(cDay(e,ym,d)):isBank(k,{...e,nm:$('#fn').value})&&!$('#fpc').value?bdTx(bizDay(edId,ym,d)):'';
  $('#fdh').textContent=t&&mmOf(ym)+'월은 '+t}
-function fxList(ym){return by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)&&(it.cy!=='y'||+ym.slice(5)===(it.pm||1))).map(it=>bizRow(vaRow(it,ym),ym)).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))}
+function fxList(ym){return memo('fx'+ym,()=>by('f').map(i=>({id:i,...D[i],nm:fxNm(i)})).filter(it=>ym>=it.st&&(!it.en||ym<=it.en)&&curV(it,ym)&&(it.cy!=='y'||+ym.slice(5)===(it.pm||1))).map(it=>bizRow(vaRow(it,ym),ym)).sort((a,b)=>a.v.d-b.v.d||(a.it.o||0)-(b.it.o||0)||(a.it.nm<b.it.nm?-1:1))).slice()}
 const cardTx=ym=>by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date&&x.date.startsWith(ym)});
 const cardSum=ym=>cardTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
 /* v10.12~: 카드 사용 내역은 카드사별 카드 항목에 나눠 담음(cardsIn/txItem, js/cards.js). 결제는 미매입 이월(bm) 반영, 실제 청구액(직접 입력 p / 결제예정 문자 bl)이 있으면 그 금액에서 이 카드 자동납부 고정비를 뺀 만큼 */
@@ -450,7 +454,8 @@ const fxTxSum=(ym,nf)=>fxTx(ym).filter(x=>!(nf&&x.fx==='fx')).reduce((s,x)=>s+x.
 const detFx=ym=>detMonths(ym).map(m=>fxTx(m).filter(x=>!(calnf&&x.fx==='fx')));// 11.0 고정비 빼기는 고정비만 — 별도(현금·청주페이·관리비 등)는 남김(사용자)
 const detOpen=x=>{if(x.fx==='fx'&&D[x.fid]&&D[x.fid].va)lmo=prs(x.date.slice(0,7)+'-01');/* 11.50 확정할 달을 맞춤 */return x.fx?openSheet(x.fx==='cl'?'fx':x.fx,x.fid):openSheet('led',x.id)};
 function detMonths(ym){const S=new Set([ym,prevYm(ym)]);for(let i=1;i<6;i++)S.add(ymAdd(ym,-i));if(dper==='r'){let a=$('#dr1').value,b=$('#dr2').value,n=0;while(a&&b&&a<=b&&n++<240){S.add(a);a=ymAdd(a,1)}}return [...S]}
-function shopMap(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{const k=unInv(x.shop).trim();if(x.cat==='미분류'&&M[k])return;M[k]={cat:x.cat,type:x.type}});return M}
+const shopMap=()=>memo('shop',shopMk);
+function shopMk(){const M={};by('t').map(i=>D[i]).filter(x=>x.shop&&!CARDNM.test(unInv(x.shop))).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{const k=unInv(x.shop).trim();if(x.cat==='미분류'&&M[k])return;M[k]={cat:x.cat,type:x.type}});return M}
 /* v10.84 기간: m=위 파란 화면에서 고른 달, r=🔍 안 '기간' 칸에서 고른 시작~끝 달 (v10.96 '선택한 달·올해' 버튼은 뺌 — y는 옛 값) */
 const perOk=(x,ym,yr)=>dper==='m'?x.date.startsWith(ym):dper==='y'?x.date.startsWith(yr):dper==='r'?(m=>m>=$('#dr1').value&&m<=$('#dr2').value)(x.date.slice(0,7)):true;
 const perNm=(ym,yr)=>{if(dper==='m')return mmOf(ym)+'월';if(dper==='y')return yr+'년';if(dper==='r'){const f=v=>v.slice(0,4)+'.'+(+v.slice(5)),a=$('#dr1').value,b=$('#dr2').value;return a===b?f(a):f(a)+'~'+f(b)}return '전체'};

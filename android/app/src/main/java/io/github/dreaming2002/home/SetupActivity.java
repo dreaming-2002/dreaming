@@ -53,8 +53,18 @@ public class SetupActivity extends Activity {
         pending = null;
         build();
         handleLink(i);
-        Relay.retryLater(this);
+        int n = Relay.waiting(this).size();
+        if (n > 0) {
+            waitV.setText("⚠️ 아직 못 보낸 알림 " + n + "건 · 보내는 중…");
+            Relay.retry(this, left -> {
+                if (left > 0) RetryJob.plan(getApplicationContext());
+                runOnUiThread(() -> waitV.setText(left > 0 ? "⚠️ 아직 못 보낸 알림 " + left + "건 · 인터넷이 되면 저절로 보내요" : "✅ 밀린 알림 " + n + "건을 모두 보냈어요"));
+            });
+        }
     }
+
+    /** '최근 보낸 기록' 위 한 줄(밀린 알림이 있을 때만 글씨가 있음) */
+    private TextView waitV;
 
     /** 웹 설정의 '이 폰 앱에 연결' → dreamhome://setup?r=중계주소&k=수신키 */
     private void handleLink(Intent i) {
@@ -178,7 +188,7 @@ public class SetupActivity extends Activity {
         String unk = Prefs.sp(this).getString("unk", "");
         if (!unk.isEmpty()) {
             LinearLayout cu = card("처음 보는 카드 알림");
-            cu.addView(text("읽을 카드에 없는 결제 알림이에요. 원문을 복사해서 Claude에게 보내 주면 읽도록 맞춰요. (이 폰에만 저장)", 13, GRAY));
+            cu.addView(text("읽을 카드에 없는 결제 알림이에요. '가계부에 넣기'를 누르면 바로 들어가고, 원문을 복사해서 Claude에게 보내 주면 다음부터 저절로 읽게 맞춰요. (이 폰에만 저장)", 13, GRAY));
             for (String it : unk.split("\u0002")) {
                 int i = it.indexOf('\u0001');
                 if (i < 0) continue;
@@ -186,6 +196,13 @@ public class SetupActivity extends Activity {
                 TextView t = text(head + "\n" + body, 13, 0xFF111827);
                 t.setTextIsSelectable(true);
                 cu.addView(t);
+                cu.addView(button("가계부에 넣기", v -> {
+                    if (!Prefs.linked(this)) { toast("먼저 가계부와 연결해 주세요."); return; }
+                    Relay.send(this, "push", body);
+                    Prefs.unknownDrop(this, it);
+                    toast("가계부로 보냈어요.");
+                    build();
+                }));
                 cu.addView(button("복사", v -> copy(body)));
             }
             cu.addView(button("모두 지우기", v -> { Prefs.sp(this).edit().remove("unk").apply(); build(); }));
@@ -193,6 +210,8 @@ public class SetupActivity extends Activity {
 
         // 4. 기록
         LinearLayout c4 = card("최근 보낸 기록");
+        waitV = text("", 13, WARN);
+        c4.addView(waitV);
         String log = Prefs.sp(this).getString("log", "");
         c4.addView(text(log.isEmpty() ? "아직 없어요." : log, 13, GRAY));
         c4.addView(button("연결 테스트 보내기", v -> {

@@ -265,7 +265,7 @@ async function handleInbox(d){const m=d.data();const eh=errHeld(d);if((m.st&&!of
   if(adHard(m.text)){await d.ref.delete();return}
   {const q=noPay(m.text);if(q==='x'){await d.ref.delete();toast(NPMSG);return}if(q)return hold(q)}
   if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
-  {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?(/삼성/.test(m.text||'')?'ss':'kb'):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
+  {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?smsCo(m.text):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
   /* 11.59 해외결제(외화): 원화 금액을 모르니 위쪽 알림에서 넣게 함. 이미 넣은 결제의 같은 문자(두 번째 폰)는 버리고, 취소는 짝이 하나면 지움 */
   {const q=frnOf(m.text);if(q){const qd=q.date||TD(),same=by('t').filter(k=>{const x=D[k];return x.frn===q.frn&&cxSame(x.shop,q.shop)});
    if(!q.cancel){if(same.some(k=>D[k].date===qd&&(()=>{const o=frnOf(D[k].raw||'');return!o||!o.time||!q.time||Math.abs(twMin(o.time)-twMin(q.time))<=5})())){await d.ref.delete();return}return hold(FXWHY)}

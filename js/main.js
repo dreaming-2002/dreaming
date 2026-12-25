@@ -44,7 +44,8 @@ $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.datase
 $$('#lhb .hb[data-b]').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});$('#hbib').onclick=hbInc;$('#lbd').onclick=lhdT;
 $('#cimg').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist(photoId(cvh),{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
-$('#sp').onchange=()=>{const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&!edId){setLt(m.type);$('#c').value=m.cat}};
+$('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&m.type!==lt)setLt(m.type);if(lt==='out')catAuto();else if(m){$('#c').value=m.cat;hhVis()}};
+$('#sp').addEventListener('input',()=>{clearTimeout(spW);spW=setTimeout(catAuto,300)});
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
 $('#ntdev').onclick=ntReg;
@@ -55,18 +56,20 @@ $('#ntchrome').onclick=ntChrome;
 if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
 firebase.initializeApp(FBCFG);
 const auth=firebase.auth(),fdb=firebase.firestore();
-try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{svLocal=false})}catch(e){svLocal=false}
 $('#ver').textContent='v'+APP_VERSION;
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
-function init(){setView('sch');
+/* 11.70 못 들어간 까닭: 인터넷·하루 한도 문제를 '접근이 허용되지 않았어요'로 잘못 알리지 않게 */
+function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
+function init(){setView('sch');rNet();
  auth.onAuthStateChanged(async u=>{
   if(!u){if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
-  try{await pickCol()}catch(e){col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+') · '+(e.code||e.message));$('#st').textContent='접근 불가';return}
+  try{await pickCol()}catch(e){noIn(u,e);return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;render();if(!bkInit){bkInit=true;loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>{col=null;showLogin('이 계정은 접근이 허용되지 않았어요 ('+u.email+')');$('#st').textContent='접근 불가'})})}
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;render();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
 initMoney();
 // v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
 $('#st').textContent='최신 버전 확인 중…';
@@ -92,3 +95,16 @@ $('#dpb').onclick=()=>{$('#dqpw').classList.toggle('hide');rDet()};// v10.99 기
 $('#dnf').onclick=()=>{calnf=!calnf;try{localStorage.setItem('calnf',calnf?'1':'')}catch(e){}render()};// v10.98 세부내역 고정비 빼기
 $('#fn').addEventListener('change',()=>{if($('#kww').classList.contains('hide'))return;const v=$('#fcat').value;fcatFill({...(edId&&D[edId]||{}),...(mod==='fx'?{kd:$('#fkd').value}:{}),cat:v})});// v10.98 이름을 바꾸면 '자동 (분류)' 추측도 다시
 $('#cdf').onchange=cdAuto;$('#fn').addEventListener('change',()=>{if(mod!=='cd'||$('#cdf').value!=='-')return;const g=kGuess($('#fn').value);if(g){$('#cdf').value=g;cdAuto()}});// v11.16 카드 자동결제 ↔ 가계부 카드 연결
+/* 11.70 휴대폰 '뒤로': 열린 창이 있으면 앱이 닫히지 않고 맨 위 창만 닫힘. 입력창에 적던 것이 있으면 한 번 더 눌러야 닫힘.
+   열린 창 수(+적던 것 1)만큼 방문 기록(state.ly)을 쌓고, 화면 단추로 닫으면 그만큼 되돌림.
+   기록은 사용자가 누르거나 적을 때만 쌓을 것 — '뒤로'를 받은 자리에서 다시 쌓으면 크롬이 기록을 모두 건너뛰고 앱을 닫음 */
+const LYS=[['sheet','open',()=>closeSheet()],['addw','open',()=>$('#adx').click()],['mpw','open',()=>$('#mpx').click()],['ucw','on',()=>closeUncat()],['rptw','on',()=>$('#rpt-x').click()]];// 아래에서 위 순서
+let lyEd=false,lyBusy=false;
+const lyAt=()=>(history.state||{}).ly||0;
+function lyNow(){const L=[];if(!$('#sheet').classList.contains('open'))lyEd=false;LYS.forEach(([id,c,f])=>{const e=document.getElementById(id);if(!e||!e.classList.contains(c))return;L.push(f);if(id==='sheet'&&lyEd)L.push(()=>{lyEd=false;toast('적던 내용이 있어요. 한 번 더 누르면 닫혀요.')})});return L}
+function lySync(){if(lyBusy)return;const n=lyNow().length,c=lyAt();for(let i=c+1;i<=n;i++)history.pushState({ly:i},'');if(n<c){lyBusy=true;history.go(n-c);setTimeout(()=>{if(lyBusy){lyBusy=false;lySync()}},1500)}}
+window.addEventListener('popstate',()=>{if(lyBusy){lyBusy=false;lySync();return}for(let L=lyNow();L.length>lyAt();L=lyNow())L.pop()()});
+{const ob=new MutationObserver(lySync),on=e=>ob.observe(e,{attributes:true,attributeFilter:['class']});['sheet','addw','mpw'].forEach(i=>on($('#'+i)));
+ new MutationObserver(R=>R.forEach(r=>r.addedNodes.forEach(n=>{if(n.id==='ucw'||n.id==='rptw'){on(n);lySync()}}))).observe(document.body,{childList:true})}// 이 두 창은 처음 열 때 만들어짐
+['input','change'].forEach(t=>$('#sheet').addEventListener(t,()=>{if(!lyEd&&$('#sheet').classList.contains('open')){lyEd=true;lySync()}}));
+history.scrollRestoration='manual';lySync();

@@ -41,15 +41,18 @@ function applyCfg(){const c=D['zCfg']||{},it=c.items||[],ov=c.ov||{};
  TAGS=TAGS0.filter(t=>t!=='기타').concat(it.map(x=>x.n).filter(n=>!TAGS0.includes(n)),['기타']);
  TC={...TC0};REF={...REF0};MO={...MO0};it.forEach(x=>{TC[x.n]=x.c;REF[x.n]=x.km||0;MO[x.n]=x.mo||0});
  Object.keys(ov).forEach(t=>{if(ov[t].km!=null)REF[t]=ov[t].km;if(ov[t].mo!=null)MO[t]=ov[t].mo});HID=c.hid||[]}
+/* 11.70 직접 정한 km 주기인지: 정했으면 기록 평균보다 먼저 씀(사용자가 고친 값이 안 쓰이던 것). k=km 칸을 직접 고침 표시.
+   k가 없는 예전 자료는 개월만 고쳐도 km가 함께 저장됐으므로 기본값·추천값과 다를 때만 직접 정한 것으로 봄 */
+function kmOwn(t){const c=D['zCfg']||{},it=(c.items||[]).find(x=>x.n===t),o=it||(c.ov||{})[t];return !!o&&(!!o.k||(it?o.km>0&&o.km!==(TPRE.find(p=>p.n===t)||{}).km:o.km!=null&&o.km!==REF0[t]))}
 const cfgGet=()=>{const c=D['zCfg']||{};return{...c,items:(c.items||[]).slice(),ov:{...(c.ov||{})},hid:(c.hid||[]).slice()}};
 function tgSave(c){persist('zCfg',c)}
 function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),all=TAGS.filter(t=>t!=='기타');
- L.appendChild(mk('div','tag','주기를 바꾸거나 항목을 추가·숨길 수 있어요. 주행거리(km)와 기간(개월)이 둘 다 있으면 먼저 오는 쪽으로 알려줘요. 0이면 그 기준은 쓰지 않아요.'));
+ L.appendChild(mk('div','tag','km와 개월이 둘 다 있으면 먼저 오는 쪽으로 알려줘요(0이면 안 씀). 직접 고친 주기는 그대로 쓰고, 안 고친 항목은 기록이 2번 쌓이면 평균 주기로 계산해요.'));
  all.forEach(t=>{const hid=c.hid.includes(t),isC=c.items.some(x=>x.n===t),r=mk('div','tgrow'+(hid?' dim':'')),nm=mk('b','',t),k=mk('input'),m=mk('input'),b=mk('button','',isC?'삭제':hid?'다시 사용':'숨기기');
   k.type='text';k.inputMode='numeric';k.value=REF[t]||0;k.title='주기 km';m.type='text';m.inputMode='numeric';m.value=MO[t]||0;m.title='주기 개월';
-  const sv=()=>{const km=Math.max(0,parseInt(String(k.value).replace(/[^\d]/g,''))||0),mo=Math.max(0,parseInt(m.value)||0),cc=cfgGet();
-   if(isC){const x=cc.items.find(y=>y.n===t);if(x){x.km=km;x.mo=mo}}else cc.ov[t]={km,mo};tgSave(cc)};
-  k.onchange=sv;m.onchange=sv;
+  const sv=kk=>{const km=Math.max(0,parseInt(String(k.value).replace(/[^\d]/g,''))||0),mo=Math.max(0,parseInt(m.value)||0),cc=cfgGet(),o=isC?cc.items.find(y=>y.n===t):cc.ov[t]={...cc.ov[t]};
+   if(o){o.km=km;o.mo=mo;if(kk)o.k=true}k.dataset.e='';tgSave(cc)};
+  k.oninput=()=>{k.dataset.e='1'};k.onchange=()=>sv(true);k.onblur=()=>{if(k.dataset.e)sv(true)};m.onchange=()=>sv(kmOwn(t));// 보이는 숫자를 그대로 다시 적어도(change가 안 옴) 직접 정한 것으로
   b.onclick=()=>{const cc=cfgGet();if(isC)cc.items=cc.items.filter(y=>y.n!==t);else if(hid)cc.hid=cc.hid.filter(y=>y!==t);else cc.hid.push(t);tgSave(cc)};
   const ku=mk('span','tgu','km'),mu=mk('span','tgu','개월');r.append(nm,k,ku,m,mu,b);L.appendChild(r)});
  const pr=mk('div','pre');pr.style.marginTop='10px';TPRE.filter(p=>!TAGS.includes(p.n)).forEach(p=>{const b=mk('button','','+ '+p.n);b.onclick=()=>{const cc=cfgGet();cc.items.push({n:p.n,km:p.km,mo:p.mo,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc)};pr.appendChild(b)});
@@ -100,10 +103,10 @@ function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=m
  $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?' · 입력 '+sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'';$('#ck').textContent=L.length+'건';
  const im=$('#cimg');im.className='';im.innerHTML=carSvg(cvh)
  const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
-  const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,own=HK.length>1,iv=own?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
+  const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,set=kmOwn(t),avg=!set&&HK.length>1,own=set||avg,iv=avg?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
   const HD=H.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=HD.length?HD[HD.length-1]:null,mo=MO[t]||0,nd=mo>0&&ld?addMo(ld.date,mo):null,dr=nd?dd(nd,TD()):null;
   if(nk==null&&nd==null)return;const kd=rem!=null?rem/(pd>0?pd:40):null,sc=Math.min(kd==null?1e9:kd,dr==null?1e9:dr);
-  R.push({t,last:lk||ld,ld,lk,own,iv,nk,rem,mo,nd,dr,sc})});
+  R.push({t,last:lk||ld,ld,lk,own,avg,iv,nk,rem,mo,nd,dr,sc})});
  R.sort((a,b)=>a.sc-b.sc);
  const TD2=L.filter(x=>x.dot&&dotInfo(x.dot)).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1).pop();
  const C=$('#cc');C.innerHTML='';if(!R.length&&!TD2)C.appendChild(mk('div','empty','주행거리나 날짜가 있는 기록이 쌓이면 예상 시기가 나와요.'));const cg=mk('div','tg1');
@@ -115,7 +118,7 @@ function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=m
   const sub=useD?kmTxt:dTxt;if(sub)RB.appendChild(mk('small','',sub));
   if(!useD&&x.rem!=null&&x.rem>0&&pd>0){const d=new Date();d.setDate(d.getDate()+Math.round(x.rem/pd));RB.appendChild(mk('small','','예상 '+d.getFullYear()+'.'+(d.getMonth()+1)))}
   LB.appendChild(mk('small','','마지막 '+(x.lk?fm(x.lk.km)+'km':'')+(x.ld?(x.lk?' ':'')+'('+sd2(x.ld.date)+')':'')));
-  LB.appendChild(mk('small','','주기 '+(x.iv>0?fm(x.iv)+'km':'')+(x.iv>0&&x.mo>0?' · ':'')+(x.mo>0?x.mo+'개월':'')+(x.own?'':' (참고값)')));
+  LB.appendChild(mk('small','','주기 '+(x.iv>0?(x.avg?'평균 ':'')+fm(x.iv)+'km':'')+(x.iv>0&&x.mo>0?' · ':'')+(x.mo>0?x.mo+'개월':'')+(x.own?'':' (참고값)')));
   if(x.t==='타이어'&&TD2){const i=dotInfo(TD2.dot),old=i.mo>=60;LB.appendChild(mk('small',old?'late':'','타이어 제조 '+i.age+(old?' · 점검 권장':' 지남')))}cg.appendChild(k)});C.appendChild(cg);rTgm();
  const Cl=$('#cl');Cl.innerHTML='';if(!L.length)Cl.appendChild(mk('div','empty','+ 차계부 추가로 정비 내역을 남겨 보세요.'));
  const cf=$('#cf');cf.innerHTML='';['전체',...TAGS.filter(t=>L.some(x=>(x.items||[]).includes(t)))].forEach(t=>{const b=mk('button',t===hf?'on':'',t);b.onclick=()=>{hf=t;rCar2()};cf.appendChild(b)});
