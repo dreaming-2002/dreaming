@@ -69,33 +69,35 @@ function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>(
    gr.appendChild(k)});box.appendChild(gr)})}
 const LNC={loan:'#DC2626',save:'#16A34A',dep:'#0891B2',asset:'#7C3AED'},LNN={loan:'대출',save:'적금',dep:'예금',asset:'기타 자산'};
 const lnN=(a,b)=>{const[y1,m1]=a.slice(0,7).split('-').map(Number),[y2,m2]=b.slice(0,7).split('-').map(Number);return(y2-y1)*12+(m2-m1)};
+/* 11.68 적금 납입 횟수: 만기일은 마지막 납입이 아니라 그 다음 달(6/15 가입 24개월 → 만기 6/15, 납입은 5월까지 24번). 예전엔 만기 달까지 한 번 더 세서 만기 금액이 한 달치 많았음 */
+const svN=x=>x.s&&x.e?Math.max(1,lnN(x.s,x.e)+(x.e.slice(8)>x.s.slice(8)?1:0)):0;
 const lnTax=x=>x.tx==='n'?0:x.tx==='p'?.095:.154;
 function lnCalc(x,t){t=t||TD();const o={val:0,debt:0,pay:0,intr:0,est:false,left:null,prog:null,full:0,paid:0},r=(x.r||0)/1200;
  if(x.k==='loan'){const P=x.p||0,n=(x.s&&x.e)?Math.max(1,lnN(x.s,x.e)):0,el=x.s?Math.max(0,n?Math.min(n,lnN(x.s,t)):lnN(x.s,t)):0,mt=x.mt||'원리금균등';
   let pay=x.pay||0;if(!pay&&P&&n){pay=mt==='원금균등'?P/n+P*r:mt==='만기일시'?P*r:(r?P*r/(1-Math.pow(1+r,-n)):P/n)}
   let bal;if(x.b!=null)bal=x.b;else{o.est=true;if(!P)bal=0;else if(mt==='만기일시')bal=P;else if(mt==='원금균등'&&n)bal=P-P/n*el;else if(n)bal=r?P*Math.pow(1+r,el)-pay*(Math.pow(1+r,el)-1)/r:P-pay*el;else bal=P}
   bal=Math.max(0,Math.round(bal));o.debt=bal;o.pay=Math.round(pay);o.intr=Math.round(bal*r);o.prog=P?Math.max(0,Math.min(1,(P-bal)/P)):null}
- else if(x.k==='save'){const m=x.pay||0,n=(x.s&&x.e)?Math.max(1,lnN(x.s,x.e)+1):0,paid=x.s&&t>=x.s?Math.min(n||9999,lnN(x.s,t)+1):0,tx=lnTax(x),i1=m*r*paid*(paid+1)/2,i2=n?m*r*n*(n+1)/2:0;o.paid=paid;o.tx=tx;o.val=Math.round(m*paid+i1*(1-tx));o.pay=m;o.est=true;o.full=n?Math.round(m*n+i2*(1-tx)):0;o.int=Math.round(i2);o.tax=Math.round(i2*tx);o.prog=n?Math.min(1,paid/n):null}
+ else if(x.k==='save'){const m=x.pay||0,n=svN(x),el=x.s?lnN(x.s,t):0,paid=x.s&&t>=x.s?Math.min(n||9999,el+(!el||+t.slice(8)>=(x.pd||+x.s.slice(8))?1:0)):0,tx=lnTax(x),i1=m*r*paid*(paid+1)/2,i2=n?m*r*n*(n+1)/2:0;o.paid=paid;o.tx=tx;o.val=Math.round(m*paid+i1*(1-tx));o.pay=m;o.est=true;o.full=n?Math.round(m*n+i2*(1-tx)):0;o.int=Math.round(i2);o.tax=Math.round(i2*tx);o.prog=n?Math.min(1,paid/n):null}
  else if(x.k==='dep'){const P=x.p||0,yrs=x.s?Math.max(0,dd(t,x.s))/365:0,tot=(x.s&&x.e)?Math.max(0,dd(x.e,x.s))/365:0,e=tot?Math.min(yrs,tot):yrs,tx=lnTax(x),i2=P*r*12*tot;o.tx=tx;o.val=Math.round(P+P*r*12*e*(1-tx));o.est=true;o.full=Math.round(P+i2*(1-tx));o.int=Math.round(i2);o.tax=Math.round(i2*tx);o.prog=tot?Math.min(1,yrs/tot):null}
  else o.val=x.b||0;
- o.left=x.e&&x.k!=='asset'?Math.max(0,lnN(t,x.e)):null;return o}
+ o.left=x.e&&x.k!=='asset'?Math.max(0,lnN(t,x.e)):null;o.end=!!x.e&&x.k!=='asset'&&t>x.e;/* 11.68 만기가 지나면 매달 나가는 돈에서 뺌 */return o}
 function lnOpen(e){setLn(e?e.k:'loan');$('#lnn').value=e?e.nm:'';$('#lnc').value=e&&e.co||'';$('#lnp').value=e&&e.p!=null?e.p:'';$('#lnb').value=e&&e.b!=null?e.b:'';$('#lnr').value=e&&e.r!=null?e.r:'';$('#lnm').value=e&&e.mt||'원리금균등';$('#lns').value=e&&e.s||'';$('#lne').value=e&&e.e||'';$('#lnpay').value=e&&e.pay!=null?e.pay:'';$('#lntx').value=e&&e.tx||'g';$('#lnev').checked=e?!!e.ev:(lnK!=='asset');$('#lnfx').checked=e?!!(e.fx&&D[e.fx]):(lnK==='loan'||lnK==='save');$('#lnpd').value=e&&e.pd||'';lnYN()}
 let lnK='loan';
 function setLn(k){lnK=k;$$('#lnk button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));$$('#g-ln [data-for]').forEach(el=>el.classList.toggle('hide',!el.dataset.for.split(' ').includes(k)));$('#lnpl').textContent=k==='dep'?'예치금(원)':'대출 원금 (처음 받은 금액)';$('#lnbl').textContent=k==='asset'?'현재 가치(원)':'현재 잔액 (비우면 자동 추정)';$('#lnpayl').textContent=k==='save'?'월 납입액(원)':'월 상환액 (비우면 자동 계산)';if(!edId){$('#lnev').checked=k!=='asset';$('#lnfx').checked=(k==='loan'||k==='save')}lnYN()}
 function lnYN(){const a=$('#lnev').checked,b=$('#lnfx').checked;$('#lnevt').textContent='일정 연동 (만기일 ★) '+(a?'Y':'N');$('#lnfxt').textContent='가계부 연동 (월 상환·납입) '+(b?'Y':'N')}
 function rLoan(){const t=TD(),A=by('l').map(i=>({id:i,...D[i]})).map(x=>({x,c:lnCalc(x,t)})),sum=(f)=>A.reduce((s,o)=>s+f(o),0);
- const dp=sum(o=>o.x.k==='save'||o.x.k==='dep'?o.c.val:0),db=sum(o=>o.c.debt),pm=sum(o=>o.x.k==='loan'?o.c.pay:0);
+ const dp=sum(o=>o.x.k==='save'||o.x.k==='dep'?o.c.val:0),db=sum(o=>o.c.debt),pm=sum(o=>o.x.k==='loan'&&!o.c.end?o.c.pay:0);
  $('#ln2').textContent=won(dp);$('#ln3').textContent=won(db);$('#ln4').textContent=won(pm);
  const L=$('#lnl');L.innerHTML='';if(!A.length){L.appendChild(mk('div','empty','+ 자산·대출 추가로 대출, 적금, 예금, 보증금 등을 등록해 보세요.'));return}
  ['loan','save','dep','asset'].forEach(k=>{const G=A.filter(o=>o.x.k===k).sort((a,b)=>(a.x.e||'9')<(b.x.e||'9')?-1:1);if(!G.length)return;
   L.appendChild(mk('div','dh',LNN[k]+' · '+G.length+'건 · '+won(G.reduce((s,o)=>s+(k==='loan'?o.c.debt:o.c.val),0))));const gr=mk('div','tg1');
   G.forEach(({x,c})=>{const tl=tile(LNC[k],()=>openSheet('ln',x.id)),LB=mk('div','rl'),RB=mk('div','rr');tl.classList.add('row');tl.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));
    const m1=[x.co,x.r!=null?'연 '+x.r+'%':'',k==='loan'?x.mt||'원리금균등':''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));
-   if(c.prog!=null){const bar=mk('div','');bar.style.cssText='height:6px;border-radius:3px;background:color-mix(in srgb,'+LNC[k]+' 18%,transparent);margin-top:4px;max-width:180px';const i=mk('i');i.style.cssText='display:block;height:100%;border-radius:3px;background:'+LNC[k]+';width:'+Math.round(c.prog*100)+'%';bar.appendChild(i);LB.appendChild(bar);LB.appendChild(mk('small','',(k==='loan'?'상환 ':'진행 ')+Math.round(c.prog*100)+'%'+(c.left!=null?' · '+(c.left>=12?Math.floor(c.left/12)+'년 ':'')+(c.left%12?c.left%12+'개월 ':'')+'남음':'')))}
+   if(c.prog!=null){const bar=mk('div','');bar.style.cssText='height:6px;border-radius:3px;background:color-mix(in srgb,'+LNC[k]+' 18%,transparent);margin-top:4px;max-width:180px';const i=mk('i');i.style.cssText='display:block;height:100%;border-radius:3px;background:'+LNC[k]+';width:'+Math.round(c.prog*100)+'%';bar.appendChild(i);LB.appendChild(bar);LB.appendChild(mk('small','',(k==='loan'?'상환 ':'진행 ')+Math.round(c.prog*100)+'%'+(c.end||c.left==null?'':' · '+(c.left?(c.left>=12?Math.floor(c.left/12)+'년 ':'')+(c.left%12?c.left%12+'개월 ':'')+'남음':'이번 달 만기'))))}
    {const na=[];if(k!=='asset'&&!(x.ev&&D[x.ev]))na.push('📅 일정 연동 N');if((k==='loan'||k==='save')&&!(x.fx&&D[x.fx]))na.push('🔗 가계부 연동 N');const pw=lkPills('ln',x.id,na);if(pw.childNodes.length)LB.appendChild(pw)}
    const main=k==='loan'?c.debt:c.val;RB.appendChild(mk('div','tbig',won(main)));
-   if(k==='loan'){RB.appendChild(mk('small','',(c.est?'추정 잔액 · ':'')+'월 상환 '+won(c.pay)));RB.appendChild(mk('small','','월 이자 약 '+won(c.intr)))}
-   else if(k==='save'){RB.appendChild(mk('small','','월 '+won(c.pay)+' 납입'));if(c.full){RB.appendChild(mk('small','','만기 세후 약 '+won(c.full)));RB.appendChild(mk('small','','이자 '+won(c.int)+(c.tax?' − 세금 '+won(c.tax):' · 비과세')))}}
+   if(k==='loan'){if(!c.end){RB.appendChild(mk('small','',(c.est?'추정 잔액 · ':'')+'월 상환 '+won(c.pay)));RB.appendChild(mk('small','','월 이자 약 '+won(c.intr)))}}
+   else if(k==='save'){if(!c.end)RB.appendChild(mk('small','','월 '+won(c.pay)+' 납입'));if(c.full){RB.appendChild(mk('small','','만기 세후 약 '+won(c.full)));RB.appendChild(mk('small','','이자 '+won(c.int)+(c.tax?' − 세금 '+won(c.tax):' · 비과세')))}}
    else if(k==='dep'&&c.full){RB.appendChild(mk('small','','만기 세후 약 '+won(c.full)));RB.appendChild(mk('small','','이자 '+won(c.int)+(c.tax?' − 세금 '+won(c.tax):' · 비과세')))}
    if(x.e&&k!=='asset'){const d=dd(x.e,t);RB.appendChild(mk('small',d<=90&&d>=0?'late':'','만기 '+sd2(x.e)+' · '+(d<0?'만기 지남':d===0?'D-day':'D-'+d)))}
    gr.appendChild(tl)});L.appendChild(gr)})}
@@ -147,7 +149,7 @@ function linkOff(id){const g=D[id];if(!g)return;const fid=g.fx;if(fid&&D[fid]){c
 function linkOn(id){const g=D[id];if(!g)return;if(!(g.amt>0)){toast('월 납부액을 먼저 입력해 주세요.');return}gFm='';const old=by('f').find(k=>{const f=D[k];return f.g==='ins'&&!f.gs&&f.nm===g.nm});const nid=old||'f'+Date.now().toString(36)+'i',f=fxFromG(g,id,old?D[old]:null);delete f.nl;persist(nid,f);persist(id,{...g,fx:nid});toast('가계부와 다시 연동했어요.')}
 function lnToF(l,id,old,amt){const ym=TD().slice(0,7),d=Math.min(31,Math.max(1,l.pd||1)),s0=(l.s||'').slice(0,7),e0=(l.e||'').slice(0,7);
  const f=old?JSON.parse(JSON.stringify(old)):{st:s0&&s0>ym?s0:ym,en:'',h:[]};
- f.nm=l.nm+(l.k==='loan'?' 상환':' 납입');f.g='ins';f.ls=id;f.nm0=false;f.en=e0||'';delete f.nl;
+ f.nm=l.nm+(l.k==='loan'?' 상환':' 납입');f.g='ins';f.ls=id;f.nm0=false;f.en=l.k==='save'&&s0&&e0?ymAdd(s0,svN(l)-1):e0||'';delete f.nl;
  const fm=ym<f.st?f.st:ym;f.h=f.h||[];const cv=curV(f,fm);if(!cv||cv.d!==d||cv.a!==amt){f.h=f.h.filter(x=>x.f!==fm);f.h.push({f:fm,d,a:amt});f.h.sort((x,y)=>x.f<y.f?-1:1)}return f}
 function endFxL(fid){const f=D[fid];if(!f)return;const pm=prevYm(TD().slice(0,7));if(f.st>pm)persist(fid,null);else{const o={...f};o.en=(!o.en||o.en>pm)?pm:o.en;delete o.ls;persist(fid,o)}}
 const AUTOM=['가계부에서 자동 연동','가입현황 연동','일정에서 등록','자산·대출 연동','카드 자동결제 연동'];
@@ -240,7 +242,7 @@ const wonK=n=>n>=1e8?(Math.round(n/1e7)/10)+'억원':n>=1e4?Math.round(n/1e4).to
 const dLb=d=>d<0?'지남':d===0?'D-day':'D-'+d;
 function ovRow(nm,meta,amt,sub,warn,fn){const r=mk('div','ovr'),a=mk('div','ovn'),b=mk('div','ova');r.onclick=fn;a.appendChild(mk('b','',nm));if(meta)a.appendChild(mk('small','',meta));b.appendChild(mk('b','',amt));if(sub)b.appendChild(mk('small',warn?'late':'',sub));r.append(a,b);return r}
 function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=by('g').filter(i=>!dg.has(i)).map(i=>({id:i,...D[i]})),LL=by('l').map(i=>({id:i,x:D[i],c:lnCalc(D[i],t)})),K=by('k').map(i=>({id:i,...D[i]}));
- const S={ins:G.filter(x=>x.cat==='보험'),tel:G.filter(x=>x.cat!=='보험')},mon=x=>gMon(x),lnPay=o=>(o.x.k==='loan'||o.x.k==='save')?o.c.pay:0;
+ const S={ins:G.filter(x=>x.cat==='보험'),tel:G.filter(x=>x.cat!=='보험')},mon=x=>gMon(x),lnPay=o=>(o.x.k==='loan'||o.x.k==='save')&&!o.c.end?o.c.pay:0;
  const tot=[...S.ins,...S.tel].reduce((s,x)=>s+mon(x),0)+LL.reduce((s,o)=>s+lnPay(o),0),debt=LL.reduce((s,o)=>s+o.c.debt,0);
  $('#ov1').textContent=won(tot);$('#ov2').textContent=(G.length+LL.length+K.length)+'건';$('#ov3').textContent=wonK(debt);
  const ups=[...G.filter(x=>x.en).map(x=>[x.en,x.nm]),...LL.filter(o=>o.x.e&&o.x.k!=='asset').map(o=>[o.x.e,o.x.nm]),...K.filter(x=>x.exp).map(x=>[cardEnd(x),x.nm+' 카드'])].filter(u=>u[0]>=t).sort((a,b)=>a[0]<b[0]?-1:1)[0];
@@ -252,7 +254,7 @@ function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=b
  FLD.forEach(F=>{
   if(F.k==='ins'||F.k==='tel'){const I=F.k==='ins',A=S[F.k].slice().sort(I?(a,b)=>whoIdx(whoOf(a))-whoIdx(whoOf(b))||whoOf(a).localeCompare(whoOf(b))||insSort(a,b):telSort);let pw=null;const multi=I&&whoList(A).length>1;sec(F,A.length,sumTx(A),A.flatMap(x=>{const r=[];if(multi&&whoOf(x)!==pw){pw=whoOf(x);{const h=mk('div','ovp whoc');h.append(mk('i','av',pw?pw.slice(0,1):'?'),pw||'피보험자 미지정');h.style.setProperty('--c',whoC(pw));r.push(h)}}r.push(gRow(x));return r}))}
   else if(F.k==='ln'){const A=LL.slice().sort((a,b)=>['loan','save','dep','asset'].indexOf(a.x.k)-['loan','save','dep','asset'].indexOf(b.x.k)),pm=A.reduce((s,o)=>s+lnPay(o),0);
-   sec(F,A.length,pm?'월 '+won(pm):'',A.map(({id,x,c})=>{const k=x.k,m=k==='loan'||k==='save',[e1,w]=x.k==='asset'?['',false]:enTx(x.e);
+   sec(F,A.length,pm?'월 '+won(pm):'',A.map(({id,x,c})=>{const k=x.k,m=(k==='loan'||k==='save')&&!c.end,[e1,w]=x.k==='asset'?['',false]:enTx(x.e);
     return ovRow(x.nm,[LNN[k],x.co,k==='loan'?'잔액 '+wonK(c.debt):k==='save'?'현재 '+wonK(c.val):''].filter(Boolean).join(' · '),m?'월 '+won(c.pay):won(k==='loan'?c.debt:c.val),e1,w&&dd(x.e,t)>=0,()=>openSheet('ln',id))}))}
   else{const A=K.slice().sort((a,b)=>a.exp<b.exp?-1:1),SG=kSug();sec(F,A.length+SG.length,'',[...A.map(x=>{const IT=kItems(x),d=dd(cardEnd(x),t),n=IT.length,ok=IT.filter(i=>(x.ok||{})[i]).length;
    return ovRow(x.nm,'자동결제 '+n+'곳'+(d<=90&&n?' · 변경 '+ok+'/'+n:''),d<0?'유효기간 지남':'D-'+d,'유효기간 '+x.exp.replace('-','.'),d<=90,()=>{sgv='cd';cgo=x.id;render();scrollTo(0,0)})}),...SG.map(o=>ovRow(D[o.id].nm,'가계부 자동이체 '+o.n+'곳 · '+(o.has?'카드 연결 안 됨':'아직 등록 안 함'),'등록 ›','유효기간 넣기',false,()=>kAdd(o.id)))])}})}
