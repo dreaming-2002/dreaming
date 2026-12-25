@@ -73,6 +73,20 @@ function syntaxCheck() {
     if (cal === want) console.log(`✓ [${label}] 달력: 공휴일·긴 일정·시간`);
     else fails.push(`[${label}] 달력이 다름\n      기대: ${want}\n      실제: ${cal}`);
 
+    // 수입 받은 사람 '가족'(11.73): 누르면 용돈·기타수입이 골라지고 생활비 합계에 들어감. 큰딸은 예전처럼 별도수입
+    const fam = await page.evaluate(() => {
+      Object.keys(D).filter(k => k[0] === 't').forEach(k => delete D[k]);
+      const add = (who, amt) => {
+        openSheet('led'); setLt('in'); $('#c').value = '급여'; $(`#tto [data-to="${who}"]`).click();
+        $('#a').value = amt; $('#s').value = '2027-02-10'; const c = $('#c').value; $('#sv').click(); return c;
+      };
+      const c = [add('가족', 50000), add('큰딸', 30000)], o = inSum('2027-02');
+      return JSON.stringify([c, o.wage, o.etc, o.own, by('t').filter(i => D[i].type === 'in').map(i => D[i].to).sort()]);
+    }).catch(e => e.message);
+    const famWant = JSON.stringify([['용돈', '용돈'], 0, 50000, 30000, ['가족', '큰딸']]);
+    if (fam === famWant) console.log(`✓ [${label}] 수입: 받은 사람 가족`);
+    else fails.push(`[${label}] 가족 수입이 다름\n      기대: ${famWant}\n      실제: ${fam}`);
+
     const ver = await page.evaluate(() => typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?').catch(() => '?');
     if (label === 'PC') console.log(`  (앱 버전 ${ver})`);
     errors.forEach(e => fails.push(`[${label}] 자바스크립트 오류: ${e}`));
