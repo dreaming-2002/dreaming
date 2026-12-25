@@ -368,37 +368,48 @@ const relEtc=r=>/ 기타$/.test(r||''),fromOf=x=>relEtc(x.rel)?(x.shop?x.rel.rep
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
 const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+/* 11.74 '가족통장'(옛 '자녀통장', 이름·사람 순서는 사용자 2026-12-25): 임금을 뺀 기타·별도수입을 사람마다. 큰딸·작은딸을 고르면 예전 자녀통장 그대로(누적·붙여넣기), 나머지는 '구분' 칸에 기타/별도.
+   위 세 칸(전체·기타·별도)을 누르면 그것만 봄(kdf). 어른은 준 사람별 합계가 맨 위, 줄을 누르면 그 사람이 준 내역이 펼쳐짐 */
 /* v10.54 자녀통장: 수입 중 받은 사람이 큰딸·작은딸인 내역을 모아 연월·준 사람·준 이유·금액·누적으로 보여 줌(따로 저장 안 함 → 쓰기 0건, 가계부와 항상 같음) */
 const KIDS=['큰딸','작은딸'],WHY_DEF=['세뱃돈','생일','어린이날','명절','용돈','입학','졸업','크리스마스','상·칭찬'];
-let kdc=(()=>{try{return localStorage.getItem('kdc')||'큰딸'}catch(e){return'큰딸'}})();
+let kdc=(()=>{try{return localStorage.getItem('kdc')||'전체'}catch(e){return'전체'}})(),kdf='a';
 const kidList=k=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&whoTo(x)===k).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+const gotList=k=>k==='전체'?by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&inKind(x)!=='wage').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0):kidList(k).filter(x=>inKind(x)!=='wage');
 function whyFill(){const S=new Set(WHY_DEF);by('t').forEach(i=>{const w=D[i].why;if(w)S.add(w)});$('#whyl').replaceChildren(...[...S].map(w=>{const o=document.createElement('option');o.value=w;return o}))}
-function kidAdd(){openSheet('led');setLt('in');setTo(kdc);hhSet(hhDef());/* 11.68 분류를 경조사 등으로 바꿔도 우리 집 수입에 안 더해지게 */$('#c').value='용돈';$('#s').value=TD()}
+function kidAdd(){openSheet('led');setLt('in');setTo(kdc==='전체'?'가족':kdc);if(kdf!=='a')hhT=true;hhSet(kdf==='etc'?'1':kdf==='own'?'0':hhDef());/* 11.68 분류를 경조사 등으로 바꿔도 우리 집 수입에 안 더해지게 */$('#c').value='용돈';hhVis();$('#s').value=TD()}
 function setKdc(k){kdc=k;try{localStorage.setItem('kdc',k)}catch(e){}render()}
-function rKid(){$$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k===kdc));$('#add').textContent='+ '+kdc+' 입금 추가';$('#lp').classList.add('hide');$('#ln').classList.add('hide');
- const L=kidList(kdc),tot=L.reduce((a,x)=>a+(x.amt||0),0),y=TD().slice(0,4),yt=L.filter(x=>x.date.startsWith(y)).reduce((a,x)=>a+(x.amt||0),0);
- {const K=['큰딸','작은딸'].map(k=>{const A=kidList(k);return{k,t:A.reduce((a,x)=>a+(x.amt||0),0),y:A.filter(x=>x.date.startsWith(y)).reduce((a,x)=>a+(x.amt||0),0)}});
-  $('#lm').replaceChildren(mk('small','','자녀통장'),mk('b','','아이 통장 누적'));
-  hbGen([...K.map(o=>({l:(o.k==='큰딸'?'👧 ':'🧒 ')+o.k,v:o.t,on:o.k===kdc,go:()=>setKdc(o.k)})),{l:'💰 '+y+'년',v:K[0].y+K[1].y,cls:'hbi'}],kdc+' · '+y+'년 들어온 돈 '+won(yt)+' · '+L.length+'건')}
- $('#kdt').textContent=kdc+' 통장';kpDraw();const T=$('#kdl');T.innerHTML='';
- if(!L.length){T.appendChild(mk('div','empty','아직 '+kdc+'에게 들어온 돈이 없어요. + '+kdc+' 입금 추가 또는 가계부 수입에서 받은 사람을 '+kdc+'로 적어요.'));return}
- /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 누적은 처음부터 날짜순으로 계산 */
+function rKid(){const kid=KIDS.includes(kdc),all=kdc==='전체',sm=A=>A.reduce((a,x)=>a+(x.amt||0),0),y=TD().slice(0,4);
+ $$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k===kdc));$('#add').textContent=all?'+ 받은 돈 추가':'+ '+kdc+' 입금 추가';$('#lp').classList.add('hide');$('#ln').classList.add('hide');
+ const L0=gotList(kdc),of=k=>k==='a'?L0:L0.filter(x=>inKind(x)===k),L=of(kdf);
+ $('#lm').replaceChildren(mk('small','','가족통장'),mk('b','',all?'기타 · 별도수입':kdc+' 누적'));
+ hbGen([['a','전체'],['etc','기타수입'],['own','별도수입']].map(([k,l])=>({l,v:sm(of(k)),on:kdf===k,go:()=>{kdf=k;render()}})),y+'년 받은 돈 '+won(sm(L.filter(x=>x.date.startsWith(y))))+' · 모두 '+L.length+'건');
+ if(sm(L0)>=1e7)$$('#lhg3 b').forEach(b=>b.style.fontSize='13px');/* 천만 원이 넘어도 칸 안에 */
+ const fn=kdf==='a'?'':' · '+INK[kdf]+'만';$('#kdt').textContent=(all?'모두가 받은 돈':kdc==='가족'?'가족이 같이 받은 돈':kdc+' 통장')+fn;
+ $('#kdn').textContent=kid?'받은 사람을 '+kdc+'로 적으면 여기에 저절로 들어와요.':'월급은 빼고 보여요. 별도수입은 생활비 합계에 안 들어가요.';
+ $('#kpd').classList.toggle('hide',!kid);if(kid)kpDraw();const T=$('#kdl');T.innerHTML='';
+ if(!L.length){T.appendChild(mk('div','empty',(all?'':kdc+(kid||kdc==='가족'?'이 ':'가 '))+'받은 '+(kdf==='a'?'돈이':INK[kdf]+'이')+' 아직 없어요. 아래 ‘'+$('#add').textContent+'’로 넣을 수 있어요.'));return}
+ /* 접히는 상자 하나: 제목·건수·합계 줄을 누르면 접기/펴기 */
+ const box=(key,ti,n,a,fold,cls)=>{const op=KDO.has(key)===fold,g=mk('div','kdg'+(cls||'')+(op?'':' fold')),hd=mk('div','kdy'),b=mk('div','kdb');hd.append(mk('b','',ti),mk('span','kdn',n),mk('span','amt in',won(a)),mk('span','kdv','▾'));hd.onclick=()=>{KDO.has(key)?KDO.delete(key):KDO.add(key);g.classList.toggle('fold')};g.append(hd,b);T.appendChild(g);return b};
+ const sum=()=>{
+  /* 전체: 받은 사람별 합계(누르면 그 사람 화면으로) */
+  if(all){const W=new Map();L.forEach(x=>{const k=whoTo(x)||'(안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});const b=box('to','🎁 받은 사람별 합계',L.length+'건',sm(L),false,' kdw');
+   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':k.slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if($('#kdc [data-k="'+k+'"]'))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
+  /* v10.85 준 사람별 합계(처음부터 전체): 누가 모두 얼마 줬는지 큰 금액 순. 11.74 줄을 누르면 그 사람이 준 내역 */
+  const W=new Map();L.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)';if(!W.has(k))W.set(k,[]);W.get(k).push(x)});const b=box('who','👪 준 사람별 합계','전체 '+L.length+'건',sm(L),false,' kdw');
+  [...W].sort((p,q)=>sm(q[1])-sm(p[1])).forEach(([k,A])=>{const r=mk('button','kdwr go'),u=mk('div','kdwl'+(KDP.has(k)?'':' hide'));r.setAttribute('aria-expanded',KDP.has(k));r.append(mk('i','av',k.startsWith('(')?'?':k.slice(0,1)),mk('span','',k),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))));
+   r.onclick=()=>{KDP.has(k)?KDP.delete(k):KDP.add(k);r.setAttribute('aria-expanded',KDP.has(k));u.classList.toggle('hide')};
+   [...A].reverse().forEach(x=>{const l=mk('button','kdwi');l.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[all?whoTo(x):'',x.why||x.cat].filter(Boolean).join(' · ')),mk('span','amt in',won(x.amt)));l.onclick=()=>detOpen(x);u.appendChild(l)});b.append(r,u)})};
+ if(!kid)sum();
+ /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 자녀통장의 누적은 처음부터 날짜순으로 계산 */
  let c=0;const cu=new Map();L.forEach(x=>{c+=x.amt||0;cu.set(x.id,c)});
  const Y=new Map();[...L].reverse().forEach(x=>{const yy=x.date.slice(0,4),mm=x.date.slice(5,7);if(!Y.has(yy))Y.set(yy,new Map());const M=Y.get(yy);if(!M.has(mm))M.set(mm,[]);M.get(mm).push(x)});
- const y0=Y.has(y)?y:[...Y.keys()][0],sm=A=>A.reduce((a,x)=>a+(x.amt||0),0);
- Y.forEach((M,yy)=>{const A=[...M.values()].flat(),op=KDO.has(yy)?yy!==y0:yy===y0,g=mk('div','kdg'+(op?'':' fold'));
-  const hd=mk('div','kdy');hd.append(mk('b','',yy+'년'),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))),mk('span','kdv','▾'));
-  hd.onclick=()=>{KDO.has(yy)?KDO.delete(yy):KDO.add(yy);g.classList.toggle('fold')};g.appendChild(hd);
-  const b=mk('div','kdb');const h=mk('div','kdr kdh');['날짜','준 사람','준 이유','금액','누적'].forEach(t=>h.appendChild(mk('span','',t)));b.appendChild(h);
+ const y0=Y.has(y)?y:[...Y.keys()][0];
+ Y.forEach((M,yy)=>{const A=[...M.values()].flat(),b=box(yy,yy+'년',A.length+'건',sm(A),yy!==y0,kid?'':' kda');
+  const h=mk('div','kdr kdh');['날짜',all?'받은 ← 준 사람':'준 사람','준 이유','금액',kid?'누적':'구분'].forEach(t=>h.appendChild(mk('span','',t)));b.appendChild(h);
   M.forEach((R,mm)=>{const mh=mk('div','kdmo');mh.append(mk('span','',+mm+'월'),mk('span','',R.length>1?R.length+'건 · '+won(sm(R)):''));b.appendChild(mh);
-   R.forEach(x=>{const r=mk('div','kdr');r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',fromOf(x)||'–'),mk('span','',x.why||x.cat||'–'),mk('span','amt in',won(x.amt)),mk('span','kdu',won(cu.get(x.id))));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);b.appendChild(r)})});
-  g.appendChild(b);T.appendChild(g)});
- /* v10.85 준 사람별 합계(처음부터 전체): 건별 기록은 그대로, 누가 모두 얼마 줬는지 한눈에. 큰 금액 순 */
- {const W=new Map();L.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});
-  const g=mk('div','kdg kdw'+(KDO.has('who')?' fold':'')),hd=mk('div','kdy');hd.append(mk('b','','👪 준 사람별 합계'),mk('span','kdn','전체 '+L.length+'건'),mk('span','amt in',won(tot)),mk('span','kdv','▾'));
-  hd.onclick=()=>{KDO.has('who')?KDO.delete('who'):KDO.add('who');g.classList.toggle('fold')};g.appendChild(hd);const b=mk('div','kdb');
-  [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('div','kdwr'),av=mk('i','av',k.startsWith('(')?'?':k.slice(0,1));r.append(av,mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));b.appendChild(r)});
-  g.appendChild(b);T.appendChild(g)}}
+   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x);r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',(all?(whoTo(x)||'?')+' ← ':'')+(fromOf(x)||'–')),mk('span','',(x.why||x.cat||'–')+(kid&&k==='etc'?' · 기타수입':'')),mk('span','amt in',won(x.amt)),kid?mk('span','kdu',won(cu.get(x.id))):mk('span','kdk'+(k==='own'?' own':''),k==='own'?'별도':'기타'));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);b.appendChild(r)})})});
+ if(kid)sum()}
+const KDP=new Set();
 const KDO=new Set();
 /* v11.42 자녀통장 여러 건 붙여넣기: 한 줄에 '날짜 | 준 사람 | 금액 | 이유 | 메모'(탭도 됨), '[큰딸]'·'[작은딸]' 줄로 통장 바꿈(없으면 지금 보는 통장).
    아이·날짜·금액·준 사람이 같은 내역이 이미 있으면 뺌(붙여넣은 글 안의 같은 줄은 두 번 받은 것으로 봄 → 있는 수만큼만 뺌) */
