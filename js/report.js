@@ -183,7 +183,7 @@ function rpYear2(Y,ms,A){const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),
  +rpBox('달마다 남은 돈 · 누적','<div class="lg"><i style="background:'+RP.dn+'"></i>플러스 <i style="background:'+RP.up+'"></i>마이너스 <i style="background:#14204F"></i>누적(점선)</div>'+rpBal(350,150,lab.map(l=>l.replace('월','')),dv,cv))+'</div>'
  +rpBox('월별 비교표',rpTbl(['월','수입','결제금액','차이','누적','급여 말고 들어온 돈'],rows,['left','right','right','right','right','left'],['합계',won(inc),won(pay),'<b>'+sgc(df)+'</b>','-',bon?'상여 '+won(bon):'-']),'tb')
  +rpBox('수입 분류별 (연간)',rpTbl(['분류','건수','금액','비중','들어온 달'],catRows,['left','right','right','right','left'],['합계',ord.reduce((s,k)=>s+(CN[k]||0),0)+'건',won(inc),'100%','']))
- +'<div class="rf"><b>2 / 2쪽</b> · 수입 = 가계부에 기록된 들어온 돈(KB 입금 자동 인식 + 직접 입력). 받은 사람이 큰딸·작은딸인 돈은 자녀통장 몫이라 뺐어요. 결제금액 = 그 달 통장에서 빠져나간 돈(카드는 전월 사용분, 대출 상환·적금 포함). 상여 = 명절보너스·평가급·소급분.</div>'}
+ +'<div class="rf"><b>2 / 2쪽</b> · 수입 = 가계부에 기록된 들어온 돈(KB 입금 자동 인식 + 직접 입력). 받은 사람이 큰딸·작은딸인 돈은 아이들 통장 몫이라 뺐어요. 결제금액 = 그 달 통장에서 빠져나간 돈(카드는 전월 사용분, 대출 상환·적금 포함). 상여 = 명절보너스·평가급·소급분.</div>'}
 let rpMode='m',rpYm='',rpPrint=false;
 function rpDraw(){const w=$('#rptw');if(!w)return;const M=rpMode==='m';$('#rpt-t').textContent=M?(+rpYm.slice(0,4))+'년 '+(+rpYm.slice(5))+'월':rpYm.slice(0,4)+'년';$('#rpt-m').classList.toggle('on',M);$('#rpt-y').classList.toggle('on',!M);
  let h;try{h=memoRun(()=>M?rpMonth(rpYm):rpYear(+rpYm.slice(0,4)))}catch(e){h='<div class="rs" style="margin-top:40px">보고서를 만들지 못했어요: '+rpE(e.message)+'</div>'}const pg=$('#rpt-pg'),P=String(h).split(RP_PG);pg.classList.toggle('mo',M);pg.innerHTML=P[0];$$('#rptw .rpt-pg2').forEach(x=>x.parentNode.removeChild(x));let at=pg;P.slice(1).forEach(x=>{const d=mk('div','rpt-pg rpt-pg2');d.innerHTML=x;at.after(d);at=d})}

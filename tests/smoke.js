@@ -80,11 +80,21 @@ function syntaxCheck() {
         openSheet('led'); setLt('in'); $('#c').value = '급여'; $(`#tto [data-to="${who}"]`).click();
         $('#a').value = amt; $('#s').value = '2027-02-10'; const c = $('#c').value; $('#sv').click(); return c;
       };
+      // 가족통장(11.74): 임금은 빼고, 사람·구분을 고르면 그 돈만
+      const acc = () => {
+        D.tw = { type: 'in', to: '아빠', cat: '급여', amt: 900000, date: '2027-02-20' };
+        D.tm = { type: 'in', to: '엄마', cat: '용돈', amt: 70000, date: '2027-02-11', rel: '외할머니' };
+        setView('led'); lvw = 'k';
+        const see = (who, f) => { kdf = f; setKdc(who); return [...document.querySelectorAll('#lhg3 b')].map(x => parseInt(x.textContent.replace(/,/g, ''))).join('/') + ' ' + document.querySelectorAll('#kdl .kdr:not(.kdh)').length + '건'; };
+        const r = [see('전체', 'a'), see('전체', 'own'), see('아빠', 'a'), see('엄마', 'a'), see('큰딸', 'a'), see('가족', 'etc')];
+        kdf = 'a'; lvw = 's'; delete D.tw; delete D.tm; render(); return r;
+      };
       const c = [add('가족', 50000), add('큰딸', 30000)], o = inSum('2027-02');
-      return JSON.stringify([c, o.wage, o.etc, o.own, by('t').filter(i => D[i].type === 'in').map(i => D[i].to).sort()]);
+      return JSON.stringify([c, o.wage, o.etc, o.own, by('t').filter(i => D[i].type === 'in').map(i => D[i].to).sort(), acc()]);
     }).catch(e => e.message);
-    const famWant = JSON.stringify([['용돈', '용돈'], 0, 50000, 30000, ['가족', '큰딸']]);
-    if (fam === famWant) console.log(`✓ [${label}] 수입: 받은 사람 가족`);
+    const famWant = JSON.stringify([['용돈', '용돈'], 0, 50000, 30000, ['가족', '큰딸'],
+      ['150000/50000/100000 3건', '150000/50000/100000 2건', '0/0/0 0건', '70000/0/70000 1건', '30000/0/30000 1건', '50000/50000/0 1건']]);
+    if (fam === famWant) console.log(`✓ [${label}] 수입: 받은 사람 가족·가족통장`);
     else fails.push(`[${label}] 가족 수입이 다름\n      기대: ${famWant}\n      실제: ${fam}`);
 
     const ver = await page.evaluate(() => typeof APP_VERSION !== 'undefined' ? APP_VERSION : '?').catch(() => '?');

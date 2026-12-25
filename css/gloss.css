@@ -256,3 +256,9 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .yrr{padding:9px 4px}
 .yrr.yrt .ym small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);white-space:nowrap}
 .yrr.yra{border-top:1px solid var(--line,#EEF0F3)}
+/* ===== 11.74 가족통장(기타·별도수입) — 사람 고르기 한 줄, 준 사람 줄을 누르면 내역, 구분 표시 ===== */
+#kdc{width:100%;gap:2px;margin-bottom:12px}#kdc button{flex:1 1 0;min-width:0;padding:8px 0;font-size:13px;letter-spacing:-.4px}
+.kda .kdr{grid-template-columns:28px minmax(0,1.25fr) minmax(0,1fr) 76px 34px}.kda .kdr>span{word-break:keep-all}.kdk{font-size:12px;font-weight:600;color:var(--acc)}.kdk.own{color:var(--sub)}
+button.kdwr,.kdwi{width:100%;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}button.kdwr{border-top:1px solid var(--line);color:var(--ink)}button.kdwr:first-child{border-top:0}button.kdwr:disabled{cursor:default}
+button.kdwr.go:not(:disabled)::after{content:'';flex:none;width:6px;height:6px;margin:0 4px 0 2px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(-45deg)}button.kdwr[aria-expanded]::after{transform:rotate(45deg)!important}button.kdwr[aria-expanded=true]::after{transform:rotate(-135deg)!important}
+.kdwl{padding:0 2px 8px 36px}.kdwi{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;padding:7px 0;font-size:13px;color:var(--sub)}.kdwi+.kdwi{border-top:1px dashed var(--line)}.kdwi span:nth-child(2){color:var(--ink);overflow-wrap:anywhere}
