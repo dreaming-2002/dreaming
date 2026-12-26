@@ -379,6 +379,7 @@ $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';con
  for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get({source:'server'}),m=q.exists?q.data():{};
   L.push('meta/'+d+': '+(q.exists?'서버에 있음':'서버에 없음')+(d==='inbox'?' · 수신 키 '+(m.key?'저장됨':'없음')+' · 중계 주소 '+(m.relay?'저장됨':'없음'):''))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
  L.push('앱이 지금 쓰는 데이터 위치: households/main/'+dataCol+' ('+Object.keys(D).length+'건 불러옴)');
+ {const v=cspLog();L.push('보안 설정(CSP)이 막은 것: '+(v.length?v.map(x=>x.at.slice(5,16).replace('T',' ')+' '+x.d+' ← '+x.u).join(' / '):'없음'))}
  L.push('→ 수신 키가 "없음"이면 Firestore 규칙(firestore-rules.txt)을 게시한 뒤 "수신 키 만들기"를 다시 누르세요.');
  R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
 

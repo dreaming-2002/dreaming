@@ -8,8 +8,8 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.76** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
-- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
+- 현재 버전: **11.77** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
 - 탭: 일정 / 가계부(가계부·세부내역) / 차계부 / 가입현황(v10.18~ '한눈에 보기' + '분야별 보기': 보험 / 통신·구독 / 대출·예금 / 카드 자동결제) / 설정.
@@ -235,6 +235,8 @@
 - **날짜가 바뀔 때(11.75)**: `cur`·`lmo`·`sel`은 `dayRoll`이 맞춤(입력창이 열려 있으면 닫힌 뒤). 새 기능에서 '오늘'은 늘 `TD()`로 읽고, 수신함 글은 `inbDay(m)`을 쓸 것.
 
 - **끝내기·바꾸기는 그날부터(11.76, 사용자 2026-12-26)**: 납입 종료·삭제·월간↔연간을 바꿔도 그 전 기록과 이미 낸 돈은 인정하고 그날부터만 끝난 것으로. 이번 달 결제일이 지났거나 결제가 확인됐으면 이번 달까지, 아직이면 지난달까지(`keepYm`). 새로 '끝내는' 기능은 꼭 `fxStop`을 쓸 것. 고정비를 지우거나 금액을 과거까지 덮지 말 것.
+- **보안 설정 CSP(11.77, 사용자 2026-12-26)**: `index.html`의 CSP meta가 외부 주소를 막음 — **새 외부 주소(글꼴·API·중계 등)를 쓰면 그 meta에 추가**할 것(안 하면 조용히 막히고 '보안 설정이 막은 것' 알림이 뜸). `onclick="…"` 같은 HTML 안 인라인 코드·`eval`은 쓰지 말 것(막힘). 화면에 사용자·문자 글을 넣을 땐 `mk`/`textContent`, 보고서는 `rpE`. 새 화면을 만들면 `tests/xss.js`의 자료·보기 목록에도 추가. GitHub Pages는 헤더를 못 바꿔서 다른 사이트 안에 넣기(frame) 막기는 meta로 안 됨.
+- **Firestore 규칙**: 사용자가 가족 이메일만 허용 중이라고 확인(2026-12-26). 규칙 사본은 아직 저장소에 없음.
 - **점검은 한 번에 전부(사용자 2026-12-26)**: '볼 때마다 새 문제가 나온다'는 불만 → 점검을 부탁받으면 작은 것·알던 것도 빠짐없이 한 번에 알릴 것.
 
 ### 사용자 확인 대기
@@ -310,7 +312,8 @@
 - 10.45~10.46 수입 입력·가계부 수입 칸·리포트 표: 휴대폰에서 써 보기(관계 목록은 사용자가 정한 6개로 줄임).
 - 10.12~10.14 결제예정 문자: 설정 → 카드 결제일에서 보유 카드 저장 여부.
 - 10.20 PC 배치, 10.18 중복 알림·합치기, 10.8~10.11 달력·검색·할부: 휴대폰/PC 확인.
-- 보안 남은 일(위험 순): ① 콘솔 Firestore 규칙에 허용 이메일+email_verified 검사 확인, 사본을 저장소에 보관 ② SA_JSON 보호(구글 2단계 인증, Apps Script 공유 금지) ③ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
+- 11.77 보안 설정(CSP): 휴대폰 앱·PC에서 Google 로그인, 자료 불러오기·저장, 카드 문자 자동 입력, 일정 알림 등록이 예전처럼 되는지. '보안 설정이 막은 것이 있어요' 알림이 뜨면 설정 → 문제가 생겼을 때 → 데이터 점검의 '막은 것' 줄을 받아 CSP에 주소 추가.
+- 보안 남은 일(위험 순, 사용자 몫): ① GitHub·Google 계정 2단계 인증(패스키) — 두 분 모두 ② 규칙에 email_verified 검사가 있는지·사본 보관(가족 이메일만 허용은 확인됨) ③ SA_JSON 보호(Apps Script 공유 금지) ④ API 키 사용처 제한(github.io)·로그인 방법 Google만. (문서: https://claude.ai/artifact/V6Mc6XM4hY37BPx1Ct9bVm)
 - 데이터 정리: '확인이 필요한 문자'의 테스트 항목(`test message`, `{sms_message}`), 가계부 테스트 금액(스타벅스 3,000원, 청주도시공사 1,500원 등).
 
 - 10.89 아동수당 입금(사용자 2026-12-18): 알림 글에 '아동수당'이 있어야 알아봄 — 실제 입금 알림 보낸 사람 글자 확인 대기(다르면 설정 '정한 보낸 사람'에 분류 '아동수당'으로 등록).
@@ -345,6 +348,7 @@
 - 시나리오 예: 대출/적금/예금 생성 → 일정·가계부 연동 확인; 가계부 고정비 금액 수정 → 대출 월 상환액 역반영; 연동 스위치 해제 → 고정비 종료; 보험 금액 인상(적용 시작월) → 이전 달 금액 보존.
 - Claude Code 환경에서는 가능하면 같은 방식으로 스텁을 만들어 테스트하거나 로컬 서버로 열어 확인.
 - **돈 계산 점검**(11.68~): `node tests/money.js [무작위 달 수]` → 지어낸 카드·청주페이 알림을 `handleInbox`에 넣고 사용금액 합계 확인(1초). 문자 처리·고정비 확인·취소를 고치면 꼭 돌리고, 새 경우는 `one(...)` 한 줄로 추가. 저장소가 공개라 실제 문자·금액은 넣지 말 것.
+- **숨긴 코드 점검**(11.77~): `node tests/xss.js` → 모든 글자 칸에 `<img onerror>` 가짜 코드를 넣고 화면을 다 열어 실행·생성 0건인지, 보안 설정(CSP)이 앱 코드를 막지 않는지 확인.
 - **기본 점검 스크립트**: `node tests/smoke.js` → 문법 검사 + 휴대폰(390px)/PC(1280px)에서 5개 탭(sch/led/car/sub/set)이 열리는지, JS 오류가 없는지 확인. `stub.js` 사용, 외부 요청 차단. GitHub에 푸시/PR 때마다 Actions "기본 점검"이 자동 실행. 실행 환경은 `ubuntu-24.04`로 고정(2026-12-10 ubuntu-latest가 26.04로 바뀌며 `playwright install --with-deps` 글꼴 패키지가 없어 실패). 탭·섹션 id를 바꾸면 `tests/smoke.js`의 `TABS`도 같이 고칠 것.
 
 ## 11. 버전 기록 → `HISTORY.md`

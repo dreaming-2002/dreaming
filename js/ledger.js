@@ -427,7 +427,7 @@ function rKid(){const kid=KIDS.includes(kdc),all=kdc==='전체',sm=A=>A.reduce((
  const sum=()=>{
   /* 전체: 받은 사람별 합계(누르면 그 사람 화면으로) */
   if(all){const W=new Map();L.forEach(x=>{const k=whoTo(x)||'(안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});const b=box('to','🎁 받은 사람별 합계',L.length+'건',sm(L),false,' kdw');
-   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':k.slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if($('#kdc [data-k="'+k+'"]'))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
+   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':k.slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if([...$$('#kdc [data-k]')].some(x=>x.dataset.k===k))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
   /* v10.85 준 사람별 합계(처음부터 전체): 누가 모두 얼마 줬는지 큰 금액 순. 11.74 줄을 누르면 그 사람이 준 내역 */
   const W=new Map();L.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)';if(!W.has(k))W.set(k,[]);W.get(k).push(x)});const b=box('who','👪 준 사람별 합계','전체 '+L.length+'건',sm(L),false,' kdw');
   [...W].sort((p,q)=>sm(q[1])-sm(p[1])).forEach(([k,A])=>{const r=mk('button','kdwr go'),u=mk('div','kdwl'+(KDP.has(k)?'':' hide'));r.setAttribute('aria-expanded',KDP.has(k));r.append(mk('i','av',k.startsWith('(')?'?':k.slice(0,1)),mk('span','',k),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))));
