@@ -7,6 +7,11 @@
 쓰는 형식:
 ```
 
+## 11.77 · 2026-12-26 (보안 강화: 화면 글자 점검 + CSP)
+- **보안 설정(CSP)**: `index.html` 맨 위 meta — 이 앱 파일·Firebase(gstatic·googleapis)·Google 로그인(apis.google.com·firebaseapp.com)·문자 중계(script.google.com)만 허용. 숨긴 코드(`onerror=` 같은 인라인 코드)는 실행 안 되고 다른 서버로 못 보냄. 막힌 게 있으면 기기에 기록(`cspLog`, localStorage `cspv`)하고 한 번 알림 → 설정 '데이터 점검'에 보임.
+- **화면 글자 전수 점검**: `tests/xss.js`(새, Actions에도) — 모든 글자 칸 58곳에 가짜 코드를 넣고 탭·보기·보고서·입력창을 다 열어 봄 → 실행 0건. 가족통장에서 이름에 따옴표가 있으면 화면이 멈추던 곳(`#kdc` 선택자) 고침.
+- 파일: index.html, js/config.js, js/settings.js, js/ledger.js, tests/xss.js, .github/workflows/smoke.yml, CLAUDE.md, HISTORY.md
+
 ## 11.76 · 2026-12-26 (전체 재점검 18가지 + 대출 잔액 자동 계산)
 - **끝내기·바꾸기는 그날부터**(사용자): 납입 완료·연동 해제·삭제·월간↔연간을 해도 이미 낸 달과 지난 기록은 가계부에 그대로(`fxStop`·`keepYm`·`cySwap`), 다시 켜면 이어짐(`fxBack`, `gs0`·`ls0`). 바꾸기 직전 자동 백업. 납입 완료를 켜면 연결만 풀리고 고정비가 계속 나가던 것도 고침(`gSyncF` 순서).
 - **대출 잔액**: 금리·납부일이 있으면 납부일마다 원금만큼 저절로 줄어듦(`lnRun`, 저장 안 하고 계산, 기준 날짜 `l.bd`). 예전 대출은 위쪽 알림에서 '맞아요' 한 번(`rLnAl`).
