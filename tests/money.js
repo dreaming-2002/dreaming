@@ -63,8 +63,8 @@ async function check(months) {
   const reset = () => { keys().forEach(k => delete __S[k]); Object.assign(__S, JSON.parse(base)); sync(); };
   const use = () => ledCalc(YM).use, P2 = n => String(n).padStart(2, '0'), won = n => n.toLocaleString('en-US') + '원';
   let seq = 0;
-  const send = async ([src, text]) => { // 알림 1건을 받은 것처럼 처리하고, 보류된 이유를 돌려줌
-    const rec = { src, text, from: src === 'sms' ? '15881688' : '' }; let why = '';
+  const send = async ([src, text, at]) => { // 알림 1건을 받은 것처럼 처리하고, 보류된 이유를 돌려줌
+    const rec = { src, text, ...(at ? { at } : {}), from: src === 'sms' ? '15881688' : '' }; let why = '';
     const ref = { path: 'households/main/inbox/m' + (++seq), get: async () => ({ exists: true, data: () => rec }), update: async v => { why = v.why || why; }, delete: async () => {} };
     await handleInbox({ id: 'm' + seq, data: () => rec, ref }); sync(); return why;
   };
@@ -113,6 +113,16 @@ async function check(months) {
   await one('현대백화점에서 KB카드로 결제하면 KB카드', [kb(45000, 23, '19:20', '현대백화점 예시점')], 45000, { after: () => last('현대백화점 예시점', 'kb') && !coMiss().length });
   await one('목록에 없는 카드사 문자를 KB카드로 넣지 않음', [['sms', '[Web발신]\n[예시백화점카드]\n01/23 19:20(본인)\n예시패션\n45,000원 일시불 승인']], 45000, { after: () => last('예시패션', '') && by('t').every(i => txCo(D[i]) !== 'kb') });
   await one('어느 날 것인지 모르는 취소는 지우지 않고 물어봄', [kb(15000, 8, '10:00', '예시카페'), kb(15000, 10, '10:00', '예시카페'), kb(15000, 12, '12:00', '예시카페', { cancel: 1 })], 30000, { after: w => /취소/.test(w[2]) });
+
+  // 11.75: 날짜 없는 알림은 받은 날로, 취소 뒤 늦게 온 승인은 되살리지 않음, 이름만 같고 금액이 크게 다르면 물어봄
+  const got = '2027-01-30T14:30:00.000Z', noDay = ['push', '[현대카드] 승인 12,900원 일시불 김밥나라', got]; // 한국 시간 1월 30일 밤에 받아 31일에 처리
+  await one('날짜 없는 결제는 받은 날로', [noDay], 12900, { after: () => by('t').some(i => D[i].shop === '김밥나라' && D[i].date === '2027-01-30') });
+  await one('날짜 없는 입금은 받은 날로', [['bank', '[KB] 청주도시공사 스마트폰입금 3,000,000 잔액5,000,000', got]], 0, { after: () => by('t').every(i => D[i].type !== 'in' || D[i].date === '2027-01-30') });
+  const cafe = (cum, cancel) => kb(15000, 10, '10:00', '예시카페', { cum, cancel });
+  await one('취소가 끝난 뒤 다른 폰에서 늦게 온 승인·취소', [cafe(100000), cafe(100000, 1), cafe(900000), cafe(900000, 1)], 0);
+  await one('취소한 뒤 같은 가게에서 다시 결제', [cafe(100000), cafe(100000, 1), kb(15000, 10, '10:20', '예시카페', { cum: 115000 })], 15000);
+  await one('이름은 같고 금액이 크게 다르면 넣고 물어봄', [M('hd', 290000, 3, '09:10', '영상구독')], 290000, { after: () => !cf('fs1') && fxOvList().length === 1 });
+  await one('이름이 같고 금액이 조금 오르면 바로 확인', [M('hd', 19500, 3, '09:10', '영상구독')], 2500, { after: () => !!cf('fs1') });
 
   // 쉬는 날 출금일(11.69): 공휴일 날 수는 2027년 월력요항·2028년 달력과 같아야 하고, 통장에서 저절로 빠지는 것만 다음 영업일로 옮김
   const same = (name, got, want) => (got === want ? ok : bad).push(name + (got === want ? '' : ` → ${want}이어야 하는데 ${got}`));

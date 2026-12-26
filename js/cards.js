@@ -126,7 +126,7 @@ function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD()
 /* 11.22 카드값 통장 출금: KB스타뱅킹 출금 알림에 'OO카드'가 있으면(예: 현대카드·KB카드·삼성카드) 그 카드의 그 달 실제 결제금액으로 저장 f.wd[YYYY-MM]={a:합계,d:출금일,at,L:[{d,a}]}.
    결제예정 문자를 못 받아도 이걸로 비교. 실제 알림 글자는 아직 못 봄(카드사 이름 + '카드' 기준). 체크카드 결제 출금은 뺌 */
 const coCard=s=>{s=String(s||'');let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')\\s*카드'));if(m&&m.index<bi){bi=m.index;best=c.k}});return best||(/현대백화/.test(s)?'hdp':'')};
-function parseCdW(t){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;return{amt:w.amt,date:w.date||TD(),co}}
+function parseCdW(t,day){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;return{amt:w.amt,date:w.date||day||TD(),co}}
 function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym)).sort(),id=L.find(i=>itCo(D[i])===r.co);
  if(!id)return{why:'카드값 출금('+coNm(r.co)+' '+won(r.amt)+')인데 가계부에 '+coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일)'};
  const c=D[id],o=(c.wd||{})[ym]||{a:0,L:[]},d=+r.date.slice(8),L2=(o.L||[]).slice();if(L2.some(x=>x.d===d&&x.a===r.amt))return{id,nm:c.nm,dup:true};
@@ -218,6 +218,9 @@ function fixCardTx(){if(!loaded||verOld())return;by('t').forEach(i=>{const x=D[i
 function rOldTxAl(){fixCardTx();if(!loaded||(view!=='led'&&view!=='sch'))return;const lim=ymd(new Date(Date.now()-60*864e5));const L=by('t').filter(i=>{const x=D[i];return x.auto&&x.type==='out'&&x.date>=lim&&badShop(x.shop)&&!(x.raw&&!TXFIX.has(i))});if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','⚠️ 사용처가 카드 이름으로 들어간 내역 '+L.length+'건 · 사용처를 고쳐 주세요'));w.appendChild(mk('div','tag','알림 원문이 남아 있지 않아 자동으로 고치지 못했어요. 눌러서 사용처를 바꿔 주세요.'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')+' · '+(x.shop||'')+' · '+(x.cat||'')));const bt=mk('button','','고치기');bt.onclick=()=>openSheet('led',i);r.append(s,bt);w.appendChild(r)});$('#alerts').appendChild(w)}
+/* 11.75 날짜가 없는 내역(망가진 자료): 어느 달 합계에도 안 들어가므로 알려 주고 고치게 함 */
+function rNoDtAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>!D[i].date);if(!L.length)return;const w=mk('div','alert');w.appendChild(mk('b','','📅 날짜가 없는 내역 '+L.length+'건 · 날짜를 넣어 주세요'));
+ L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||x.cat||'내역')+' '+won(x.amt)),b=mk('button','','고치기');s.appendChild(mk('small','','날짜를 넣기 전에는 합계에 안 들어가요'));b.onclick=()=>openSheet('led',i);r.append(s,b);w.appendChild(r)});$('#alerts').appendChild(w)}
 function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||'입금')+' '+won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')));const sel=mk('select');sel.style.width='auto';

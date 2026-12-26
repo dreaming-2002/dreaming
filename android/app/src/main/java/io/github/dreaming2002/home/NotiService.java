@@ -37,17 +37,33 @@ public class NotiService extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         Relay.retryLater(this);
+        try { catchUp(); } catch (Exception ignored) { }
+    }
+
+    /** 11.75 폰을 껐다 켜는 등 알림 읽기가 끊긴 동안 온 카드 알림: 알림창에 남아 있는 것 중 아직 안 본 것(이틀 안)만 보냄.
+     *  앱을 새로 깔거나 업데이트한 뒤 처음 한 번은 '본 것'으로 적기만 함(이미 들어간 것을 또 보내지 않게) */
+    private void catchUp() {
+        boolean send = Prefs.seenReady(this);
+        if (!send) Prefs.firstSeen(this, "0");
+        StatusBarNotification[] L = getActiveNotifications();
+        if (L == null) return;
+        Arrays.sort(L, (a, b) -> Long.compare(a.getPostTime(), b.getPostTime()));
+        long from = System.currentTimeMillis() - 2 * 24 * 60 * 60 * 1000L;
+        for (StatusBarNotification s : L) {
+            try { handle(s, send ? from : Long.MAX_VALUE); } catch (Exception ignored) { }
+        }
     }
 
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
-        try { handle(sbn); } catch (Exception ignored) { }
+        try { handle(sbn, 0); } catch (Exception ignored) { }
     }
 
     /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
     private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드", java.util.regex.Pattern.CASE_INSENSITIVE);
 
-    private void handle(StatusBarNotification sbn) {
+    /** from: 0 = 방금 온 알림(마지막 글만), 그 밖 = 놓친 것 찾기(남아 있는 글 모두, 이때 뒤에 온 것만 보냄) */
+    private void handle(StatusBarNotification sbn, long from) {
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         String pkg = sbn.getPackageName();
@@ -57,7 +73,21 @@ public class NotiService extends NotificationListenerService {
 
         Bundle ex = n.extras;
         String title = str(ex.getCharSequence(Notification.EXTRA_TITLE));
-        String text = body(ex);
+        Parcelable[] ms = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
+        int size = ms == null ? 0 : ms.length;
+        boolean read = false;
+        for (int i = from == 0 ? Math.max(0, size - 1) : 0; i < size; i++) {
+            if (!(ms[i] instanceof Bundle)) continue;
+            String t = str(((Bundle) ms[i]).getCharSequence("text"));
+            if (t.isEmpty()) continue;
+            long at = ((Bundle) ms[i]).getLong("time", 0);
+            take(pkg, title, t, at > 0 ? at : sbn.getPostTime(), from, msg, kakao, bank, other);
+            read = true;
+        }
+        if (!read) take(pkg, title, body(ex), sbn.getPostTime(), from, msg, kakao, bank, other);
+    }
+
+    private void take(String pkg, String title, String text, long when, long from, boolean msg, boolean kakao, boolean bank, boolean other) {
         if (text.isEmpty()) return;
         String all = (title + "\n" + text).trim();
 
@@ -72,6 +102,7 @@ public class NotiService extends NotificationListenerService {
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && pay && (any || Prefs.hasAny(all, Prefs.pushWords(this)))) src = "push";
         if (src == null) {
+            if (from != 0) return;
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
             if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && pay
                     && !Prefs.hasAny(all, Prefs.skipWords(this).trim().isEmpty() ? "\u0000" : Prefs.skipWords(this))) {
@@ -90,13 +121,15 @@ public class NotiService extends NotificationListenerService {
         if (!"bank".equals(src) && !Prefs.skipWords(this).trim().isEmpty() && Prefs.hasAny(all, Prefs.skipWords(this))) return;
 
         String k = src + "|" + Prefs.squash(all);
+        boolean first = Prefs.firstSeen(this, Integer.toHexString(k.hashCode()) + "@" + Long.toString(when, 36));
+        if (from != 0 && (!first || when < from)) return;
         long now = System.currentTimeMillis();
         synchronized (SEEN) {
             Long t = SEEN.get(k);
             if (t != null && now - t < 10 * 60 * 1000L) return;
             SEEN.put(k, now);
         }
-        Relay.send(this, src, all);
+        Relay.send(this, src, all, when);
     }
 
     private String appName(String pkg) {
@@ -105,13 +138,8 @@ public class NotiService extends NotificationListenerService {
         } catch (Exception e) { return pkg; }
     }
 
-    /** 알림 본문: 대화형(문자 앱)은 마지막 메시지, 아니면 긴 글 → 짧은 글 */
+    /** 대화형(문자 앱)이 아닌 알림 본문: 긴 글 → 짧은 글 */
     private static String body(Bundle ex) {
-        Parcelable[] ms = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
-        if (ms != null && ms.length > 0 && ms[ms.length - 1] instanceof Bundle) {
-            String t = str(((Bundle) ms[ms.length - 1]).getCharSequence("text"));
-            if (!t.isEmpty()) return t;
-        }
         String big = str(ex.getCharSequence(Notification.EXTRA_BIG_TEXT));
         String txt = str(ex.getCharSequence(Notification.EXTRA_TEXT));
         return big.length() >= txt.length() ? big : txt;
