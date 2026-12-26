@@ -13,7 +13,7 @@ const UN={day:'일',week:'주',month:'개월',year:'년'},UE={day:'매일',week:
 const LC={out:['식비','생활·쇼핑','가전·가구','교통·차량','주거·통신','보험','대출','의료','교육','여가·여행','경조사','기타','미분류'],in:['급여','초과근무수당','출장비','명절보너스','평가급','소급분','복지포인트','아동수당','용돈','경조사','부수입','기타']},KD=['주유','정비·부품','세차','보험·세금','주차·통행','기타'];
 // v10.49 지출 분류 정리: 예전 분류 → 새 분류(불러올 때 화면용으로만 바꿈, 고쳐 저장할 때 새 이름으로 저장)
 const CATMAP={'카페·간식':'식비','교통':'교통·차량','주유·차량':'교통·차량','관리비':'주거·통신','쇼핑':'생활·쇼핑','생활용품':'생활·쇼핑','문화·여가':'여가·여행','현금':'기타'};
-const catFix=(id,x)=>{if(id[0]==='t'&&x&&x.type!=='in'&&CATMAP[x.cat])x.cat=CATMAP[x.cat];return x};
+const catFix=(id,x)=>{if(id[0]==='t'&&x){if(x.type!=='in'&&CATMAP[x.cat])x.cat=CATMAP[x.cat];if(!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date='';/* 11.75 날짜가 망가진 내역 하나 때문에 가계부가 멈추지 않게(위쪽 알림 rNoDtAl에서 고침) */if(typeof x.amt!=='number')x.amt=+x.amt||0}return x};
 const V={sch:'일정',led:'가계부',car:'차계부',fx:'고정 항목',vx:'변동 항목',sub:'가입',set:'설정',cd:'카드 자동결제',ln:'자산·대출'};
 let sgv='a',cgo='',dupOk=false,kcat='전체',lbasis='pay',kmode='',sf='전체',lvw='s',dper='m',dsel='',hf='전체',cvh='소나타',D={},col=null,cur=new Date(),lmo=new Date(),sel=ymd(new Date()),view='sch',edId=null,mod='sch',type='once',lt='out';
 /* 11.70 화면·보고서를 한 번 그리는 동안(memoRun)만 같은 목록을 기억: 기록이 쌓이면 같은 목록을 수천 번 다시 만들어 가계부가 느려짐(2년 치 약 3초).
@@ -45,8 +45,13 @@ function rNet(){const B=$('#net'),off=navigator.onLine===false,W=[...svQ].filter
 {const back=()=>{netAt=Date.now();rNet();setTimeout(rNet,SVW+50)};window.addEventListener('online',back);window.addEventListener('offline',()=>setTimeout(rNet,2000));// 와이파이 ↔ 데이터로 잠깐 바뀔 때는 안 보이게
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')back()})}
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+/* 11.75 앱을 켜 둔 채 날이 바뀌면: 어제(또는 지난달)를 보고 있던 화면을 오늘로. 다른 날·다른 달을 골라 보던 것은 그대로 두고, 입력창이 열려 있으면 닫힌 뒤에 맞춤 */
+let dayAt=TD();
+function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains('open'))return;dayAt=t;const om=o.slice(0,7);
+ if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
 function render(){memoRun(draw)}
-function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rCoAl();rIncAl();rOldTxAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];

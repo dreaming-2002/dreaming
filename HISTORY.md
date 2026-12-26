@@ -7,6 +7,11 @@
 쓰는 형식:
 ```
 
+## 11.75 · 2026-12-26 (클로즈베타 최종 점검에서 찾은 7가지)
+- 앱을 켜 둔 채 날이 바뀌면 화면·'+ 추가' 날짜가 오늘로(`dayRoll`). 날짜 없는 알림은 앱을 연 날이 아니라 받은 날로(`inbDay`, 수신함 `at`). '다른 결제'·'맞는 지출' 답이 고쳐 저장해도 남음(`ovNo`·`npk`). 취소로 지운 결제가 다른 폰의 늦은 승인 문자로 되살아나지 않음(`okKey`, `zCfg.cx`에 '승인|…'). 날짜 없는 내역이 있어도 가계부가 열리고 위쪽 알림에서 고침(`rNoDtAl`). 이름만 같고 금액이 2배 초과·1/3 미만이면 고정비로 바로 확인하지 않고 물어봄(`fxHit`의 `far`).
+- 휴대폰 앱(다시 설치): 보내기 전에 먼저 폰에 적고 중계의 답(ok/error)을 확인한 뒤 지움, 알림 읽기가 끊긴 동안 온 카드 알림은 다시 이어질 때 알림창에서 찾아 보냄(`catchUp`). 중계(`sms-relay.gs.txt`, 새로 저장소에 넣음): 저장에 실패하면 '받은 글' 표시를 지우고, 앱이 보낸 알림 시각(`t`)을 `at`에 적음.
+- 파일: js/config.js, js/core.js, js/main.js, js/settings.js, js/cards.js, js/sheet.js, sms-relay.gs.txt, android/…/Relay.java·NotiService.java·Prefs.java, tests/money.js, CLAUDE.md, HISTORY.md
+
 ## 11.74 · 2026-12-25
 - '자녀통장' → '가족통장'(사용자 2026-12-25): 전체·가족·아빠·엄마·큰딸·작은딸을 골라 임금을 뺀 받은 돈의 총액·준 사람별 합계(누르면 내역)·연도별 목록을 봄(`rKid`·`gotList`). 위 세 칸(전체·기타수입·별도수입)을 누르면 그것만(`kdf`). 큰딸·작은딸은 예전 자녀통장(누적·붙여넣기) 그대로. 저장된 자료와 합계 계산은 안 바뀜.
 - 파일: index.html, js/ledger.js, js/report.js, js/config.js, css/gloss.css, tests/smoke.js, CLAUDE.md, HISTORY.md

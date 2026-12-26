@@ -1,0 +1,86 @@
+/**
+ * 카드 문자·알림 중계 (Google Apps Script) — 11.75
+ * 휴대폰 앱 → 이 스크립트 → Firestore 수신함(inbox) → 가계부에 자동 입력
+ *
+ * ───── 바꾸는 순서 ─────
+ * 1) script.google.com에서 지금 쓰는 '문자 중계' 프로젝트 열기 (일정 알림 프로젝트가 아님)
+ * 2) 지금 있는 코드를 메모장에 복사해 두기 (되돌릴 때 필요)
+ * 3) 코드를 모두 지우고 이 파일 내용을 모두 붙여넣은 뒤 저장
+ * 4) 오른쪽 위 '배포' → '배포 관리' → 연필(수정) → 버전 '새 버전' → '배포'
+ *    ★ '새 배포'를 누르면 주소가 바뀌어 문자가 안 들어와요. 꼭 '배포 관리'에서.
+ * 5) 스크립트 속성 RELAY_KEY는 그대로 두기 (키는 이 파일에 적지 않음)
+ * 6) 휴대폰 앱 → '연결 테스트 보내기'로 확인
+ *
+ * ───── 받는 값 ─────
+ * src(sms | kakao | push | bank | test), from(보낸 번호), key(수신 키), t(알림이 온 때, 밀리초), text(본문)
+ * 답: ok(저장함) / duplicate(2분 안 같은 글) / forbidden(키 틀림) / error …(저장 못 함 → 앱이 다시 보냄)
+ */
+const PROJECT_ID = 'dreaming-2002';
+const API_KEY = 'AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw'; // Firebase 웹 API 키 (공개 식별자, js/config.js와 같은 값)
+
+function out_(msg) {
+  return ContentService.createTextOutput(msg);
+}
+
+function handle_(e, text) {
+  const p = (e && e.parameter) || {};
+  const secret = PropertiesService.getScriptProperties().getProperty('RELAY_KEY');
+  if (secret && String(p.key || '') !== secret) return out_('forbidden');
+
+  // 같은 문자가 2분 안에 또 오면 무시 (테스트 제외)
+  let cache = null, h = '';
+  if (String(p.src || 'sms') !== 'test') {
+    cache = CacheService.getScriptCache();
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(p.src || '') + '|' + text));
+    if (cache.get(h)) return out_('duplicate');
+    cache.put(h, '1', 120);
+  }
+
+  const body = {
+    fields: {
+      key:  { stringValue: String(p.key || '') },
+      src:  { stringValue: String(p.src || 'sms') },
+      from: { stringValue: String(p.from || '').slice(0, 60) },
+      text: { stringValue: String(text || '').slice(0, 1900) },
+      at:   { stringValue: at_(p.t) }
+    }
+  };
+  const url = 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID +
+              '/databases/(default)/documents/households/main/inbox?key=' + API_KEY;
+  // 저장하지 못했으면 '받은 글' 표시를 지움 → 휴대폰 앱이 다시 보낼 때 '중복'으로 버리지 않게
+  let answer;
+  try {
+    const r = UrlFetchApp.fetch(url, {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+      muteHttpExceptions: true
+    });
+    const code = r.getResponseCode();
+    answer = code === 200 ? 'ok' : 'error ' + code + ' ' + r.getContentText().slice(0, 200);
+  } catch (err) {
+    answer = 'error ' + err.message;
+  }
+  if (answer !== 'ok' && cache) cache.remove(h);
+  return out_(answer);
+}
+
+// 알림이 온 때: 앱이 보낸 시각(t, 일주일 안)이 있으면 그것, 없으면 지금
+function at_(t) {
+  const now = Date.now(), n = Number(t);
+  return new Date(n > now - 7 * 864e5 && n <= now ? n : now).toISOString();
+}
+
+function doPost(e) {
+  const p = (e && e.parameter) || {};
+  const pd = e && e.postData;
+  const raw = pd ? pd.contents : '';
+  const text = (pd && /x-www-form-urlencoded/.test(pd.type)) ? (p.text || '') : raw;
+  return handle_(e, text);
+}
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.text || p.src) return handle_(e, String(p.text || ''));
+  return out_('relay ready');
+}

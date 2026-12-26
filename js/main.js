@@ -87,6 +87,7 @@ if('serviceWorker' in navigator){
 // v10.58: 앱을 켜 둔 채로 오래 쓰는 기기도 30분마다 최신 버전 확인, 입력 중이라 미뤘으면 입력창이 닫힐 때 확인
 setInterval(()=>{if(document.visibilityState==='visible')verGate(false)},30*60000);
 new MutationObserver(()=>{if(vgPend&&!$('#sheet').classList.contains('open')){vgPend=false;vgAt=0;verGate(false)}}).observe($('#sheet'),{attributes:true,attributeFilter:['class']});
+new MutationObserver(dayRoll).observe($('#sheet'),{attributes:true,attributeFilter:['class']});// 11.75 입력하는 사이 날이 바뀌었으면 닫힌 뒤 오늘로
 /* 알림 상자를 '닫기'로 지우면 '확인할 것 N건' 숫자도 바로 맞춤(v10.15) */
 new MutationObserver(R=>{if(R.some(r=>[...r.removedNodes].some(n=>n.classList&&n.classList.contains('alert'))))alFold()}).observe($('#alerts'),{childList:true});
 $('#dot').oninput=dotVis;

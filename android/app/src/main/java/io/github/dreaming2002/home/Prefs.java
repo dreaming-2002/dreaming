@@ -126,6 +126,20 @@ final class Prefs {
         sp(c).edit().putString("unk", String.join("\u0002", L)).apply();
     }
 
+    /** 11.75 이미 본 카드 알림 표시(최근 300개): 알림 읽기가 끊겼다 이어질 때 놓친 것만 골라 보내려고.
+     *  본 적 없으면 적고 true. 'seen'이 아직 없으면(앱을 새로 설치·업데이트한 직후) seenReady가 false */
+    static boolean seenReady(Context c) { return sp(c).contains("seen"); }
+
+    static synchronized boolean firstSeen(Context c, String mark) {
+        String old = sp(c).getString("seen", "");
+        java.util.List<String> L = new java.util.ArrayList<>(java.util.Arrays.asList(old.split(",")));
+        if (L.contains(mark)) return false;
+        L.add(mark);
+        if (L.size() > 300) L = L.subList(L.size() - 300, L.size());
+        sp(c).edit().putString("seen", String.join(",", L)).commit();
+        return true;
+    }
+
     static void log(Context c, String line) {
         String old = sp(c).getString("log", "");
         String[] L = old.isEmpty() ? new String[0] : old.split("\n");
