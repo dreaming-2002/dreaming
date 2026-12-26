@@ -178,7 +178,9 @@ function nextOcc(e, t) {
   const dn = e.done || {};
   if (e.type === 'once') return e.start >= t && !dn[e.start] ? e.start : null;
   if (e.type === 'range') { const z = e.end || e.start; return z >= t && !dn[e.start] ? (e.start >= t ? e.start : t) : null; }
-  for (let k = 0; k < 3000; k++) { const x = stepE(e, k); if (!x) return null; if (x >= t) return x; }
+  // 매일·매주 반복은 t 바로 앞에서 세기 시작(앱 11.76 kFrom과 같음)
+  const k0 = e.unit === 'day' || e.unit === 'week' ? Math.max(0, Math.floor(dd(t, e.start) / ((e.n || 1) * (e.unit === 'week' ? 7 : 1))) - 1) : 0;
+  for (let k = k0; k < k0 + 3000; k++) { const x = stepE(e, k); if (!x) return null; if (x >= t) return x; }
   return null;
 }
 

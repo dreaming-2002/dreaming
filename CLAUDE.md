@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.75** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.76** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -71,11 +71,14 @@
 - 카드값 통장 출금(v11.22): 카드 항목 `f.wd[ym]={a:합계,d:출금일,at,L:[{d,a}]}` — KB 출금 알림에 'OO카드'가 있으면 저장(`parseCdW`·`applyWd`). 청구액은 직접 입력 `p` > `wd` > `bl`(`billOf`). 차이 맞추기 `f.cl[ym]`에 `w`('dc' 청구할인 | 'etc' 다른 이유)·`a`(사용에 더할 보정 금액, 있으면 `clAdj`가 이 값)·`auto`(지난달 청구할인과 같아 자동, `clAuto`). 표시 이름은 `clNm`.
 - 금액이 매달 다른 고정비(v11.50, 관리비): 고정비 `f.va=true`, `f.vp`=작년보다 몇 % 높게(기본 10), `f.ve[ym]`=그 달만 직접 정한 예상, `f.vh[ym]`=지난 금액(낸 달 기준, 예상 계산용 — 가계부 합계엔 안 들어감). 예상 `vaEst`=작년 같은 달 실제+vp%, 만원 올림(없으면 가까운 달). 확정=`cf[ym]={d:낸 날,a,m:1}` → 이름 '(예상)'이 없어지고 낸 날로 옮겨짐(`vaRow`, `fxList`가 씀 — `v.es`=예상). 별도 항목에서 옮긴 달의 기록은 `m.mv`=고정비 id로 숨김(지우지 않음).
 - 고정비 항목 종류(v11.51, js/fxkind.js): `f.kd` = va 관리비·공과금 / ins 보험 / ln 대출 / sv 적금 / tel 통신 / sub 구독·렌탈 / edu 교육 / card 카드 / etc 직접 입력. 없는 옛 항목은 `fkOf`가 연결·이름으로 짐작(일괄 저장하지 않고 그 항목을 저장할 때만 기록). 칸 규칙은 표 `FK`(m=바로, r='더 보기', 적힌 값이 있으면 늘 보임 `fkVis`) — 새 고정비 칸은 여기에 넣을 것. 가입현황 연동 `FKLK`: 보험·통신·구독은 `g`, 대출·적금은 `l`을 `fSyncG`/`lnFromF`(js/sub.js)가 만들거나 같은 이름과 이음. 저장 전 중복·잔액 확인 `fkCheck`.
+- 끝낸 고정비(11.76): 연결을 끊을 때 `f.gs`/`f.ls` 대신 `f.gs0`/`f.ls0`(옛 연결)를 남김 → 다시 켜면 `fxBack`이 같은 고정비를 되살림. `f.cyo`=월간↔연간을 바꾸며 끝난 옛 고정비(새 고정비가 따로 있음).
+- 대출 잔액(11.76): `l.b`=적은 잔액, `l.bd`=그 잔액의 기준 날짜. 오늘 잔액은 저장하지 않고 `lnCalc`→`lnRun`이 계산(납부일마다 원금만큼). 잔액이나 금리·상환액 등을 고치면 `lnBase`가 기준을 오늘로 다시 잡음. `bd`가 없으면 줄이지 않고 `rLnAl`에서 물어봄. 만기일시상환은 그대로.
+- 할부 `hb.e`(11.76)=회차 금액을 손으로 고쳐 총액이 달라진 만큼(처음 총액은 `hbT0`). 카드값 출금 `f.wd[ym].L`의 `b`·`h`=잔액·시각(같은 금액 2건 구분, `wdSame`).
 - 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료, rm:'YYYY-MM'(마지막 갱신 확인 달, 11.20~ — 다음 갱신 = rm+ry년, 없으면 가입월 기준)}`
 - 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 11.37부터 이 알림(`rInsChgAl`)은 모든 고정비(통장·카드·청주페이, 카드 항목·대출 연동·직접 확인 제외)의 실제 금액 ≠ 그 달 금액이면 '새 금액으로 바꿀까요?'(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격 인상 확인용). '이번 달만'=`cf.ok`. 별도 항목(관리비·현금·청주페이)은 확인 대상 아님(사용자). 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말 '현대해'·'DB손'·'메리츠통합001'·'우체 0 0 2건' 포함, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 현대해 번호는 월+회차라 매달 바뀌고 메리츠통합 번호(001·003)는 그대로(사용자 화면 2026-12-20). 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만).
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
-`persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, lnToF, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, linkOn/linkOff, markPaid, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
+`persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, fxStop, fxBack, cySwap, lnToF, lnBase, lnRun, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
 - `openSheet` 저장 핸들러는 `mod`별 분기: sub / fx / ln / cd / vx / car / led / sch.
 - `autoInsLink`, `rInsAl`, `fSyncG`는 `f.ls`(대출/적금 연동 고정비)를 보험으로 오인하지 않도록 `!f.ls` 가드가 있음.
 - `AUTOK` Set = `autoInsLink` 재진입 방지.
@@ -231,7 +234,11 @@
 - **알림이 빠지지 않게(11.75)**: 앱 `Relay`는 먼저 폰에 적고(`queue`) 중계 답이 ok·duplicate일 때만 지움(`took` — error·forbidden·HTML만 실패로 봄). 실패한 글은 130초 뒤에 다시(옛 중계의 2분 중복 막기 때문). 놓친 알림 찾기는 `Prefs.firstSeen` 표시로 한 번만. 같은 글이 두 번 가도 웹에서 한 번만 들어가야 함 — 웹의 중복 막기를 느슨하게 하지 말 것.
 - **날짜가 바뀔 때(11.75)**: `cur`·`lmo`·`sel`은 `dayRoll`이 맞춤(입력창이 열려 있으면 닫힌 뒤). 새 기능에서 '오늘'은 늘 `TD()`로 읽고, 수신함 글은 `inbDay(m)`을 쓸 것.
 
+- **끝내기·바꾸기는 그날부터(11.76, 사용자 2026-12-26)**: 납입 종료·삭제·월간↔연간을 바꿔도 그 전 기록과 이미 낸 돈은 인정하고 그날부터만 끝난 것으로. 이번 달 결제일이 지났거나 결제가 확인됐으면 이번 달까지, 아직이면 지난달까지(`keepYm`). 새로 '끝내는' 기능은 꼭 `fxStop`을 쓸 것. 고정비를 지우거나 금액을 과거까지 덮지 말 것.
+- **점검은 한 번에 전부(사용자 2026-12-26)**: '볼 때마다 새 문제가 나온다'는 불만 → 점검을 부탁받으면 작은 것·알던 것도 빠짐없이 한 번에 알릴 것.
+
 ### 사용자 확인 대기
+- 11.76: ① 위쪽 알림 '대출 잔액이 지금 맞나요?'에서 '맞아요'를 눌렀는지, 다음 납부일 뒤 잔액이 은행 앱과 비슷한지(은행은 날수로 이자를 셈해 몇 천 원 다를 수 있음) ② 구독을 월간↔연간으로 바꾸거나 납입 완료를 눌렀을 때 지난달 금액이 그대로인지 ③ 새 휴대폰 앱(APK) 설치 — 설정 글자를 적다가 다른 앱에 다녀와도 남는지. push-alarm.gs.txt는 아주 오래된 매일 반복 일정만 관련 있어 다음에 붙여넣어도 됨.
 - 11.75: ① 사용자가 문자 중계 Apps Script에 새 `sms-relay.gs.txt`를 붙여넣고 '배포 관리 → 새 버전'으로 배포했는지 ② 두 폰에 새 앱(APK)을 설치했는지 ③ 그 뒤 '연결 테스트 보내기'와 실제 카드 문자가 들어오는지. 휴대폰 앱은 흉내 시험만 했음(실제 폰은 아직).
 - 11.74 가족통장(사용자 2026-12-25: 자녀통장 → 가족통장, 엄마는 누구한테 받았나 총액과 목록): 휴대폰에서 사람 여섯 칸이 누르기 편한지, 준 사람 줄을 눌러 내역이 펼쳐지는지.
 - 11.73 받은 사람 '가족': 용돈을 가족으로 넣으면 기타수입 합계에 들어가고 목록에 '가족 ← 준 사람'으로 보이는지. 이미 아빠로 넣은 내역은 자동으로 안 바꿈(눌러서 '가족'으로 고침).

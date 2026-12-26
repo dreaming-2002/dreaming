@@ -33,6 +33,8 @@ const iRa=w=>w+((w.charCodeAt(w.length-1)-0xAC00)%28?'이라':'라');
 const bdTx=b=>!b.why?'':b.d0+'일이 '+iRa(b.why)+' '+(b.nx?'실제 출금은 '+(+b.nx.slice(5,7))+'/'+(+b.nx.slice(8)):b.d+'일 출금');
 /* 반복 일정의 k번째 날짜(음력 반복은 lm·ld로) */
 function stepE(e,k){if(e.unit!=='lyear')return step(e.start,k,e.unit,e.n||1);const p=sol2lun(e.start);return p&&lun2sol(p.y+k*(e.n||1),e.lm,e.ld)}
+/* 11.76 매일·매주 반복은 처음부터 세지 않고 t 바로 앞에서 시작(예전엔 3000번만 세서 매일 반복이 약 8년 뒤 사라짐). push-alarm.gs.txt에도 같은 것 */
+const kFrom=(e,t)=>e.unit==='day'||e.unit==='week'?Math.max(0,Math.floor(dd(t,e.start)/((e.n||1)*(e.unit==='week'?7:1)))-1):0;
 function step(s,k,u,n){const d=prs(s);if(u==='day'||u==='week'){d.setDate(d.getDate()+k*n*(u==='week'?7:1));return ymd(d)}
  const t=new Date(d.getFullYear(),d.getMonth()+k*n*(u==='year'?12:1),1);t.setDate(Math.min(d.getDate(),dim(t.getFullYear(),t.getMonth())));return ymd(t)}
 function occurs(e,d){if(e.type==='once')return e.start===d;if(e.type==='range')return e.start<=d&&d<=(e.end||e.start);
@@ -44,7 +46,7 @@ const needCk=e=>['통신','카드','보험','차량'].includes(e.cat)||/만료|�
 function overdue(e,t){if(!needCk(e))return null;const dn=e.done||{};
  if(e.type==='once')return e.start<t&&!dn[e.start]?{key:e.start,date:e.start}:null;
  if(e.type==='range'){const x=e.end||e.start;return x<t&&!dn[e.start]?{key:e.start,date:x}:null}
- let last=null;for(let k=0;k<3000;k++){const x=stepE(e,k);if(!x||x>=t)break;last=x}return last&&!dn[last]?{key:last,date:last}:null}
+ let last=null;for(let k=kFrom(e,t),z=k+3000;k<z;k++){const x=stepE(e,k);if(!x||x>=t)break;last=x}return last&&!dn[last]?{key:last,date:last}:null}
 const keyOf=(e,d)=>e.type==='range'?e.start:d;
 /* 11.71 일정 시간(선택, e.tm='HH:MM' — 기간 일정엔 없음): 목록·위 칸·알림에서 제목 앞에 '오전 10:30'. 같은 날은 시간 없는 것 먼저, 그다음 시간순, 여러 날 일정은 맨 뒤 */
 const tmTx=t=>{if(!t)return '';const[h,m]=t.split(':').map(Number);return(h<12?'오전 ':'오후 ')+(h%12||12)+':'+P(m)},evTi=e=>(e.tm?tmTx(e.tm)+' ':'')+e.title;
@@ -65,7 +67,7 @@ function rAlerts(){const t=TD(),od=[];by('e').forEach(id=>{const o=overdue(D[id]
 function nextOcc(e,t){const dn=e.done||{};
  if(e.type==='once')return e.start>=t&&!dn[e.start]?e.start:null;
  if(e.type==='range'){const z=e.end||e.start;return z>=t&&!dn[e.start]?(e.start>=t?e.start:t):null}
- for(let k=0;k<3000;k++){const x=stepE(e,k);if(!x)return null;if(x>=t)return x}return null}
+ for(let k=kFrom(e,t),z=k+3000;k<z;k++){const x=stepE(e,k);if(!x)return null;if(x>=t)return x}return null}
 let kpg=0,ksig='',kps=(()=>{try{return +localStorage.getItem('kps')||10}catch(e){return 10}})();
 function kBar(C,n){const pages=Math.max(1,Math.ceil(n/kps));if(kpg>=pages){kpg=pages-1}if(n<=5)return;const w=mk('div','kbar');w.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap';
  const pv=mk('button','','‹'),nx=mk('button','','›'),sl=mk('select','');pv.style.cssText=nx.style.cssText='padding:5px 12px';pv.disabled=kpg<=0;nx.disabled=kpg>=pages-1;pv.onclick=()=>{kpg--;rKey()};nx.onclick=()=>{kpg++;rKey()};

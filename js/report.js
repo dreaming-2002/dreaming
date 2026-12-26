@@ -22,11 +22,6 @@ function rpGroup(W,H,labels,A,B,CA,CB){CA=CA||RP.bl;CB=CB||RP.or;const pl=42,pr=
 function rpHbars(rows,W,color){const rh=22,lw=78,vw=96,bw=W-lw-vw,mx=Math.max(1,...rows.map(r=>r[1]));let s='';
  rows.forEach((r,i)=>{const y=i*rh+2,w=Math.max(2,bw*r[1]/mx);s+='<text x="0" y="'+(y+13)+'" font-size="10.5" fill="#1F2937">'+rpE(r[0].length>7?r[0].slice(0,7)+'…':r[0])+'</text><rect x="'+lw+'" y="'+(y+3)+'" width="'+w+'" height="12" rx="3" fill="'+color+'"/><text x="'+(lw+w+5)+'" y="'+(y+13)+'" font-size="10" fill="#1F2937">'+rpMan(r[1])+' · '+r[2]+'%</text>'});
  return rpSvg(W,rows.length*rh+4,s)}
-function rpDaily(W,H,days,n){const pl=34,pr=4,pt=8,pb=14,iw=W-pl-pr,ih=H-pt-pb,vals=[];for(let d=1;d<=n;d++)vals.push(days[d]||0);const mx=rpNice(Math.max(1,...vals)),bw=iw/n,avg=vals.reduce((a,b)=>a+b,0)/n;let s='',mxd=vals.indexOf(Math.max(...vals));
- for(let i=0;i<=2;i++){const y=pt+ih-ih*i/2;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#E5E7EB"/><text x="'+(pl-4)+'" y="'+(y+3)+'" text-anchor="end">'+rpMan(mx*i/2)+'</text>'}
- vals.forEach((v,i)=>{if(v>0){const h=Math.max(1,ih*v/mx);s+='<rect x="'+(pl+bw*i+1)+'" y="'+(pt+ih-h)+'" width="'+Math.max(2,bw-2)+'" height="'+h+'" fill="'+(i===mxd?RP.or:'#9DB0F5')+'" rx="1.5"/>'}if((i+1)%5===0||i===0)s+='<text x="'+(pl+bw*i+bw/2)+'" y="'+(H-2)+'" text-anchor="middle">'+(i+1)+'</text>'});
- const ya=pt+ih-ih*avg/mx;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ya+'" y2="'+ya+'" stroke="'+RP.up+'" stroke-dasharray="3 3"/><text x="'+(pl+3)+'" y="'+(ya-2)+'" text-anchor="start" fill="'+RP.up+'">일평균 '+rpMan(avg)+'</text>';
- return rpSvg(W,H,s)}
 const rpTbl=(heads,rows,al,tot)=>'<table class="rt"><thead><tr>'+heads.map((h,i)=>'<th style="text-align:'+al[i]+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td style="text-align:'+al[i]+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td style="text-align:'+al[i]+'">'+c+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
 const rpHead=(en,title,chip)=>'<div class="rh"><div><small>'+en+'</small><h1>'+title+'</h1></div><div class="rr">'+(chip?'<span class="chip" style="background:'+chip.c+'">'+chip.t+'</span>':'')+'<small>작성 '+TD().replace(/-/g,'.')+' · 앱 데이터 기준 자동 생성</small></div></div>';
 const rpKpi=(l,v,s)=>'<div class="rk"><small>'+l+'</small><b>'+v+'</b><em>'+s+'</em></div>';
@@ -34,8 +29,8 @@ const rpBox=(t,h,cls)=>'<div class="rs '+(cls||'')+'"><h3>'+t+'</h3>'+h+'</div>'
 /* ===== v10.33 월간 리포트(전문 보고서 형식) =====
    총지출 = 가계부 '사용금액'(고정비 + 카드 사용 + 별도 관리)과 같은 값. 분야별 합계도 이 합과 맞춤. */
 const RPC={fx:'#2F55B8',cd:'#5B9BE6',vx:'#C9821E'};
-function rpFxK(it){const g=it.gs&&D[it.gs],n=it.nm||'';
- if(it.ls||it.kd==='ln'||it.kd==='sv'||/대출|적금|상환/.test(n))return'대출·적금';
+function rpFxK(it){const g=D[it.gs||it.gs0],n=it.nm||'';
+ if(it.ls||it.ls0||it.kd==='ln'||it.kd==='sv'||/대출|적금|상환/.test(n))return'대출·적금';
  if((g&&g.cat==='보험')||(!g&&insNm(it)))return'보험';
  if(g||it.kd==='tel'||it.kd==='sub'||/통신|인터넷|SK|KT|LG|U\+|휴대폰|핸드폰|넷플릭스|유튜브|티빙|웨이브|디즈니|구독|멤버십|렌탈|정수기/.test(n))return'통신·구독';
  return'기타 고정비'}
@@ -46,13 +41,11 @@ function rpData(ym){const fix=[],cards=[],cat={},add=(k,a)=>{if(a)cat[k]=(cat[k]
  let inc=0,nIn=0;const shop={},nU={n:0,a:0};
  by('t').forEach(i=>{const x=D[i];if(!x.date||!x.date.startsWith(ym))return;if(x.type==='in'){inc+=x.amt||0;nIn++;return}
   const s=shN(x);shop[s]=shop[s]||{a:0,n:0,c:x.cat};shop[s].a+=x.amt||0;shop[s].n++;if(!x.cat||x.cat==='미분류'){nU.n++;nU.a+=x.amt||0}});
- const use=fx+cu+vx;return{ym,fix,cards,cat,fx,cu,cp,vx,fp,var:cu+vx,use,pay:fp+cp+vx-vl,inc,nIn,shop,nU,has:use>0||inc>0||Object.keys(shop).length>0}}
-const rpNone=ym=>({ym,fix:[],cards:[],cat:{},fx:0,cu:0,cp:0,vx:0,fp:0,var:0,use:0,pay:0,inc:0,nIn:0,shop:{},nU:{n:0,a:0},has:false});
+ const use=fx+cu+vx;const cn=Object.values(cardPays(ymAdd(ym,1))).flat().reduce((s,x)=>s+x.a,0);/* 11.76 다음 달 카드 결제 예정(카드로 내는 고정비 포함 — 다음 달 달력과 같음) */return{ym,fix,cards,cat,fx,cu,cn,cp,vx,fp,var:cu+vx,use,pay:fp+cp+vx-vl,inc,nIn,shop,nU,has:use>0||inc>0||Object.keys(shop).length>0}}
+const rpNone=ym=>({ym,fix:[],cards:[],cat:{},fx:0,cu:0,cn:0,cp:0,vx:0,fp:0,var:0,use:0,pay:0,inc:0,nIn:0,shop:{},nU:{n:0,a:0},has:false});
 const rpTestB=t=>'<div class="mtest">⚠ '+t+'</div>';
 const rpD=(a,b)=>{const d=rpPc(a,b);if(d==null)return'<span class="mz">–</span>';if(Math.abs(d)<.05)return'<span class="mz">0.0%</span>';return'<span class="'+(d>0?'mu':'md')+'">'+(d>0?'▲':'▼')+Math.abs(d).toFixed(1)+'%</span>'};
-const rpS=n=>(n>=0?'+':'−')+won(Math.abs(n));
 const rpSec=(no,t,h,sub)=>'<div class="ms"><h3><i>'+no+'</i>'+t+(sub?'<small>'+sub+'</small>':'')+'</h3>'+h+'</div>';
-const rpBar=(p,c)=>'<span class="mb"><i style="width:'+Math.max(0,Math.min(100,p)).toFixed(1)+'%;background:'+(c||RPC.fx)+'"></i></span>';
 // 최근 6개월 누적 막대(고정비/카드/별도) + 3개월 평균 점선. 막대마다 위에 합계, 마우스를 올리면 구성 금액
 function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...L.map(x=>x.use))),n=L.length,gw=iw/n,bw=Math.min(46,gw*.5);let s='';
  for(let i=0;i<=4;i++){const y=pt+ih-ih*i/4;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+(i?'#EEF0F3':'#C9CED6')+'"/><text x="'+(pl-6)+'" y="'+(y+3)+'" text-anchor="end">'+rpMan(mx*i/4)+'</text>'}
@@ -90,8 +83,8 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  T.push('총지출은 <b>'+won(m.use)+'</b>'+(isTest(prevYm(ym))?'':'으로 전월 대비 '+(pv.use?rpPcT(m.use,pv.use):'비교 불가'))+(P3.length?', 직전 '+P3.length+'개월 평균 대비 '+rpPcT(m.use,a3):'')+'입니다. 고정비 비중은 <b>'+fr.toFixed(1)+'%</b>'+(pfr!=null?'(전월 '+pfr.toFixed(1)+'%)':'')+'입니다.'+(live?' 진행 중인 달이라 이후 결제분은 아직 반영 전입니다.':''));
  {const mv=Object.keys({...m.cat,...pv.cat}).map(k=>[k,(m.cat[k]||0)-(pv.cat[k]||0)]).filter(x=>Math.abs(x[1])>=1e4).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);if(pv.use&&mv.length)T.push('전월 대비 분야별 변화가 큰 곳은 '+mv.map(([k,d])=>'<b>'+rpE(k)+'</b> '+(d>0?'+':'−')+won(Math.abs(d))).join(', ')+'입니다.')}
  const shR=Object.entries(m.shop).sort((a,b)=>b[1].a-a[1].a),shT=shR.reduce((a,x)=>a+x[1].a,0);
- if(shR.length>=3){const t3=shR.slice(0,3).reduce((a,x)=>a+x[1].a,0);T.push('상위 3개 사용처('+shR.slice(0,3).map(x=>rpE(x[0])).join(', ')+')가 세부내역 지출의 '+Math.round(t3/shT*100)+'%를 차지합니다.'+(m.cards.length?' '+mmOf(ymAdd(ym,1))+'월 카드 결제 예정액은 <b>'+won(m.cu)+'</b>입니다.':''))}
- else if(m.cards.length)T.push(mmOf(ymAdd(ym,1))+'월 카드 결제 예정액은 <b>'+won(m.cu)+'</b>입니다.');
+ if(shR.length>=3){const t3=shR.slice(0,3).reduce((a,x)=>a+x[1].a,0);T.push('상위 3개 사용처('+shR.slice(0,3).map(x=>rpE(x[0])).join(', ')+')가 세부내역 지출의 '+Math.round(t3/shT*100)+'%를 차지합니다.'+(m.cn?' '+mmOf(ymAdd(ym,1))+'월 카드 결제 예정액은 <b>'+won(m.cn)+'</b>입니다.':''))}
+ else if(m.cn)T.push(mmOf(ymAdd(ym,1))+'월 카드 결제 예정액은 <b>'+won(m.cn)+'</b>입니다.');
  if(m.nU.n)T.push('<span class="mz">미분류 '+m.nU.n+'건('+won(m.nU.a)+')을 분류하면 분석이 더 정확해집니다.</span>');
  const S1=rpSec('01','핵심 요약',K+'<ul class="mi">'+T.map(x=>'<li>'+x+'</li>').join('')+'</ul>');
  /* 02 추이 + 03 분야별 (나란히) */
@@ -108,11 +101,11 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  /* 05 고정비 | 06 카드 · 사용처 (나란히) */
  const FK=['보험','대출·적금','통신·구독','기타 고정비'],pfx=Object.fromEntries(pv.fix.map(x=>[x.it.id,x.a]));
  const kRow=FK.map(k=>{const L=m.fix.filter(x=>x.k===k),a=L.reduce((s,x)=>s+x.a,0),b=pv.fix.filter(x=>x.k===k).reduce((s,x)=>s+x.a,0);return a||b?[k,L.length+'건','<b>'+won(a)+'</b>',m.fx?(a/m.fx*100).toFixed(0)+'%':'–']:null}).filter(Boolean);
- const chg=[];m.fix.forEach(x=>{const b=pfx[x.it.id];if(b==null)chg.push(rpE(x.it.nm)+' 신규 +'+won(x.a));else if(b!==x.a)chg.push(rpE(x.it.nm)+' '+won(b)+'→'+won(x.a))});pv.fix.forEach(x=>{if(!m.fix.some(y=>y.it.id===x.it.id))chg.push(rpE(x.it.nm)+' 종료 −'+won(x.a))});
+ const chg=[];m.fix.forEach(x=>{const b=pfx[x.it.id];if(b==null)chg.push(rpE(x.it.nm)+(x.it.cy==='y'?' 연 1회 결제 +':' 신규 +')+won(x.a));else if(b!==x.a)chg.push(rpE(x.it.nm)+' '+won(b)+'→'+won(x.a))});pv.fix.forEach(x=>{/* 11.76 연 1회 결제는 그 달에만 있는 것이 정상 → '종료'로 안 적음 */if(x.it.cy!=='y'&&!m.fix.some(y=>y.it.id===x.it.id))chg.push(rpE(x.it.nm)+' 종료 −'+won(x.a))});
  const big=m.fix.slice().sort((a,b)=>b.a-a.a).slice(0,3);
  const S5=m.fix.length?rpSec('05','고정비 분석',rpTb(['구분','건수','금액','비중'],kRow,['l','r','r','r'],['합계',m.fix.length+'건','<b>'+won(m.fx)+'</b>',pv.fx?rpD(m.fx,pv.fx):'–'],'sm')
   +'<div class="mnote"><b>큰 항목</b> '+big.map(x=>rpE(x.it.nm)+' '+rpMan(x.a)).join(' · ')+(isTest(prevYm(ym))?'':'<br><b>전월 대비</b> '+(chg.length?chg.slice(0,3).join(' · ')+(chg.length>3?' 외 '+(chg.length-3)+'건':''):'신규·종료·금액 변경 없음'))+'</div>',isTest(prevYm(ym))?'':'전월 대비 = 합계 줄'):'';
- const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제'):'')
+ const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제 · 카드 고정비는 05번'):'')
   +(shR.length?rpSec(m.cards.length?'07':'06','상위 사용처',rpTb(['사용처','건수','금액','비중'],shR.slice(0,5).map(([k,v])=>[rpE(k.length>12?k.slice(0,12)+'…':k),v.n+'건',won(v.a),(v.a/shT*100).toFixed(0)+'%']),['l','r','r','r'],null,'sm'),'세부내역 기준'):'');
  let n=0;const num=h=>h.replace(/<i>(\d\d)?<\/i>/,()=>'<i>'+P(++n)+'</i>');
  const g2=(x,y)=>x&&y?'<div class="mg2 eq">'+x+y+'</div>':(x||y);

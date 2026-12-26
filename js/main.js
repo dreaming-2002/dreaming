@@ -7,7 +7,7 @@ $('#calmp').onchange=e=>{const v=e.target.value;if(!/^\d{4}-\d{2}$/.test(v))retu
 (()=>{const C=$('#cal');let x0=null,y0=0;C.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  C.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
   cur=new Date(cur.getFullYear(),cur.getMonth()+(dx<0?1:-1),1);calAll=false;render();C.classList.remove('swl','swr');void C.offsetWidth;C.classList.add(dx<0?'swl':'swr')},{passive:true})})();
-$('#tdy').onclick=()=>{cur=new Date();sel=TD();render()};
+$('#tdy').onclick=()=>{cur=new Date();sel=TD();calAll=false;render()};
 $('#lp').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()-(lvw==='y'?12:1),1);render()};
 $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?12:1),1);render()};
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
@@ -64,7 +64,7 @@ $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider
 function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
 function init(){setView('sch');rNet();
  auth.onAuthStateChanged(async u=>{
-  if(!u){if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
+  if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
   try{await pickCol()}catch(e){noIn(u,e);return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';

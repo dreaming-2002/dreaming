@@ -162,6 +162,7 @@
 <div class="sec ln on">기본 정보</div><label for="lnn">이름</label><input id="lnn" maxlength="40" placeholder="예: 주택담보대출, 청년적금, 전세보증금"><label for="lnc">금융사 (선택)</label><input id="lnc" maxlength="30" placeholder="예: 국민은행">
 <div class="sec ln on">금액 · 이율</div><div class="row r2"><div data-for="loan dep"><label for="lnp" id="lnpl"></label><input id="lnp" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div>
 <div data-for="loan asset"><label for="lnb" id="lnbl"></label><input id="lnb" type="text" inputmode="numeric" data-money="1" autocomplete="off"></div></div>
+<div id="lnbh" class="sinf hint hide">잔액은 오늘 기준. 납부일마다 원금만큼 저절로 줄어요. 중도상환했으면 여기서 고치세요.</div>
 <div class="row" data-for="loan save dep"><div><label for="lnr">연이율(%)</label><input id="lnr" type="number" step="0.01" inputmode="decimal" placeholder="예: 3.8"></div><div data-for="loan"><label for="lnm">상환 방식</label><select id="lnm"><option>원리금균등</option><option>원금균등</option><option>만기일시</option></select></div></div>
 <div class="sec ln on">기간</div><div class="row" data-for="loan save dep"><div><label for="lns">시작일</label><input type="date" id="lns"></div><div><label for="lne">만기일</label><input type="date" id="lne"></div></div>
 <div data-for="save dep"><label for="lntx">이자 세금</label><select id="lntx"><option value="g">일반과세 15.4%</option><option value="p">세금우대 9.5%</option><option value="n">비과세 0%</option></select></div>
