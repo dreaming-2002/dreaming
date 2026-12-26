@@ -24,6 +24,9 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** 이 폰의 자동 입력 설정: 연결 상태 · 알림 읽기 허용 · 읽을 카드 */
 public class SetupActivity extends Activity {
     private static final int NAVY = 0xFF1A2358, GRAY = 0xFF6B7280, OK = 0xFF15803D, WARN = 0xFFB45309;
@@ -34,6 +37,44 @@ public class SetupActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         pending = getIntent();
+        if (b != null) for (String k : b.keySet()) if (k.startsWith("d:")) kept.put(k.substring(2), b.get(k));
+    }
+
+    // v11.76 '저장'을 누르기 전에 다른 앱에 다녀오거나 화면을 돌려도 적던 글자·켠 스위치가 남게
+    private final Map<String, View> inputs = new HashMap<>();
+    private final Map<String, Object> saved = new HashMap<>(), kept = new HashMap<>();
+
+    private static Object val(View v) {
+        return v instanceof Switch ? (Object) ((Switch) v).isChecked() : ((TextView) v).getText().toString();
+    }
+
+    /** 저장 안 한 칸만 모음 */
+    private Map<String, Object> unsaved() {
+        Map<String, Object> m = new HashMap<>();
+        for (Map.Entry<String, View> e : inputs.entrySet()) {
+            Object now = val(e.getValue());
+            if (!now.equals(saved.get(e.getKey()))) m.put(e.getKey(), now);
+        }
+        return m;
+    }
+
+    /** 설정 칸 등록: 저장된 값을 기억하고, 적던 값이 있으면 되돌려 넣음 */
+    private void track(String k, View v) {
+        inputs.put(k, v);
+        saved.put(k, val(v));
+        Object d = kept.remove(k);
+        if (v instanceof Switch) {
+            if (d instanceof Boolean) ((Switch) v).setChecked((Boolean) d);
+        } else if (d instanceof String) ((TextView) v).setText((String) d);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b);
+        for (Map.Entry<String, Object> e : unsaved().entrySet()) {
+            if (e.getValue() instanceof Boolean) b.putBoolean("d:" + e.getKey(), (Boolean) e.getValue());
+            else b.putString("d:" + e.getKey(), (String) e.getValue());
+        }
     }
 
     @Override
@@ -95,6 +136,9 @@ public class SetupActivity extends Activity {
     }
 
     private void build() {
+        kept.putAll(unsaved());
+        inputs.clear();
+        saved.clear();
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(0xFFEEF1FB);
         root = new LinearLayout(this);
@@ -168,6 +212,8 @@ public class SetupActivity extends Activity {
         c3.addView(text("이 폰에서 뺄 카드 (가족카드처럼 두 폰에 다 오는 문자는 한 폰에서만 읽게)", 13, GRAY));
         final EditText eSkip = edit(Prefs.skipWords(this), "예: 가족, 1234");
         c3.addView(eSkip);
+        track("on_sms", sSms); track("on_kakao", sKakao); track("on_push", sPush); track("on_bank", sBank);
+        track("w_sms", eSms); track("w_kakao", eKakao); track("w_push", ePush); track("w_skip", eSkip);
         c3.addView(button("저장", v -> {
             Prefs.sp(this).edit()
                     .putBoolean("on_sms", sSms.isChecked())
@@ -181,6 +227,7 @@ public class SetupActivity extends Activity {
                     .apply();
             ePush.setText(Prefs.pushWords(this)); eSms.setText(Prefs.smsWords(this));
             eKakao.setText(Prefs.kakaoWords(this)); eSkip.setText(Prefs.skipWords(this));
+            for (Map.Entry<String, View> e : inputs.entrySet()) saved.put(e.getKey(), val(e.getValue()));
             toast("저장했어요.");
         }));
 

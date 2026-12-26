@@ -143,6 +143,34 @@ async function check(months) {
   const past = [{ cat: '식비', amt: 100, date: '2027-01-14' }, { cat: '식비', amt: 50, date: '2027-01-15' }, { cat: '보험', amt: 30, date: '2027-01-18', od: 14 }];
   same('지난달 이맘때까지 나간 돈', JSON.stringify([catSum(past, 14), catSum(past)]), '[{"식비":100,"보험":30},{"식비":150,"보험":30}]');
 
+  // 11.76: 끝내기·바꾸기·여러 건 붙여넣기·카드 종료월·대출 잔액·백업 파일 확인 (오늘 = 2027-01-31)
+  const js = JSON.stringify, paid = (nm, ms) => ms.map(m => fxList(m).filter(o => o.it.nm === nm).reduce((s, o) => s + o.v.a, 0)).join(), MS = ['2026-12', '2027-01', '2027-02', '2027-12'];
+  const sub = (day, f, g) => { reset(); D.fz = { nm: '예시구독', kd: 'sub', g: '', gs: 'gz', pc: 'fckb', st: '2026-12', en: '', h: [{ f: '2026-12', d: day, a: 17000 }], ...f }; D.gz = { nm: '예시구독', cat: '구독', amt: 17000, pd: day, st: '2026-12-01', en: '', fx: 'fz', ...g }; openSheet('sub', 'gz'); };
+  const chk = (q, v) => { $(q).checked = v; $(q).dispatchEvent(new Event('change')); }, del = () => { $('#del').click(); $('#del').click(); };
+  sub(5); del();
+  same('이미 낸 구독을 지우면 이번 달까지 남음', paid('예시구독', MS), '17000,17000,0,0');
+  sub(5); setCy('y'); $('#fpm').value = '12'; $('#a').value = '170000'; $('#sv').click();
+  same('월간 → 연간: 지난달·이번 달은 월 금액 그대로', paid('예시구독', MS), '17000,17000,0,170000');
+  sub(20, { nm: '예시구독', kd: 'ins', g: 'ins', pc: '', h: [{ f: '2026-12', d: 20, a: 50000 }] }, { cat: '보험', amt: 50000, ins: { r: '비갱신' } }); chk('#ipd', true); $('#sv').click();
+  same('보험 납입 완료: 낸 달은 남고 다음 달부터 빠짐', paid('예시구독', MS), '50000,50000,0,0');
+  reset(); D.told = { type: 'out', amt: 7000, cat: '식비', date: '2027-01-09', shop: '예시김밥', card: true, cn: 'kb', memo: '' };
+  { const had = new Set(by('t')), kb = (l, a) => `[Web발신]\n[KB국민카드]\n${l}\n${a}`;
+    openSheet('led'); $('#pt').value = [kb('01/10 12:00\n예시커피', '5,000원 일시불 승인'), kb('01/10 13:00\n예시커피', '5,000원 일시불 승인취소'), '[Web발신]\n삼성카드1234승인 김*수\n60,000원 3개월\n01/11 13:00 예시가전',
+      kb('01/05 12:30\n학습지', '99,000원 일시불 승인'), '[청주페이] 결제완료\n예시마트\n12,000원\n01/13 12:00', kb('01/12 19:00\n예시김밥', '7,000원 일시불 승인취소')].join('\n');
+    $('#prs').click(); pbRows.forEach(r => { if (r.k === 'in' && !r.cat) r.cat = '기타'; }); [...$('#pbl').querySelectorAll('button')].pop().click();
+    same('여러 건 붙여넣기: 할부 3건 + 청주페이 1건', by('t').filter(i => !had.has(i)).map(i => [D[i].date.slice(5), D[i].amt, D[i].cn || (D[i].lp ? 'lp' : '')].join(' ')).sort().join(' / '), '01-11 20000 ss / 01-13 12000 lp / 02-11 20000 ss / 03-11 20000 ss');
+    same('여러 건 붙여넣기: 고정비는 결제 확인, 취소는 짝을 지움', js([!!cf('fs2'), !!D.told]), '[true,false]'); }
+  reset(); D.tc = { type: 'out', amt: 40000, cat: '식비', date: '2027-01-10', shop: '예시식당', card: true, cn: 'kb', memo: '' };
+  { const f = () => [ledCalc('2027-01').use, ledCalc('2027-02').pay, moneyDays('2027-02', 'pay').tot], a = f(); D.fckb.en = '2027-01'; const b = f();
+    same('1월까지만 쓴 카드도 2월에 결제금액이 남음', js([b[0], b[1] === b[2], b[1] - ledCalc('2027-03').pay >= 40000 && a[0] === b[0]]), js([a[0], true, true])); }
+  reset(); ['1,000,300', '1,000,000', '1,000,000'].forEach(b => applyWd(parseCdW('출금 300원\n김*수님 01/14 09:10 123-**-456 삼성카드 출금 300 잔액-' + b)));
+  same('같은 금액 출금 2건은 더하고, 같은 글은 한 번만', D.fcss.wd[YM].a, 600);
+  { const L = { k: 'loan', nm: '예시대출', b: 100000000, bd: '2027-02-10', r: 4, pay: 1000000, pd: 25, mt: '원리금균등' }, d = ['2027-02-24', '2027-02-25', '2027-03-25'];
+    same('대출 원리금균등: 납부일마다 원금만큼 줄어듦', d.map(t => lnCalc(L, t).debt).join(), '100000000,99333333,98664444');
+    same('대출 만기일시: 잔액 그대로', lnCalc({ ...L, mt: '만기일시' }, '2028-01-01').debt, 100000000); }
+  reset();
+  same('백업 파일 확인', js([{ hello: 'x', t1: 5 }, [], D, { ...D, t9: 5, pS: { d: 'x' } }].map(o => { const c = bkCheck(o); return [!c.err, c.bad.length]; })), '[[false,0],[false,0],[true,0],[true,1]]');
+
   // 무작위 한 달: 결제 55건 + 두 폰 중복 + 취소 + 고정비 알림을 섞어 넣고 합계 확인
   const shops = ['맛나치킨', '이마트', '예시마트', '동네빵집', '예시커피', '다이소', '전통시장', '한빛주유소', '늘봄소아과의원', '예시시네마', '김밥나라', '올리브영', '한빛상사', '본죽', '예시문고', '미소세탁소'];
   let wrong = 0;

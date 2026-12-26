@@ -12,6 +12,10 @@ const smsCo=t=>/삼성/.test(t||'')?'ss':/\[[^\]\n]{1,14}카드\s*\]/.test(unInv
 const txCo=t=>t.cn||coKey(t.raw)||(t.src==='sms'?smsCo(t.raw):t.src==='kakao'?'ss':'');
 const bmOf=t=>t.bm||t.date.slice(0,7);
 const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
+/* 11.76 종료월(en) = 마지막으로 쓴 달 → 그 달에 쓴 돈은 다음 달에 한 번 더 빠짐. cPayS = 그 달에 결제가 있는 카드인지 */
+const cPayS=(c,m)=>cActS(c,m)||!!(c.en&&c.en>=c.st&&m===ymAdd(c.en,1)),cByM=m=>(a,b)=>cActS(D[b],m)-cActS(D[a],m)||(a<b?-1:1);
+// 끝난 다음 달에 나갈 돈이 남아 있는지(없으면 가계부에 줄을 안 보임)
+const cTail=(it,m)=>{const pm=prevYm(m);return m===ymAdd(it.en,1)&&!!(billOf(it,m)||(it.u||{})[pm]||cSum(it,pm,true)||pcSum(it.id,pm))};
 // m월 사용분을 담을 카드 항목들(그 달 또는 다음 달에 있는 카드 항목, id 순 → 첫 항목이 '카드사 모름' 내역을 받음)
 const cardsIn=m=>by('f').filter(i=>D[i].g==='card'&&(cActS(D[i],m)||cActS(D[i],ymAdd(m,1)))).sort();
 function txItem(t,L){const k=txCo(t),h=k&&L.find(i=>itCo(D[i])===k);return h||L[0]||''}
@@ -50,7 +54,7 @@ function billKey(s){const w=billWho(s);if(w)return w+'#';const t=unInvS(s).repla
 const unInvS=s=>typeof unInv==='function'?unInv(s):s,billLb=(k,i)=>k.split('#')[0]||'문자'+(i+1);
 function billWho(s){const m=String(s).match(/([가-힣]{1,2}[*＊]+[가-힣]{0,2}|[가-힣]{2,4})\s*님/);return m&&!/고객|회원|카드/.test(m[1])?m[1].replace(/＊/g,'*'):''}
 // 결제예정 문자를 그 카드 항목의 그 달 청구액으로 저장 (쓰기 1번)
-function applyBill(r){const L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],r.ym)).sort(),id=r.co?L.find(i=>itCo(D[i])===r.co):(L.length===1?L[0]:'');
+function applyBill(r){const L=by('f').filter(i=>D[i].g==='card'&&cPayS(D[i],r.ym)).sort(cByM(r.ym)),id=r.co?L.find(i=>itCo(D[i])===r.co):(L.length===1?L[0]:'');
  if(!id)return{why:r.co?coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일에서 등록)':'어느 카드사 문자인지 모르겠어요'};
  // 11.26 문자별(P, 키=billKey)로 저장하고 합계를 청구액으로 — 같은 글이 다시 오면 덮어씀(두 번 더하지 않음). 예전 저장(P 없음)은 덮어씀
  const c=D[id],b=(c.bl||{})[r.ym],P0=b&&b.P&&r.who?b.P:{},Pn=r.who?{...P0,[r.who]:r.amt}:null,a=Pn?Object.values(Pn).reduce((x,y)=>x+y,0):r.amt;
@@ -105,7 +109,7 @@ function setCl(id,ym,k,x){const c=D[id],b=billOf({id,...c},ym);if(!b)return;cons
 function clAuto(c,id,ym){if(!billCmp(ym)||clOf(c,ym))return c;const b=billOf({id,...c},ym);if(!b||b.src==='직접 입력')return c;const df=b.a-expOf({id,...c},ym);if(!billOff(df)||df>0)return c;
  const o=clOf(c,prevYm(ym));if(!o||o.k!=='b'||o.w==='etc')return c;const pa=o.a!=null?o.a:o.df;if(!(pa<0)||Math.abs(pa-df)>BILLTOL)return c;return{...c,cl:{...(c.cl||{}),[ym]:{k:'b',w:'dc',df,at:TD(),auto:1}}}}
 // 마감할 카드: 통장 출금(wd)이 있으면 바로, 결제예정 문자만 있으면 결제월 19일부터(now=false면 문자도)
-function clRows(ym,wdOnly){const L=[];if(!billCmp(ym))return L;by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cActS(c,ym)||clOf(c,ym))return;const b=billOf({id:i,...c},ym);if(!b||b.src==='직접 입력'||b.ok||(wdOnly&&!b.wd))return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
+function clRows(ym,wdOnly){const L=[];if(!billCmp(ym))return L;by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cPayS(c,ym)||clOf(c,ym))return;const b=billOf({id:i,...c},ym);if(!b||b.src==='직접 입력'||b.ok||(wdOnly&&!b.wd))return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
 // 마감 고르기: 청구할인(차액 전부 '카드할인') / 다른 이유(보정 금액 직접, 사용에 더할 ±금액) — 알림·입력창 같이 씀
 function clPick(i,ym,b,df,done){const W=mk('div','clp'),pk=mk('div','pk'),ex=b.a-df,o=clOf(D[i],ym);
  const bb=mk('button',!o||o.w!=='etc'&&o.k!=='t'?'rec':''),be=mk('button',o&&o.w==='etc'?'rec':'');
@@ -126,11 +130,13 @@ function rBillAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const td=TD()
 /* 11.22 카드값 통장 출금: KB스타뱅킹 출금 알림에 'OO카드'가 있으면(예: 현대카드·KB카드·삼성카드) 그 카드의 그 달 실제 결제금액으로 저장 f.wd[YYYY-MM]={a:합계,d:출금일,at,L:[{d,a}]}.
    결제예정 문자를 못 받아도 이걸로 비교. 실제 알림 글자는 아직 못 봄(카드사 이름 + '카드' 기준). 체크카드 결제 출금은 뺌 */
 const coCard=s=>{s=String(s||'');let best='',bi=1e9;CARDCO.forEach(c=>{const m=s.match(new RegExp('(?:'+c.re.source+')\\s*카드'));if(m&&m.index<bi){bi=m.index;best=c.k}});return best||(/현대백화/.test(s)?'hdp':'')};
-function parseCdW(t,day){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;return{amt:w.amt,date:w.date||day||TD(),co}}
-function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='card'&&cActS(D[i],ym)).sort(),id=L.find(i=>itCo(D[i])===r.co);
+function parseCdW(t,day){const s=String(t||'');if(/체크|승인|취소|입금/.test(s.replace(/입출금/g,'')))return null;const co=coCard(s);if(!co)return null;const w=parseWdr(s);if(!w)return null;{const b=cnorm(s).match(/잔액\s*[:：\-]?\s*(-?[\d,]+)/),h=cnorm(s).match(/(?<!\d)(\d{1,2}:\d{2})/);return{amt:w.amt,date:w.date||day||TD(),co,...(b?{b:b[1].replace(/,/g,'')}:{}),...(h?{h:h[1]}:{})}}}
+/* 11.76 같은 날 같은 금액이 두 번 빠진 것(300원+300원)과 같은 알림이 두 번 온 것 구분: 출금 뒤 잔액이 다르면(없으면 시각이 다르면) 다른 출금 */
+const wdSame=(x,r)=>x.b!=null&&r.b!=null?x.b===r.b:x.h&&r.h?x.h===r.h:true;
+function applyWd(r){const ym=r.date.slice(0,7),L=by('f').filter(i=>D[i].g==='card'&&cPayS(D[i],ym)).sort(cByM(ym)),id=L.find(i=>itCo(D[i])===r.co);
  if(!id)return{why:'카드값 출금('+coNm(r.co)+' '+won(r.amt)+')인데 가계부에 '+coNm(r.co)+' 카드 항목이 없어요 (설정 → 카드 결제일)'};
- const c=D[id],o=(c.wd||{})[ym]||{a:0,L:[]},d=+r.date.slice(8),L2=(o.L||[]).slice();if(L2.some(x=>x.d===d&&x.a===r.amt))return{id,nm:c.nm,dup:true};
- L2.push({d,a:r.amt});const c2=clAuto({...c,wd:{...(c.wd||{}),[ym]:{a:L2.reduce((s,x)=>s+x.a,0),d,at:TD(),L:L2}}},id,ym);persist(id,c2);
+ const c=D[id],o=(c.wd||{})[ym]||{a:0,L:[]},d=+r.date.slice(8),L2=(o.L||[]).slice();if(L2.some(x=>x.d===d&&x.a===r.amt&&wdSame(x,r)))return{id,nm:c.nm,dup:true};
+ L2.push({d,a:r.amt,...(r.b!=null?{b:r.b}:{}),...(r.h?{h:r.h}:{})});const c2=clAuto({...c,wd:{...(c.wd||{}),[ym]:{a:L2.reduce((s,x)=>s+x.a,0),d,at:TD(),L:L2}}},id,ym);persist(id,c2);
  const it={id,...c2},df=billOf(it,ym).a-expOf(it,ym);return{id,nm:c.nm,df,ym,auto:!clOf(c,ym)&&!!clOf(c2,ym)}}
 const wdMsg=o=>o.why?o.why:o.dup?'이미 받은 카드값 출금이에요.':'🏦 '+o.nm+' '+mmOf(o.ym)+'월 카드값 통장 출금 반영'+(!billCmp(o.ym)?'':o.auto?' · 지난달과 같은 청구할인 '+won(Math.abs(o.df))+'으로 마감':billOff(o.df)?' · 내역 합계와 '+won(Math.abs(o.df))+' 차이 (위쪽 알림에서 맞추기)':o.df?' · 내역과 거의 같아요':' · 내역과 같아요');
 
