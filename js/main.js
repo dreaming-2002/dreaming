@@ -53,7 +53,7 @@ $('#nttest').onclick=ntTest;
 $('#ntdiag').onclick=ntDiag;
 $('#ntchrome').onclick=ntChrome;
 /* storage: Firebase */
-if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';throw new Error('firebase not loaded')}
+if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오지 못했어요. 미리보기에서는 로그인이 안 돼요. GitHub 주소(https://...github.io/...)에서 열어 주세요.';$('#login').classList.remove('hide');throw new Error('firebase not loaded')}
 firebase.initializeApp(FBCFG);
 const auth=firebase.auth(),fdb=firebase.firestore();
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{svLocal=false})}catch(e){svLocal=false}
@@ -63,17 +63,18 @@ $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider
 /* 11.70 못 들어간 까닭: 인터넷·하루 한도 문제를 '접근이 허용되지 않았어요'로 잘못 알리지 않게 */
 function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
 function init(){setView('sch');rNet();
- auth.onAuthStateChanged(async u=>{
+ /* 11.78 로그인 화면은 로그인이 정말 필요할 때만(예전엔 처음부터 보여서, 확인이 늦으면 버튼을 눌러야 하는 것처럼 보였음). 10초 넘게 답이 없을 때만 미리 보여 줌 */$('#st').textContent='로그인 확인 중…';const lgT=setTimeout(()=>{if(!loaded&&!auth.currentUser)showLogin('로그인 확인이 늦어지고 있어요. 잠시 기다리거나 눌러 주세요.')},10000);
+  auth.onAuthStateChanged(async u=>{clearTimeout(lgT);bootMark('auth');
   if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
   try{await pickCol()}catch(e){noIn(u,e);return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;render();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');render();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
 initMoney();
 // v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
 $('#st').textContent='최신 버전 확인 중…';
-verGate(true).then(u=>{if(!u)init()});
+verGate(true).then(u=>{bootMark('ver');if(!u)init()});
 if('serviceWorker' in navigator){
  // 버전별 서비스워커 등록 + 새 버전이 오면 자동 새로고침(입력창이 열려 있으면 닫힌 뒤에)
  const sw=navigator.serviceWorker,hadCtl=!!sw.controller;let swR=null,swPend=false;

@@ -7,6 +7,12 @@
 쓰는 형식:
 ```
 
+## 11.78 · 2026-12-27 (접속이 느리고 로그인 버튼을 눌러야 하던 것)
+- 로그인 화면은 로그인이 정말 필요할 때만 보임(전엔 처음부터 보여서 확인이 늦으면 버튼을 눌러야 하는 것처럼 보임). 10초 넘게 답이 없을 때만 미리 보여 줌(`lgT`), 그동안 위에 '로그인 확인 중…'.
+- 보안 설정(CSP)의 Google·Firebase 주소를 넓힘(`*.google.com`·`*.gstatic.com`·`*.googleapis.com`·`*.firebaseapp.com`) — 휴대폰은 로그인 확인 전에 Google 로그인 도우미를 먼저 불러오므로, 거기서 막히면 늦어짐. 인라인 코드 막기는 그대로.
+- 접속에 걸린 시간 기록(`bootMark`, localStorage `boot`) → 설정 '데이터 점검'에 '지난 접속 시간'.
+- 파일: index.html, js/config.js, js/main.js, js/settings.js, CLAUDE.md, HISTORY.md
+
 ## 11.77 · 2026-12-26 (보안 강화: 화면 글자 점검 + CSP)
 - **보안 설정(CSP)**: `index.html` 맨 위 meta — 이 앱 파일·Firebase(gstatic·googleapis)·Google 로그인(apis.google.com·firebaseapp.com)·문자 중계(script.google.com)만 허용. 숨긴 코드(`onerror=` 같은 인라인 코드)는 실행 안 되고 다른 서버로 못 보냄. 막힌 게 있으면 기기에 기록(`cspLog`, localStorage `cspv`)하고 한 번 알림 → 설정 '데이터 점검'에 보임.
 - **화면 글자 전수 점검**: `tests/xss.js`(새, Actions에도) — 모든 글자 칸 58곳에 가짜 코드를 넣고 탭·보기·보고서·입력창을 다 열어 봄 → 실행 0건. 가족통장에서 이름에 따옴표가 있으면 화면이 멈추던 곳(`#kdc` 선택자) 고침.
