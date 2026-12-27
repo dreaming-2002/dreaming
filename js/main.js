@@ -63,8 +63,7 @@ $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider
 /* 11.70 못 들어간 까닭: 인터넷·하루 한도 문제를 '접근이 허용되지 않았어요'로 잘못 알리지 않게 */
 function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
 function init(){setView('sch');rNet();
- /* 11.78 로그인 화면은 로그인이 정말 필요할 때만(예전엔 처음부터 보여서, 확인이 늦으면 버튼을 눌러야 하는 것처럼 보였음). 10초 넘게 답이 없을 때만 미리 보여 줌 */$('#st').textContent='로그인 확인 중…';const lgT=setTimeout(()=>{if(!loaded&&!auth.currentUser)showLogin('로그인 확인이 늦어지고 있어요. 잠시 기다리거나 눌러 주세요.')},10000);
-  auth.onAuthStateChanged(async u=>{clearTimeout(lgT);bootMark('auth');
+ auth.onAuthStateChanged(async u=>{bootMark('auth');
   if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
   try{await pickCol()}catch(e){noIn(u,e);return}
