@@ -1,5 +1,5 @@
 /* 앱 버전·Firebase 연결 정보 — 수정할 때마다 APP_VERSION 올리기 */
-const APP_VERSION='11.79';
+const APP_VERSION='11.80';
 const FBCFG={apiKey:"AIzaSyDiEtlSd7if_8-u-tivQMfUnmYoT4Zltnw",authDomain:"dreaming-2002.firebaseapp.com",projectId:"dreaming-2002",storageBucket:"dreaming-2002.firebasestorage.app",messagingSenderId:"900683581006",appId:"1:900683581006:web:8e311ba712daa04081251f"};
 /* 11.77 보안 설정(CSP, index.html 맨 위)이 무언가를 막으면 이 기기에 기록(최근 10개) + 한 번 알려 줌 → 설정 '문제가 생겼을 때 → 데이터 점검'에 보임 */
 const cspLog=()=>{try{return JSON.parse(localStorage.getItem('cspv')||'[]')}catch(e){return []}};

@@ -44,8 +44,10 @@ function setup() {
 function hourly() {
   const now = new Date(), today = Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), hour = +Utilities.formatDate(now, TZ, 'H');
   const P = PropertiesService.getScriptProperties();
-  if (P.getProperty('LAST') === today) return;
+  const sent = P.getProperty('LAST') === today;
   const c = loadCfg();
+  rpPush(c, P, today, hour); // v11.80 월간 가계부 보고서 알림
+  if (sent) return;
   if (!c.cfg.on || hour < c.cfg.hr) return;
   const due = dueEvents(c.col, today, c.cfg.days, c.cfg.all);
   const nm = x => (x.key ? '★ ' : '') + x.title, md = x => x.date.slice(5).replace('-', '/') + (x.tm ? ' ' + tmTx(x.tm) : '');
@@ -56,6 +58,16 @@ function hourly() {
   const ok = R.reduce((s, r) => s + r.ok, 0), fail = R.reduce((s, r) => s + r.fail, 0);
   if (ok || !fail) P.setProperty('LAST', today);
   Logger.log(today + ' 알림 ' + due.length + '건 ' + (ok || !fail ? '보냄' : '모두 실패 — 다음 시간에 다시 보냄'));
+}
+
+/* v11.80 월간 가계부 보고서 알림: 앱이 지난달 카드값 마감이 끝나면 zNtf.rp={ym,at,t,b}를 저장 → 알림 시각부터 밤 10시 전에 한 번만 보냄(누르면 그 달 보고서) */
+function rpPush(c, P, today, hour) {
+  const r = c.cfg.rp; if (!r || !r.ym || !c.cfg.on || !c.cfg.rpOn || P.getProperty('RPS') === r.ym) return;
+  if (dd(today, r.at || today) > 7) { P.setProperty('RPS', r.ym); return; } // 오래된 것은 보내지 않음
+  if (hour < c.cfg.hr || hour >= 22) return;
+  const s = sendAll(c, r.t || '가계부 보고서가 준비됐어요', r.b || '', 'rp-' + r.ym, './?rp=' + r.ym);
+  if (s.ok || !s.fail) P.setProperty('RPS', r.ym);
+  Logger.log('보고서 알림(' + r.ym + '): 성공 ' + s.ok + '대, 실패 ' + s.fail + '대');
 }
 
 /* 손으로 실행: 등록된 모든 기기로 테스트 알림 */
@@ -142,7 +154,7 @@ function loadCfg() {
     const r = api(BASE + '/' + col + '/zNtf');
     if (r.code === 200) {
       const c = obj(r.body.fields);
-      return { col, cfg: { on: !!c.on, all: c.all !== false, days: (c.days && c.days.length) ? c.days : [7, 1], hr: c.hr == null ? 8 : +c.hr, tk: c.tk || {} } };
+      return { col, cfg: { on: !!c.on, all: c.all !== false, days: (c.days && c.days.length) ? c.days : [7, 1], hr: c.hr == null ? 8 : +c.hr, tk: c.tk || {}, rp: c.rp || null, rpOn: c.rpOn !== false } };
     }
     if (r.code !== 404) throw new Error('Firestore 읽기 실패(' + r.code + '): ' + JSON.stringify(r.body));
   }
@@ -212,7 +224,7 @@ function dueEvents(col, today, days, all) {
 }
 
 // 등록된 모든 기기로 보내기. 더 이상 없는 기기(앱 삭제 등)는 목록에서 자동 정리
-function sendAll(c, title, body, tag) {
+function sendAll(c, title, body, tag, url) {
   let ok = 0, fail = 0;
   Object.keys(c.cfg.tk).forEach(dev => {
     const t = c.cfg.tk[dev] && c.cfg.tk[dev].t; if (!t) return;
@@ -220,7 +232,7 @@ function sendAll(c, title, body, tag) {
     try {
       r = api('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
         method: 'post',
-        payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: './' } } } }
+        payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: url || './' } } } }
       });
     } catch (x) { fail++; Logger.log('보내기 실패(' + (c.cfg.tk[dev].nm || dev) + '): ' + x); return; } // 한 대가 실패해도 나머지 기기는 계속 보냄
     if (r.code === 200) { ok++; return; }
