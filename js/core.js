@@ -51,7 +51,7 @@ function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains
  if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
 function render(){memoRun(draw)}
-function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];

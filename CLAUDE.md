@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.79** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.80** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk. 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -36,7 +36,7 @@
 ## 3. Firestore 데이터 구조
 컬렉션 `households/main/...`
 - `data/{id}` — 모든 앱 데이터. id 첫 글자가 종류:
-  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zVer` 가장 새 앱 버전(`{v,at}`, v10.36~), `zNtf` 일정 알림 설정(`{on, all, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}}`)
+  - `e` 일정, `t` 거래(가계부), `f` 고정 항목(가계부 고정비), `m` 별도(변동 항목), `c` 차계부, `g` 가입현황, `k` 카드 자동결제, `l` 자산·대출, `zCfg` 설정, `zVer` 가장 새 앱 버전(`{v,at}`, v10.36~), `zNtf` 일정 알림 설정(`{on, all, days:[7,1], hr:8, tk:{기기id:{t:FCM토큰,nm,at}}, rp:{ym,at,t,b}=월간 보고서 알림(11.80), rpOn}`)
 - `backups` — 자동/수동 백업(삭제 전 백업은 id `bdelYYYYMMDD`, kind `del`, 하루 1개 덮어쓰기). 11.45~ 90만 바이트를 넘으면 머리 문서(`np`=조각 수·`pb`=조각 id 앞부분·`len`)와 조각 문서 `{s}`(id `pb_번호`, 같은 컬렉션, `t` 없음 → 목록에서 저절로 빠짐)로 나눠 저장. 읽을 땐 꼭 `bkData(b)`), `meta/*`(`meta/backup`: `last`=마지막으로 성공한 백업, `try`=지금 백업 중 표시), `inbox`(카드 알림 수신함)
 - 레거시 `items` (읽기 호환 유지)
 - 앱 상태 `D`(id→doc), `by(prefix)`로 id 목록, `persist(id, doc|null)`로 저장/삭제(로컬 `D` 즉시 갱신 + Firestore).
@@ -130,6 +130,7 @@
 - Apps Script: 서비스 계정 키(.json)를 스크립트 속성 `SA_JSON`에 저장 → JWT로 토큰 발급(datastore + firebase.messaging). `setup`(매시간 트리거) / `hourly` / `testPush`. 하루 1번 보냈는지 스크립트 속성 `LAST`로 기억(11.70: 한 대라도 받은 뒤에 적음 → 모두 실패한 날은 다음 시간에 다시). 방학·여행처럼 여러 날 일정은 시작하는 날까지만 알림(11.70, 앱 `ntDue`도 같음). 없는 기기(UNREGISTERED)는 `zNtf.tk`에서 자동 삭제.
 - **가족 폰 알림(v10.90)**: 같은 Apps Script를 웹 앱으로 배포 → `doPost({key,dev,title,body})`. 휴대폰 앱(`Relay.family`)이 가계부로 보낸 직후 호출, 키는 `meta/inbox.key`와 비교, 받는 곳은 `zNtf.tk` 중 nm이 갤럭시·안드로이드·아이폰이고 `dev`(보낸 폰의 웹 `ntdev`)가 아닌 기기. 주소는 웹 `meta/inbox.push` → 연결 링크 `p`·`d`로 앱에 전달. 하루 300건 한도.
 - 쓰기량: 앱은 설정을 바꿀 때만 저장. Apps Script 읽기 하루 약 25건 + 일정 개수(전체 일정은 id가 `e`로 시작하는 문서만 `__name__` 범위로 읽음).
+- **월간 보고서 알림(11.80, 사용자 2026-12-27 '내가 마감 완료하면')**: 결제월 카드가 모두 끝나면(`clDone`: 마감 `cl`·명세서≈내역·직접 입력·`b.ok`, 쓴 게 없는 카드는 통과) 앱이 `zNtf.rp`를 한 번 저장 → `hourly`의 `rpPush`가 알림 시각~22시에 한 번(`RPS`), 7일 지난 건 안 보냄. 정해진 날짜(20일 등)로 보내지 말 것. 마감 안 한 카드가 남으면 안 옴.
 - 같은 날 4건 이상이면 '일정 알림 N건' 한 개로 묶어 보냄. ★ 일정은 제목 앞에 ★.
 - 아이폰은 홈 화면에 추가한 앱(iOS 16.4+)에서만 가능. 사용자는 갤럭시.
 - 사용자 휴대폰에서 삼성 인터넷 **웹앱으로 설치한 경우만** 알림이 표시되지 않음(브라우저 탭·바로가기·크롬은 정상, 앱으로 해결 불가 — §9 참고). 알림 문제 땐 브라우저(크롬) 사이트 알림·안드로이드 앱 알림 설정부터 확인.
@@ -240,6 +241,7 @@
 - **점검은 한 번에 전부(사용자 2026-12-26)**: '볼 때마다 새 문제가 나온다'는 불만 → 점검을 부탁받으면 작은 것·알던 것도 빠짐없이 한 번에 알릴 것.
 
 ### 사용자 확인 대기
+- 11.80 월간 보고서 알림: **'우리집 알림' Apps Script에 새 push-alarm.gs.txt를 붙여넣고 저장**(배포는 필요 없음)해야 휴대폰 알림이 옴. 첫 알림은 2027-01 카드 마감이 끝날 때(12월 보고서). 앱 위쪽 알림·누르면 보고서 열리는지 확인.
 - 11.76: ① 위쪽 알림 '대출 잔액이 지금 맞나요?'에서 '맞아요'를 눌렀는지, 다음 납부일 뒤 잔액이 은행 앱과 비슷한지(은행은 날수로 이자를 셈해 몇 천 원 다를 수 있음) ② 구독을 월간↔연간으로 바꾸거나 납입 완료를 눌렀을 때 지난달 금액이 그대로인지 ③ 새 휴대폰 앱(APK) 설치 — 설정 글자를 적다가 다른 앱에 다녀와도 남는지. push-alarm.gs.txt는 아주 오래된 매일 반복 일정만 관련 있어 다음에 붙여넣어도 됨.
 - 11.75: ① 사용자가 문자 중계 Apps Script에 새 `sms-relay.gs.txt`를 붙여넣고 '배포 관리 → 새 버전'으로 배포했는지 ② 두 폰에 새 앱(APK)을 설치했는지 ③ 그 뒤 '연결 테스트 보내기'와 실제 카드 문자가 들어오는지. 휴대폰 앱은 흉내 시험만 했음(실제 폰은 아직).
 - 11.74 가족통장(사용자 2026-12-25: 자녀통장 → 가족통장, 엄마는 누구한테 받았나 총액과 목록): 휴대폰에서 사람 여섯 칸이 누르기 편한지, 준 사람 줄을 눌러 내역이 펼쳐지는지.

@@ -15,7 +15,7 @@ function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D
 const ntWhen=d=>d===0?'오늘':d===1?'내일':d===7?'1주 뒤':d===14?'2주 뒤':d+'일 뒤';
 let ntAllFix=0; /* v11.12 '★만' 선택 없앰 → 예전에 ★만으로 저장돼 있으면 한 번만 전체로 바꿔 저장 */
 function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me];
- $('#ntsam').classList.toggle('hide',!ntSam()); $('#nton').checked=c.on;$('#ntbody').classList.toggle('dim',!c.on);
+ $('#ntsam').classList.toggle('hide',!ntSam()); $('#nton').checked=c.on;$('#ntrp').checked=(D['zNtf']||{}).rpOn!==false;$('#ntbody').classList.toggle('dim',!c.on);
  if(D['zNtf']&&D['zNtf'].all===false&&!ntAllFix){ntAllFix=1;ntSave({all:true})}
  const W=$('#ntd');W.innerHTML='';NT_DAYS.forEach(([v,l])=>{const b=mk('button',c.days.includes(v)?'on':'',l);b.onclick=()=>{const s=new Set(ntCfg().days);s.has(v)?s.delete(v):s.add(v);if(!s.size){toast('하나 이상은 골라 주세요.');return}ntSave({days:[...s].sort((a,b)=>b-a)})};W.appendChild(b)});
  const H=$('#nthr');if(!H.options.length){for(let h=6;h<=22;h++){const o=mk('option','',(h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시');o.value=h;H.appendChild(o)}}H.value=c.hr;
@@ -78,3 +78,24 @@ async function ntDiag(){const O=$('#ntdg'),L=[],add=(k,v)=>{L.push(k+': '+v);O.t
  try{const w=reg.active;const r=await to(new Promise(res=>{const ch=new MessageChannel();ch.port1.onmessage=e=>res(e.data);w.postMessage({t:'ntdiag',tag:'dgC'+T},[ch.port2])}),8000);add('C 서비스워커 직접',r)}catch(e){add('C 서비스워커 직접','실패 '+e.message+(String(e.message).includes('응답')?' (새 버전 서비스워커가 아직 안 들어옴: 앱을 껐다 켜고 다시)':''))}
  try{const n=new Notification('진단 D · 화면 알림');add('D 페이지 알림','요청 성공');setTimeout(()=>n.close&&n.close(),8000)}catch(e){add('D 페이지 알림','지원 안 함('+(e.name||'')+')')}
  add('→ 확인','지금 알림창에 "진단 A/B/C/D" 중 무엇이 보이는지 이 화면과 함께 캡처해 주세요')}
+
+/* 11.80 월간 가계부 보고서 알림(사용자 2026-12-27 '내가 마감 완료하면'): 결제월 P의 카드값이 모두 끝나면(마감했거나·명세서와 내역이 거의 같거나·직접 넣은 금액)
+   사용월 U(=P 전달) 보고서가 준비된 것 → zNtf.rp={ym:U,at,t,b}를 한 번만 저장. Apps Script(push-alarm)가 알림 시각~밤 10시에 휴대폰 알림(누르면 ?rp=U → 그 달 보고서).
+   앱 위쪽에도 7일 동안 '보고서 보기'. 켜고 끄기는 zNtf.rpOn(없으면 켜짐) */
+function clDone(P){if(!billCmp(P))return false;const L=by('f').filter(i=>D[i].g==='card'&&cPayS(D[i],P));let n=0;
+ const ok=L.every(i=>{const c=D[i],it={id:i,...c},b=billOf(it,P);if(!b)return expOf(it,P)===0;n++;if(b.src==='직접 입력'||b.ok||clOf(c,P))return true;return!billOff(b.a-expOf(it,P))});return ok&&n>0}
+let rpBusy=0;
+function rpChk(){if(!loaded||rpBusy)return;const cur=TD().slice(0,7),o=(D['zNtf']||{}).rp;
+ for(const P of[cur,prevYm(cur)]){const U=prevYm(P);if(o&&o.ym>=U)return;if(!clDone(P))continue;
+  const r=rptM(U),pr=isTest(prevYm(U))?null:rptM(prevYm(U)),df=pr?r.use-pr.use:null;rpBusy=1;
+  ntSave({rp:{ym:U,at:TD(),t:mmOf(U)+'월 가계부 보고서가 준비됐어요',b:'사용 '+won(r.use)+(df==null?'':' · 지난달보다 '+(df>=0?'+':'−')+won(Math.abs(df)))}});return}}
+function rpGo(ym){try{localStorage.setItem('rpSeen',ym)}catch(e){}rpOpen('m');rpYm=ym;rpDraw();render()}
+function rRpAl(){rpChk();if(!loaded||(view!=='led'&&view!=='sch'))return;const o=(D['zNtf']||{}).rp;if(!o||!o.ym)return;
+ let seen='';try{seen=localStorage.getItem('rpSeen')||''}catch(e){}if(seen>=o.ym||(prs(TD())-prs(o.at||TD()))/864e5>7)return;
+ const w=mk('div','alert');w.appendChild(mk('b','','📄 '+(o.t||mmOf(o.ym)+'월 가계부 보고서가 준비됐어요')));if(o.b)w.appendChild(mk('div','nt',o.b));
+ const sb=mk('div','sbt'),go=mk('button','pri','보고서 보기'),no=mk('button','','닫기');go.onclick=()=>rpGo(o.ym);no.onclick=()=>{try{localStorage.setItem('rpSeen',o.ym)}catch(e){}render()};
+ sb.append(go,no);w.appendChild(sb);$('#alerts').appendChild(w)}
+let rpUrlDone=0;
+function rpUrl(){if(rpUrlDone)return;rpUrlDone=1;const q=new URLSearchParams(location.search).get('rp');if(!q||!/^\d{4}-\d{2}$/.test(q))return;
+ try{history.replaceState(history.state,'',location.pathname+location.hash)}catch(e){}rpGo(q)}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.t==='rp'&&/^\d{4}-\d{2}$/.test(d.ym||'')&&loaded)rpGo(d.ym)});

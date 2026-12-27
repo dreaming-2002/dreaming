@@ -48,6 +48,7 @@ $('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)
 $('#sp').addEventListener('input',()=>{clearTimeout(spW);spW=setTimeout(catAuto,300)});
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
+$('#ntrp').onchange=()=>ntSave({rpOn:$('#ntrp').checked});
 $('#ntdev').onclick=ntReg;
 $('#nttest').onclick=ntTest;
 $('#ntdiag').onclick=ntDiag;
@@ -69,7 +70,7 @@ function init(){setView('sch');rNet();
   try{await pickCol()}catch(e){noIn(u,e);return}
   $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');render();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
+  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');render();rpUrl();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
 initMoney();
 // v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
 $('#st').textContent='최신 버전 확인 중…';
