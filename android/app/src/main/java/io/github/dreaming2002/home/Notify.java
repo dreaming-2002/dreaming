@@ -46,6 +46,34 @@ final class Notify {
         try { nm.notify(id++, n); } catch (SecurityException ignored) { } // 알림 권한이 없으면 조용히 넘어감
     }
 
+    /** 11.82 앱이 직접 받은 알림의 꼬리표 앞머리 */
+    static final String PUSH = "push:";
+    private static final String HOME = "https://dreaming-2002.github.io/dreaming/?app=1";
+
+    /** 11.82 앱이 직접 받은 일정·보고서·가족 결제 알림(소리 남). 못 띄우면 false */
+    static boolean push(Context c, String title, String body, String tag, String url) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null || !nm.areNotificationsEnabled()) return false;
+        boolean fam = tag.startsWith("pay-");
+        String ch = fam ? "family" : "sched";
+        if (nm.getNotificationChannel(ch) == null)
+            nm.createNotificationChannel(new NotificationChannel(ch, fam ? "가족 폰 결제·입금" : "일정·보고서", NotificationManager.IMPORTANCE_HIGH));
+        // 보고서 알림(./?rp=2026-12)은 누르면 그 달 보고서로
+        String go = url.matches("^\\./\\?rp=\\d{4}-\\d{2}$") ? HOME + "&" + url.substring(3) : HOME;
+        Intent open = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(go));
+        open.setClassName(c, "com.google.androidbrowserhelper.trusted.LauncherActivity");
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Notification n = new Notification.Builder(c, ch)
+                .setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body))
+                .setContentIntent(PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                .setAutoCancel(true)
+                .build();
+        try { nm.notify(PUSH + tag, 1, n); return true; } catch (SecurityException e) { return false; }
+    }
+
     /** "📩 스타벅스 5,000원" / "💰 회사 1,000,000원" (가족 폰 알림 제목에도 씀) */
     static String head(String src, String text) {
         String amt = amount(text), shop = shop(text);

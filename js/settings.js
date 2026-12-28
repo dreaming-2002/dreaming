@@ -325,7 +325,7 @@ $('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/sc
 $('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
  if(!u){say('❌ 가족 폰 알림 주소가 비어 있어요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 위 칸에 저장해 주세요.');return}
  if(!inbCfg.key){say('❌ 수신 키가 없어요.');return}
- const me=ntDev(),tk=ntCfg().tk,ph=Object.entries(tk).filter(([k,v])=>k!==me&&/갤럭시|안드로이드|아이폰/.test((v&&v.nm)||''));
+ const me=ntDev(),tk=ntCfg().tk,ph=Object.entries(tk).filter(([k,v])=>k!==me&&!((v&&v.w)||[]).includes(me)&&/갤럭시|안드로이드|아이폰/.test((v&&v.nm)||''));
  const L=Object.entries(tk).map(([k,v])=>((v&&v.nm)||'기기')+(k===me?'(이 기기)':'')+' 등록 '+((v&&v.at)||''));
  if(!ph.length){say('❌ 받을 휴대폰이 없어요. 등록된 기기: '+(L.join(', ')||'없음')+'\n→ 배우자 폰에서 웹(앱)을 열고 설정 → 일정 알림 → "이 기기에서 알림 받기"를 눌러 주세요.');return}
  say('보내는 중… (받을 휴대폰: '+ph.map(([,v])=>v.nm+' '+(v.at||'')).join(', ')+')');

@@ -140,6 +140,58 @@ final class Prefs {
         return true;
     }
 
+    /** 11.82 겹친 알림 찾기: 최근 20개의 글과 시각. "mine" = 이 폰이 직접 보낸 결제의 제목, "pushed" = 앱이 받아 띄운 알림(제목+내용) */
+    private static final long TWIN = 30 * 60 * 1000L;
+
+    static void mine(Context c, String title) { note(c, "mine", title); }
+    static boolean isMine(Context c, String title, long at) { return noted(c, "mine", title, at); }
+    static void pushed(Context c, String text) { note(c, "pushed", text); }
+    static boolean isPushed(Context c, String text, long at) { return noted(c, "pushed", text, at); }
+
+    private static synchronized void note(Context c, String k, String text) {
+        String old = sp(c).getString(k, "");
+        String[] L = old.isEmpty() ? new String[0] : old.split("\u0002");
+        StringBuilder b = new StringBuilder(System.currentTimeMillis() + "\u0001" + squash(text));
+        for (int i = 0; i < L.length && i < 19; i++) b.append('\u0002').append(L[i]);
+        sp(c).edit().putString(k, b.toString()).commit();
+    }
+
+    /** 그 알림이 온 때(at)의 앞뒤 30분 안에 같은 글이 있었는지 */
+    private static synchronized boolean noted(Context c, String k, String text, long at) {
+        String t = squash(text);
+        for (String it : sp(c).getString(k, "").split("\u0002")) {
+            int i = it.indexOf('\u0001');
+            if (i > 0 && it.substring(i + 1).equals(t) && Math.abs(at - Long.parseLong(it.substring(0, i))) < TWIN) return true;
+        }
+        return false;
+    }
+
+    /** 11.82 앱 알림 등록: 이 앱의 id(처음 한 번 만듦)·등록 상태·이 폰에 있는 브라우저 id들(앱이 받으면 이쪽으로는 안 보냄) */
+    static synchronized String appId(Context c) {
+        String a = sp(c).getString("aid", "");
+        if (a.isEmpty()) {
+            a = "a" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 14);
+            sp(c).edit().putString("aid", a).commit();
+        }
+        return a;
+    }
+    static String regState(Context c) { return sp(c).getString("reg", ""); }
+
+    static synchronized java.util.List<String> webIds(Context c) {
+        java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>(java.util.Arrays.asList(words(sp(c).getString("webs", ""))));
+        if (!dev(c).isEmpty()) s.add(dev(c));
+        return new java.util.ArrayList<>(s);
+    }
+
+    /** 처음 보는 브라우저면 적고 true */
+    static synchronized boolean addWebId(Context c, String id) {
+        java.util.List<String> L = webIds(c);
+        if (L.contains(id)) return false;
+        L.add(id);
+        sp(c).edit().putString("webs", String.join(",", L)).commit();
+        return true;
+    }
+
     static void log(Context c, String line) {
         String old = sp(c).getString("log", "");
         String[] L = old.isEmpty() ? new String[0] : old.split("\n");

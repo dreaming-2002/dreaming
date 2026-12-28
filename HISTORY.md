@@ -15,6 +15,13 @@
 - 설치 주소에는 main에 합쳐진 앱만(android.yml). 문자 중계는 RELAY_KEY가 비면 거절. 안 쓰는 코드·CSS 정리(`cardSum`, 숨은 목록, `cspLog`, 보험 묶기 갈래 등). 새 점검 tests/sync.js.
 파일: js/core.js·main.js·sheet.js·ledger.js·cards.js·sub.js·settings.js·config.js, css/*, index.html, sms-relay.gs.txt, stub.js, tests/*, .github/workflows/*, CLAUDE.md
 
+## 11.82 · 2026-12-28 (휴대폰 알림을 모두 '우리집 관리' 앱으로)
+- 사용자(2026-12-28): 같은 결제가 앱과 삼성 인터넷에서 두 번 뜸 → 하나는 없애고, 일정 같은 모든 알림도 앱 자체 알림으로.
+- 앱 `PushService`(FCM)가 일정·보고서·가족 결제 알림을 직접 받음. 토큰은 push-alarm `op:'app'`(`regApp`)으로 `zNtf.tk[앱 id]={t,nm,at,app:true,w:[그 폰 브라우저 id]}`. `sendAll`은 앱에 먼저 보내고 성공한 폰의 브라우저(w)는 건너뜀, 실패하면 예전처럼 브라우저로.
+- 겹친 알림 지우기(`NotiService.dropTwin`): 이 폰도 읽어 보낸 결제의 가족 알림(`Prefs.isMine`, 앞뒤 30분 같은 제목), 앱이 이미 띄운 알림의 브라우저 것. 웹 알림 꼬리표 끝 `~기기id`로 그 폰의 다른 브라우저를 알아내 `w`에 더함.
+- 연결 정보 `android/…/values/firebase.xml`의 `google_app_id`가 비어 있으면 앱 알림은 꺼지고 예전처럼 브라우저로 옴(겹친 것 지우기는 됨).
+- 파일: android/(PushService·NotiService·Notify·Prefs·Relay·SetupActivity·firebase.xml·build.gradle·Manifest·README), push-alarm.gs.txt, js/config.js, js/notify.js, js/settings.js, CLAUDE.md, HISTORY.md
+
 ## 11.81 · 2026-12-27 (장보기 두 분류로 나누기)
 - 사용자(2026-12-27): 마트 장보기처럼 식비·생활용품이 섞인 결제를 대략 비율(9:1~5:5, ⇄)로 두 분류에 나눔. 거래 `t.sp={r,c:[앞,뒤]}`, `t.cat`=큰 쪽. 금액은 저장 안 하고 그때 금액으로 10원 단위(`spOf`).
 - 입력창: 분류 아래 '두 가지로 나눠 넣기' 체크를 켜면 칸이 늘어남(`spInit`·`spDraw`·`spBox`, 현금(별도 항목)은 안 됨). 분류 확인 창: 줄마다 '✂ 두 가지로 나누기' → '나눠서 저장'.
