@@ -67,7 +67,7 @@ final class Relay {
     }
 
     private static void done(Context c, String src, String text, String how) {
-        Prefs.log(c, time() + " " + name(src) + how + head(text));
+        Prefs.log(c, time() + " " + (Notify.out(src, text) ? "출금" : name(src)) + how + head(text));
         if (!"test".equals(src)) {
             Prefs.mine(c, Notify.head(src, text));
             NotiService.dropTwins();
@@ -164,7 +164,7 @@ final class Relay {
         try {
             org.json.JSONObject j = new org.json.JSONObject();
             j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("app", Prefs.appId(c)).put("title", Notify.head(src, text))
-                    .put("body", NotiService.FAMILY + ("bank".equals(src) ? "입금" : "카드") + " 알림이에요 · 가계부에 들어가요");
+                    .put("body", NotiService.FAMILY + ("bank".equals(src) ? (Notify.out(src, text) ? "출금" : "입금") : "카드") + " 알림이에요 · 가계부에 들어가요");
             ask(Prefs.push(c), j.toString());
         } catch (Exception ignored) { }
         PushService.register(c, false, null);

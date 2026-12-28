@@ -106,8 +106,10 @@ public class NotiService extends NotificationListenerService {
         try { handle(sbn, 0); } catch (Exception ignored) { }
     }
 
-    /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄 */
-    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드", java.util.regex.Pattern.CASE_INSENSITIVE);
+    /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄.
+     *  웹 11.85: KB 지로출금은 보험사 이름 없이 '숫자+우+월'(넓은 숫자)로만 찍히는 곳이 있어 그 모양도 보냄 */
+    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드"
+            + "|(?<![가-힣0-9０-９])[0-9０-９][\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９][\\s\u3000]*우[\\s\u3000]*[0-9０-９]", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     /** from: 0 = 방금 온 알림(마지막 글만), 그 밖 = 놓친 것 찾기(남아 있는 글 모두, 이때 뒤에 온 것만 보냄) */
     private void handle(StatusBarNotification sbn, long from) {

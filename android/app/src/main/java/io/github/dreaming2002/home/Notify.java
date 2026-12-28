@@ -74,10 +74,36 @@ final class Notify {
         try { nm.notify(PUSH + tag, 1, n); return true; } catch (SecurityException e) { return false; }
     }
 
-    /** "📩 스타벅스 5,000원" / "💰 회사 1,000,000원" (가족 폰 알림 제목에도 씀) */
+    /** "📩 스타벅스 5,000원" / "💰 회사 1,000,000원" / "🏦 KB국민카드 출금 300,000원" / "🏦 예시보험 보험료 출금 9,150원" (가족 폰 알림 제목에도 씀) */
     static String head(String src, String text) {
-        String amt = amount(text), shop = shop(text);
+        String amt = amount(text);
+        if (out(src, text)) { // 웹 11.85: 통장 출금(보험료·카드값)은 '입금'이라 하지 않음
+            String who = payee(text);
+            return "🏦 " + (who.isEmpty() ? "" : who + " ") + "출금" + (amt.isEmpty() ? "" : " " + amt);
+        }
+        String shop = shop(text);
         return ("bank".equals(src) ? "💰 " : "📩 ") + (shop.isEmpty() ? Relay.name(src) : shop) + (amt.isEmpty() ? "" : " " + amt);
+    }
+
+    /** 통장 알림 중 출금(입금이 아닌 것) */
+    static boolean out(String src, String text) {
+        String t = text.replace("입출금", "");
+        return "bank".equals(src) && t.contains("출금") && !t.contains("입금");
+    }
+
+    /** 출금 알림에 찍힌 보험사 이름(KB 줄임말 포함) → "OO 보험료", 카드값이면 "OO카드". 어느 보험인지는 웹(가계부)에서만 앎 */
+    private static final String[][] PAYEE = {
+            {"현대\\s*해상|현대해", "현대해상"}, {"메리츠", "메리츠"}, {"DB\\s*손|동부\\s*화재", "DB손해보험"}, {"DB\\s*생명", "DB생명"},
+            {"우체국|우정사업|우체|(?<![가-힣0-9０-９])[0-9０-９][\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９][\\s\u3000]*우[\\s\u3000]*[0-9０-９]", "우체국"},
+            {"삼성\\s*화재", "삼성화재"}, {"삼성\\s*생명", "삼성생명"}, {"KB\\s*손", "KB손해보험"}, {"KB\\s*(라이프|생명)", "KB라이프"},
+            {"한화\\s*(손|화재)", "한화손해보험"}, {"한화\\s*생명", "한화생명"}, {"흥국", "흥국"}, {"교보", "교보"}, {"롯데\\s*손", "롯데손해보험"},
+            {"라이나|처브", "라이나"}, {"AIA", "AIA"}, {"농협\\s*(생명|손)|NH\\s*(생명|손)", "농협"}, {"신한\\s*(라이프|생명)", "신한라이프"}, {"동양\\s*생명", "동양생명"},
+            {"미래에셋", "미래에셋"}, {"메트\\s*라이프|MetLife", "메트라이프"}, {"공제", "공제"}};
+    static String payee(String text) {
+        for (String[] p : PAYEE) if (Pattern.compile(p[0], Pattern.CASE_INSENSITIVE).matcher(text).find()) return p[1] + " 보험료";
+        Matcher m = Pattern.compile("([가-힣A-Za-z]{1,6})카드").matcher(text);
+        if (m.find()) return m.group(1) + "카드";
+        return Pattern.compile("보험|생명|라이프|화재|손해|손보|해상").matcher(text).find() ? "보험료" : "";
     }
 
     /** 승인 금액(잔액·누적 말고 첫 금액) */

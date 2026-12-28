@@ -189,6 +189,30 @@ async function check(months) {
   reset();
   same('백업 파일 확인', js([{ hello: 'x', t1: 5 }, [], D, { ...D, t9: 5, pS: { d: 'x' } }].map(o => { const c = bkCheck(o); return [!c.err, c.bad.length]; })), '[[false,0],[false,0],[true,0],[true,1]]');
 
+  // 보험료 통장 출금(11.85): '숫자+우+월' 지로출금, 1,000원 이하 차이, 합산 출금, 갱신 시점을 함부로 저장하지 않음, 출금은 수입이 되지 않음
+  { const ins = (fid, gid, co, nm, a, r, ry) => { __S[P + gid] = { nm, cat: '보험', co, ins: { r, ...(ry ? { ry } : {}) } }; __S[P + fid] = { nm, g: 'ins', kd: 'ins', gs: gid, st: '2026-12', en: '', h: [{ f: '2026-12', d: 25, a }] }; };
+    const wd = (a, nm) => ['bank', `출금 ${won(a)}\n김*수님 01/25 19:53 123-**-456 ${nm} 지로출금 ${a.toLocaleString('en-US')} 잔액-1,000,000`];
+    const al = () => { const b = $('#alerts'); b.innerHTML = ''; rInsChgAl(); return b.textContent; }, nT = () => by('t').length;
+    const run = async (setup, msgs) => { await null; reset(); setup(); sync(); const t0 = nT(), why = []; for (const m of msgs) why.push(await send(m)); return { why, inc: nT() !== t0 }; };
+    let r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33330, '갱신', 10), [wd(33330, '１２３우０１')]);
+    same('넓은 숫자 \'123우01\' 지로출금 → 그 보험 확인, 이름표는 앞 번호만', js([cf('fiw') && cf('fiw').a, cf('fiw') && cf('fiw').n, !!(cf('fiw') || {}).q, r.inc]), '[33330,"123우",false,false]');
+    r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33360, '갱신', 10), [wd(33330, '1 2 3우0 1')]);
+    same('30원 적게 빠진 갱신형 → 확인하고 물어봄(갱신 질문 아님)', js([cf('fiw') && cf('fiw').a, !!(cf('fiw') || {}).q, /30원 적게 빠졌어요/.test(al()), /갱신/.test(al())]), '[33330,true,true,false]');
+    insNewAmt('fiw', YM, 33330, 0, false);
+    same('작은 차이로 금액만 고치면 갱신 시점은 그대로 비어 있음', js([curV(D.fiw, YM).a, (D.giw.ins || {}).rm || '', (D.fiw.ins || {}).rm || '']), '[33330,"",""]');
+    r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33330, '갱신', 10), [wd(36000, '123우01')]);
+    same('갱신 시점을 모르는 갱신형이 크게 바뀌면 갱신됐는지 물어봄', js([!!(cf('fiw') || {}).q, /이번에 갱신됐나요/.test(al())]), '[true,true]');
+    r = await run(() => ins('fkb', 'gkb', '교보', '예시 종신보험', 21000, '비갱신'), [wd(20990, '교보1234')]);
+    same('비갱신형도 10원 차이면 확인하고 물어봄', js([cf('fkb') && cf('fkb').a, !!(cf('fkb') || {}).q, /10원 적게 빠졌어요/.test(al())]), '[20990,true,true]');
+    r = await run(() => { ins('fk1', 'gk1', '교보', '예시 보험1', 10000, '비갱신'); ins('fk2', 'gk2', '교보', '예시 보험2', 15000, '비갱신'); }, [wd(25010, '교보 0 0 2건')]);
+    same('합산 출금 합계가 10원 다르면 두 건 모두 확인', js([cf('fk1') && cf('fk1').a, cf('fk2') && cf('fk2').a]), '[10000,15000]');
+    r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 50000, '갱신', 10), [wd(50000, '우리상사'), wd(50000, '12/28 예시우유')]);
+    same('\'우리\'·\'우유\' 출금은 보험으로 보지 않고 넣지도 않음', js([!!cf('fiw'), r.why.join(''), r.inc]), '[false,"",false]');
+    r = await run(() => {}, [wd(12000, '예시손해보험')]);
+    same('보험사를 모르는 보험 출금은 버리지 않고 보여 줌', js([/보험사인지 못 읽었어요/.test(r.why[0]), r.inc]), '[true,false]');
+    r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33330, '갱신', 10), [wd(9150, '현대해12065')]);
+    same('맞는 보험이 없는 출금도 수입으로 들어가지 않음', js([/못 찾았어요/.test(r.why[0]), r.inc]), '[true,false]'); }
+
   // 무작위 한 달: 결제 55건 + 두 폰 중복 + 취소 + 고정비 알림을 섞어 넣고 합계 확인
   const shops = ['맛나치킨', '이마트', '예시마트', '동네빵집', '예시커피', '다이소', '전통시장', '한빛주유소', '늘봄소아과의원', '예시시네마', '김밥나라', '올리브영', '한빛상사', '본죽', '예시문고', '미소세탁소'];
   let wrong = 0;
