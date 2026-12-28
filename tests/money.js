@@ -124,6 +124,22 @@ async function check(months) {
   await one('이름은 같고 금액이 크게 다르면 넣고 물어봄', [M('hd', 290000, 3, '09:10', '영상구독')], 290000, { after: () => !cf('fs1') && fxOvList().length === 1 });
   await one('이름이 같고 금액이 조금 오르면 바로 확인', [M('hd', 19500, 3, '09:10', '영상구독')], 2500, { after: () => !!cf('fs1') });
 
+  // 11.83: 토스 앱 알림(통장에서 나간 결제만 받음)과 확정한 관리비
+  const toss = (way, a, shop, d = 24, end = '완료') => ['push', `${won(a)} 결제 ${end}\n${way} ・ ${shop}(토스)\n보너스 포인트 적립 가능`, `2027-01-${P2(d)}T03:00:00.000Z`];
+  const bill = (cf, more) => () => { __S[P + 'fv'] = { nm: '관리비', kd: 'va', va: true, vp: 10, g: 'ins', st: '2026-12', en: '', h: [{ f: '2026-12', d: 31, a: 200000 }], ...(cf ? { cf: { [YM]: cf } } : {}) }; if (more) __S[P + 'told'] = { type: 'out', cat: '미분류', memo: '', auto: true, card: true, cn: 'kb', src: 'push', ...more }; sync(); };
+  const hand = (a, d = 26) => ({ d: '2027-01-' + P2(d), a, s: '직접 확인', m: 1 }), noT = () => !by('t').length, press = (fn, name) => { $('#alerts').innerHTML = ''; view = 'led'; fn(); const b = [...$('#alerts').querySelectorAll('button')].find(x => x.textContent === name); if (b) b.click(); return !!b; };
+  await one('확정한 관리비의 토스 알림은 다시 더하지 않음', [toss('KB국민은행', 187650, '관리비결제')], 0, { before: bill(hand(187650)), after: () => noT() && cf('fv').m === 1 });
+  await one('아직 확정 안 한 관리비는 알림 금액·날짜로 확정, 두 번 와도 한 번', [toss('KB국민은행', 187650, '관리비결제'), toss('KB국민은행', 187650, '관리비결제')], -12350, { before: bill(), after: () => noT() && cf('fv').a === 187650 && cf('fv').d === '2027-01-24' && !cf('fv').c });
+  await one('확정한 관리비와 금액이 다르면 넣고 물어봄', [toss('KB국민은행', 190000, '관리비결제')], 190000, { before: bill(hand(187650)), after: () => fxOvList().length === 1 });
+  await one('은행 이름이 적힌 토스 알림은 통장에서 나간 지출', [toss('KB국민은행', 23000, '예시커피')], 23000, { after: () => by('t').every(i => !D[i].card && !D[i].cn && !D[i].lp && D[i].shop === '예시커피') && ledCalc('2027-02').pay === (reset(), ledCalc('2027-02').pay) });
+  await one('은행 이름이 적힌 토스 결제를 취소', [toss('카카오뱅크', 23000, '예시커피'), toss('카카오뱅크', 23000, '예시커피', 24, '취소')], 0);
+  await one('카드로 낸 토스 결제는 카드사 알림만', [toss('KB국민카드', 23000, '예시상점'), kb(23000, 24, '12:00', '토스쇼핑'), toss('현대카드', 23000, '예시상점')], 23000, { after: () => by('t').length === 1 });
+  await one('토스뱅크 카드 알림은 예전처럼 카드 지출', [toss('토스뱅크 카드', 23000, '예시커피')], 23000, { after: () => by('t').every(i => D[i].card) });
+  await one('가게 이름에 점이 들어간 카드 문자는 그대로', [kb(23000, 24, '12:00', '예시·상점')], 23000);
+  const oldRow = (a, shop) => ({ amt: a, date: '2027-01-24', shop: 'KB국민은행 ・ ' + shop + '(토스)', raw: toss('KB국민은행', a, shop)[1] });
+  await one('예전에 겹쳐 들어간 관리비는 물어본 뒤 지움', [], 0, { before: bill(hand(187650), oldRow(187650, '관리비결제')), after: () => fxOvList().length === 1 && press(rFxOvAl, '같은 결제') && !D.told && cf('fv').m === 1 });
+  await one('예전에 카드로 들어간 토스 통장 결제는 물어본 뒤 바꿈', [], 0, { before: bill(hand(187650), oldRow(23000, '예시커피')), after: () => !fxOvList().length && press(rCfAl, '통장 결제로') && !D.told.card && !D.told.cn && D.told.shop === '예시커피' });
+
   // 쉬는 날 출금일(11.69): 공휴일 날 수는 2027년 월력요항·2028년 달력과 같아야 하고, 통장에서 저절로 빠지는 것만 다음 영업일로 옮김
   const same = (name, got, want) => (got === want ? ok : bad).push(name + (got === want ? '' : ` → ${want}이어야 하는데 ${got}`));
   const rest = y => { let hol = 0, sat = 0; for (let d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) { const w = d.getDay(), h = !!holNm(ymd(d)); if (h || w === 0) hol++; if (h || w % 6 === 0) sat++; } return `공휴일 ${hol}일, 토요일 포함 ${sat}일`; };
