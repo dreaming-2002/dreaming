@@ -177,7 +177,7 @@ function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=s0.replace(/입�
  const s3=s.replace(/잔액\s*[:：\-]?\s*-?[\d,]+\s*원?/g,' ');
  const am=s3.match(/입금\s*[:：]?\s*(\d[\d,]*)\s*원?/)||s3.match(/([\d,]{3,})\s*원/)||s3.match(/(\d{1,3}(?:,\d{3})+)/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>0))return null;
  let date='';{const m=s3.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)||s3.match(/(?:^|[^\d])(\d{1,2})[\/.](\d{1,2})(?![\d\/.])/);if(m){const now=new Date();let y=now.getFullYear();if(new Date(y,+m[1]-1,+m[2])-now>864e5)y--;date=y+'-'+P(+m[1])+'-'+P(+m[2])}}
- // 11.47 '총무2팀 수당'처럼 이름 속 숫자는 금액으로 지우지 않게 잠깐 바꿔 둠(DGH) → 아래에서 되돌림
+ // 11.47 '예시2팀 수당'처럼 이름 속 숫자는 금액으로 지우지 않게 잠깐 바꿔 둠(DGH) → 아래에서 되돌림
  const DGH=n=>n.replace(/\d/g,c=>String.fromCharCode(0xE000+ +c));
  const rest=s3.replace(/([가-힣A-Za-z])(\d{1,2})(?=[가-힣A-Za-z])(?!원|월|일)/g,(m,a,n)=>a+DGH(n)).replace(/(^|\s)(\d{1,2})(?=\s?팀)/g,(m,a,n)=>a+DGH(n)).replace(/\[[^\]]*\]/g,'\n').replace(/KB\s*국민은행|국민은행|KB\s*스타뱅킹|스타뱅킹|Web발신|알림|[가-힣A-Za-z]*입금/g,'\n').replace(/\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}/g,'\n')
   .replace(/[\d*][\d*\-]{4,}/g,'\n').replace(/[\d,]+\s*원?/g,'\n').replace(/[가-힣]{1,2}\*[가-힣*]{0,3}\s*(님|회원님)?/g,'\n').replace(/[:：▶·|]/g,' ');
@@ -188,7 +188,7 @@ const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여')-(b.c==='급여')||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
 // v10.89 아동수당 입금(사용자 2026-12-18): 정한 보낸 사람이 아니어도 수입 '아동수당'으로, 생활비(기타수입, hh:true)로 넣음
 const KIDALW=/아동\s*수당/,isKidAlw=(dp,t)=>KIDALW.test(String((dp&&dp.from)||'')+' '+String(t||''));
-/* 11.47 보낸 사람 이름이 바뀌는 회사 입금(사용자 2026-12-22: '총무2팀 수당'=초과근무수당, 연말엔 1월분이 12월에 사전정산으로 들어옴)
+/* 11.47 보낸 사람 이름이 바뀌는 회사 입금(사용자 2026-12-22: '예시2팀 수당'=초과근무수당, 연말엔 1월분이 12월에 사전정산으로 들어옴)
    이름에 '수당'이 있으면 등록 안 했어도·날짜와 상관없이 초과근무수당. 회사 느낌만 나는 이름(WORKNM)은 '기타'+ic+ask → 위쪽 '애매한 입금'에서 확인. 사람 이름 입금은 예전처럼 넣지 않음 */
 const OTHALW=/(육아|양육|부모|가족|출산|구직|실업|연차|장애|참전|퇴직)[가-힣]*\s*수당/,WORKNM=/수당|급여|급료|상여|성과급|평가급|시간외|초과근무|여비|출장|팀(?![가-힣])|본부|사업소|부서|공사|공단|재단|법인|주식회사|\(주\)|㈜|(^|\s)주\)|협회|체육회|체육센터|스포츠센터|[시구군도]청(?![가-힣])/;
 function incNm(dp){const s=String((dp&&dp.from)||'');if(OTHALW.test(s))return '';if(/출장\s*(비|여비|수당)|여비/.test(s))return '출장비';if(/명절|설\s*(상여|보너스|수당)|추석/.test(s)&&/수당|상여|보너스|휴가비/.test(s))return '명절보너스';if(/평가급|성과급/.test(s))return '평가급';if(/소급/.test(s))return '소급분';return /수당|초과\s*근무|시간외/.test(s)?'초과근무수당':''}
@@ -267,7 +267,7 @@ function parseWdr(t){const s=String(t||'').replace(/\r/g,'').replace(/입출금/
  // 11.21 거래 이름(KB 화면: 'OO해11064'·'OO통합001'·'OO 0 0 2건' 모양) — 금액·날짜·잔액·가린 이름·계좌번호를 뺀 그 줄
  const ln=s.split('\n').find(l=>insCos(l).length)||'',lb=ln.replace(/잔액.*$/,'').replace(/-?\d{1,3}(,\d{3})+\s*원?|\d+\s*원/g,' ').replace(/\d{1,2}[\/.]\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?|\d{1,2}:\d{2}(:\d{2})?/g,' ').replace(/[\d*]+-[\d*\-]+/g,' ').replace(/[가-힣]{1,2}\*[가-힣*]{0,3}\s*(님|회원님)?/g,' ').replace(/\[[^\]]*\]|KB\s*스타뱅킹|국민은행|(자동|지로|CMS)?\s*출금|자동이체/gi,' ').replace(/\s+/g,' ').trim().slice(0,20);
  return{amt,date,co,to:co[0]||'',lb}}
-// 지난달까지 이 보험에 들어온 거래 이름(메리츠통합001처럼 매달 같은 번호면 금액이 같은 보험끼리 구분에 씀)
+// 지난달까지 이 보험에 들어온 거래 이름('보험사통합001'처럼 매달 같은 번호면 금액이 같은 보험끼리 구분에 씀)
 const insLastN=id=>{const c=(D[id]||{}).cf||{},k=Object.keys(c).filter(m=>c[m]&&c[m].n).sort().pop();return k?c[k].n:''};
 // 짝 찾기: 앞뒤 달의 보험 고정비 중 납부일 ±10일, 아직 확인 안 된 것
 function insHitW(w,date){if(!w||!(w.amt>0)||!w.co.length)return null;const ym0=date.slice(0,7),due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
@@ -277,7 +277,7 @@ function insHitW(w,date){if(!w||!(w.amt>0)||!w.co.length)return null;const ym0=d
  const free=o=>!cfV(o.id,o.ym),sn=o=>w.lb&&insLastN(o.id)===w.lb?0:1,ex=[...K,...U].filter(o=>free(o)&&o.a===w.amt).sort((a,b)=>sn(a)-sn(b)||(U.includes(a)-U.includes(b))||a.gap-b.gap)[0];if(ex)return{o:ex,ym:ex.ym};
  const fz=K.filter(o=>free(o)&&fxRen(o.x)&&o.a>0&&Math.abs(w.amt-o.a)<=o.a*(renIs(o.x,o.ym)?0.3:0.1)).sort((a,b)=>Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap)[0];
  if(fz)return{o:fz,ym:fz.ym,q:true};
- // 11.21 합산 출금(예전 메리츠 3건 통합·'우체 0 0 2건'): 같은 보험사 몇 건의 합계와 같으면 모두 확인
+ // 11.21 합산 출금(여러 건 통합·'보험 0 0 N건'): 같은 보험사 몇 건의 합계와 같으면 모두 확인
  const F=K.filter(free).slice(0,12);for(let m=1;m<(1<<F.length);m++){const S=F.filter((o,i)=>m>>i&1);if(S.length>1&&S.reduce((t,o)=>t+o.a,0)===w.amt&&new Set(S.map(o=>o.ym)).size===1)return{o:S[0],ym:S[0].ym,multi:S}}
  return{none:true,n:K.length}}
 // 저장할 결제 확인 목록 [[고정비 id, 달, 값]]
