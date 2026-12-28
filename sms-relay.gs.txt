@@ -25,7 +25,7 @@ function out_(msg) {
 function handle_(e, text) {
   const p = (e && e.parameter) || {};
   const secret = PropertiesService.getScriptProperties().getProperty('RELAY_KEY');
-  if (secret && String(p.key || '') !== secret) return out_('forbidden');
+  if (!secret || String(p.key || '') !== secret) return out_('forbidden'); // RELAY_KEY가 비어 있어도 아무나 넣지 못하게 거절 (11.84)
 
   // 같은 문자가 2분 안에 또 오면 무시 (테스트 제외)
   let cache = null, h = '';

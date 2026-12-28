@@ -33,7 +33,7 @@ function fakeStore() {
     const list = () => Object.keys(S).filter(k => k.startsWith(p + '/') && !k.slice(p.length + 1).includes('/'))
       .map(k => ({ id: k.slice(p.length + 1), exists: true, data: () => copy(S[k]), ref: Doc(k) }));
     const snap = () => { const docs = list(); return { docs, size: docs.length, empty: !docs.length, forEach: f => docs.forEach(f), docChanges: () => [], metadata: { hasPendingWrites: false } }; };
-    const c = { doc: id => Doc(p + '/' + (id || 'x' + Math.random().toString(36).slice(2))), limit: () => c, orderBy: () => c, where: () => c, get: async () => snap(), onSnapshot(cb) { setTimeout(() => cb(snap()), 0); return () => {}; } };
+    const c = { doc: id => Doc(p + '/' + (id || 'x' + Math.random().toString(36).slice(2))), limit: () => c, orderBy: () => c, where: () => c, get: async () => snap(), onSnapshot(o, f) { const cb = typeof o === 'function' ? o : f; setTimeout(() => cb(snap()), 0); return () => {}; } };
     return c;
   };
   const queue = () => { const ops = [], tx = { get: r => r.get() }; Object.keys(write).forEach(k => tx[k] = (r, ...a) => { ops.push(() => write[k](r.path, ...a)); return tx; }); return { tx, run: () => ops.forEach(f => f()) }; };
@@ -56,11 +56,13 @@ function fakeStore() {
 
 // 여기부터는 앱 화면 안에서 돌아감
 async function check(months) {
-  const P = 'households/main/data/', YM = '2027-01', base = JSON.stringify(Object.fromEntries(Object.keys(__S).filter(k => k.startsWith(P)).map(k => [k, __S[k]])));
+  const P = 'households/main/data/', YM = '2027-01', first = JSON.stringify(Object.fromEntries(Object.keys(__S).filter(k => k.startsWith(P)).map(k => [k, __S[k]])));
   window.render = () => {}; // 화면은 안 그리고 계산만
   const keys = () => Object.keys(__S).filter(k => k.startsWith(P));
-  const sync = () => { Object.keys(D).forEach(k => delete D[k]); keys().forEach(k => D[k.slice(P.length)] = JSON.parse(JSON.stringify(__S[k]))); };
-  const reset = () => { keys().forEach(k => delete __S[k]); Object.assign(__S, JSON.parse(base)); sync(); };
+  // 앱은 서버에서 받은 내용(base)과 비교해 바뀐 칸만 저장함 → 진짜 앱처럼 같이 맞춤
+  const base0 = () => { base.clear(); keys().forEach(k => base.set(k.slice(P.length), { o: JSON.parse(JSON.stringify(__S[k])) })); };
+  const sync = () => { Object.keys(D).forEach(k => delete D[k]); base0(); keys().forEach(k => D[k.slice(P.length)] = JSON.parse(JSON.stringify(__S[k]))); };
+  const reset = () => { keys().forEach(k => delete __S[k]); Object.assign(__S, JSON.parse(first)); sync(); };
   const use = () => ledCalc(YM).use, P2 = n => String(n).padStart(2, '0'), won = n => n.toLocaleString('en-US') + '원';
   let seq = 0;
   const send = async ([src, text, at]) => { // 알림 1건을 받은 것처럼 처리하고, 보류된 이유를 돌려줌
@@ -117,7 +119,7 @@ async function check(months) {
   // 11.75: 날짜 없는 알림은 받은 날로, 취소 뒤 늦게 온 승인은 되살리지 않음, 이름만 같고 금액이 크게 다르면 물어봄
   const got = '2027-01-30T14:30:00.000Z', noDay = ['push', '[현대카드] 승인 12,900원 일시불 김밥나라', got]; // 한국 시간 1월 30일 밤에 받아 31일에 처리
   await one('날짜 없는 결제는 받은 날로', [noDay], 12900, { after: () => by('t').some(i => D[i].shop === '김밥나라' && D[i].date === '2027-01-30') });
-  await one('날짜 없는 입금은 받은 날로', [['bank', '[KB] 청주도시공사 스마트폰입금 3,000,000 잔액5,000,000', got]], 0, { after: () => by('t').every(i => D[i].type !== 'in' || D[i].date === '2027-01-30') });
+  await one('날짜 없는 입금은 받은 날로', [['bank', '[KB] 예시공사 스마트폰입금 3,000,000 잔액5,000,000', got]], 0, { after: () => by('t').every(i => D[i].type !== 'in' || D[i].date === '2027-01-30') });
   const cafe = (cum, cancel) => kb(15000, 10, '10:00', '예시카페', { cum, cancel });
   await one('취소가 끝난 뒤 다른 폰에서 늦게 온 승인·취소', [cafe(100000), cafe(100000, 1), cafe(900000), cafe(900000, 1)], 0);
   await one('취소한 뒤 같은 가게에서 다시 결제', [cafe(100000), cafe(100000, 1), kb(15000, 10, '10:20', '예시카페', { cum: 115000 })], 15000);
@@ -175,6 +177,7 @@ async function check(months) {
   const shops = ['맛나치킨', '이마트', '예시마트', '동네빵집', '예시커피', '다이소', '전통시장', '한빛주유소', '늘봄소아과의원', '예시시네마', '김밥나라', '올리브영', '한빛상사', '본죽', '예시문고', '미소세탁소'];
   let wrong = 0;
   for (let k = 1; k <= months; k++) {
+    await null; // 앞 점검에서 저장하던 것(한 묶음으로 모아 보냄)이 끝난 뒤에 처음 상태로
     let r = k * 7919 + 17; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)], int = n => Math.floor(rnd() * n);
     reset(); const L = [], seen = new Set(); let want = use();
     for (let i = 0; i < 55; i++) {

@@ -41,12 +41,15 @@ jobs:
         with:
           name: home-app
           path: home-app.apk
-      # 늘 같은 주소로 받을 수 있게: releases/download/android/home-app.apk
+      # main에 합쳐진 앱만 설치 주소(releases/download/android/home-app.apk)에 올림.
+      # 작업 중인 브랜치는 시험용 주소(releases/download/android-test/home-app.apk)로 — 확인 안 끝난 앱이 폰에 설치되지 않게
       - name: 받는 링크 갱신
         env:
           GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
         run: |
-          gh release delete android --cleanup-tag -y || true
-          gh release create android home-app.apk --target ${{ github.sha }} --latest=false \
-            --title "우리집 관리 안드로이드 앱 (빌드 ${{ github.run_number }})" \
-            --notes "휴대폰에서 home-app.apk를 눌러 설치하세요. 브랜치: ${{ github.ref_name }}"
+          if [ "$REF" = main ]; then TAG=android; NAME="우리집 관리 안드로이드 앱"; else TAG=android-test; NAME="시험용 앱"; fi
+          gh release delete "$TAG" --cleanup-tag -y || true
+          gh release create "$TAG" home-app.apk --target ${{ github.sha }} --latest=false \
+            --title "$NAME (빌드 ${{ github.run_number }})" \
+            --notes "휴대폰에서 home-app.apk를 눌러 설치하세요. 브랜치: $REF"

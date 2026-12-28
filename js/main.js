@@ -65,12 +65,17 @@ $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider
 function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
 function init(){setView('sch');rNet();
  auth.onAuthStateChanged(async u=>{bootMark('auth');
-  if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
-  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 데이터 위치 확인 중…';$('#acct').textContent='로그인: '+u.email;
-  try{await pickCol()}catch(e){noIn(u,e);return}
-  $('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';
+  if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};base.clear();shB=null;loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
+  $('#login').classList.add('hide');$('#st').textContent=u.email+' · 자료를 받는 중…';$('#acct').textContent='로그인: '+u.email;
   col=ITEMS();if(unsubData)unsubData();
-  unsubData=col.onSnapshot(s=>{D={};s.docs.forEach(d=>{D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');render();rpUrl();if(!bkInit){bkInit=true;svOld(s);loadMeta();loadList();runMig();startInbox();ntRefresh()}},err=>noIn(u,err))})}
+  /* 11.84 처음 쓰는 기기는 자료의 일부만 먼저 올 수 있음 → 서버에서 전부 받은 적이 있을 때만(full 표시) 기기에 적어 둔 자료를 먼저 보여 줌.
+     문자 처리·백업처럼 자료를 바꾸는 일은 이번에 서버 자료를 다 받은 뒤에만 시작 */
+  let old=false;const fk='full:'+u.uid,had=(()=>{try{return !!localStorage.getItem(fk)}catch(e){return false}})(),part=s=>!!(s.metadata&&s.metadata.fromCache),
+   take=s=>{if(!old){old=true;svOld(s)}if(part(s)&&!had&&!bkInit){$('#st').textContent=u.email+' · 자료를 받는 중…';return}
+    D={};base.clear();s.docs.forEach(d=>{base.set(d.id,{s:d});D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');$('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';render();rpUrl()},
+   ready=s=>{if(part(s)||bkInit)return;bkInit=true;try{localStorage.setItem(fk,'1')}catch(e){}take(s);irKeep();loadMeta();loadList();runMig();startInbox();ntRefresh()},
+   stop=[col.onSnapshot(take,err=>noIn(u,err)),col.onSnapshot({includeMetadataChanges:true},ready,()=>{})];
+  unsubData=()=>stop.forEach(f=>f())})}
 initMoney();
 // v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
 $('#st').textContent='최신 버전 확인 중…';

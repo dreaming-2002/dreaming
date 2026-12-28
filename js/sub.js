@@ -55,18 +55,17 @@ function rSubAll(){if(SGM[sgv])sgv=SGM[sgv];const f=sgv!=='all';
  if(!f){rOv();$('#add').textContent='+ 추가'}else if(sgv==='cd')rCards();else if(sgv==='ln'){rLoan();$('#add').textContent='+ 대출·예금 추가'}else{rSub();$('#add').textContent=sgv==='ins'?'+ 보험 추가':'+ 통신·구독 추가'}}
 /* 11.57 통신·구독 아이콘 */
 const subIc=x=>{const c=x.cat||'',n=x.nm||'';return /통신|인터넷/.test(c)?(/인터넷|와이파이|TV/i.test(n)?'🌐':'📱'):/구독/.test(c)?'▶️':/렌탈|멤버/.test(c)?(/멤버/.test(n+(/렌탈/.test(c)?'':c))?'🎫':'🚰'):'📦'};
-function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>({id:i,...D[i]})).filter(x=>F.cats.includes(SC.includes(x.cat)?x.cat:'기타')),B=A.filter(x=>sf==='전체'||(F.k==='ins'?(insG==='k'?insKind(x):whoOf(x))===sf:x.cat===sf)),up=A.filter(x=>x.en&&x.en>=t).sort((a,b)=>a.en<b.en?-1:1)[0];
+function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>({id:i,...D[i]})).filter(x=>F.cats.includes(SC.includes(x.cat)?x.cat:'기타')),B=A.filter(x=>sf==='전체'||(F.k==='ins'?whoOf(x)===sf:x.cat===sf)),up=A.filter(x=>x.en&&x.en>=t).sort((a,b)=>a.en<b.en?-1:1)[0];
  {/* 11.76 한 줄에 다 보이게 짧게 */const Y=yrTx(A),sh=t=>Y&&t.length>7?t.slice(0,6)+'…':t;$('#sml').textContent=[Y,up?(Y?'만기 ':'가까운 만기 ')+sh(up.nm)+' '+(Y?+up.en.slice(5,7)+'/'+(+up.en.slice(8)):sd2(up.en)):''].filter(Boolean).join(' · ')||F.nm+' 월 납부 합계'};$('#smt').textContent=F.nm;$('#sm').textContent=won(A.reduce((s,x)=>s+gMon(x),0));$('#sc1').textContent=A.length+'건';
  if(up){const d=dd(up.en,t);$('#sn').textContent=dLb(d)}else $('#sn').textContent='-';
- const isI=F.k==='ins',cs=isI?(insG==='k'?kindList(A):whoList(A)):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',c||'미지정');if(isI&&insG!=='k'&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
+ const isI=F.k==='ins',cs=isI?whoList(A):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',c||'미지정');if(isI&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
  const L=$('#sl');L.innerHTML='';if(!B.length)L.appendChild(mk('div','empty',F.k==='ins'?'+ 보험 추가로 가입한 보험을 등록해 보세요.':'+ 통신·구독 추가로 통신·인터넷, 구독, 렌탈 내역을 등록해 보세요.'));
   if(isI&&B.length)L.appendChild(phLegend());
- const byK=isI&&insG==='k';(isI?(byK?kindList(B):whoList(B)):SC).forEach(c=>{const G=B.filter(x=>isI?(byK?insKind(x):whoOf(x))===c:(SC.includes(x.cat)?x.cat:'기타')===c).sort(isI?insOrd:telSort);if(!G.length)return;
+ (isI?whoList(B):SC).forEach(c=>{const G=B.filter(x=>isI?whoOf(x)===c:(SC.includes(x.cat)?x.cat:'기타')===c).sort(isI?insSort:telSort);if(!G.length)return;
   const sm=G.length+'건 · '+sumTx(G),c0=isI?'보험':c,gr=mk('div','tg1');let box=L;
-  if(isI&&!byK){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(c||'?').slice(0,1)),mk('b','',c||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
+  if(isI){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(c||'?').slice(0,1)),mk('b','',c||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
   else L.appendChild(mk('div','dh',(isI?'🏷 ':'')+(c||'기타')+' · '+sm));
   G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c0],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');if(isI)k.classList.add('nost');else{k.classList.add('uic');k.appendChild(icS(subIc(x)))}k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',gAmtTx(x)));if(isYr(x))RB.appendChild(mk('small','',yrPayTx(x)));
-   if(byK){const w=whoOf(x),bd=mk('span','whot',w||'미지정');bd.style.setProperty('--c',whoC(w));LB.appendChild(bd)}
    const m1=[x.co,gPayTx(x),x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}{const cm=TD().slice(0,7),c=x.fx&&D[x.fx]&&cfV(x.fx,cm);if(c)LB.appendChild(mk('small','tg','✓ '+mmOf(cm)+'월 '+(c.pt?ptTx(c):(c.b?'통장 출금':'결제')+' 확인'+(c.a!=null&&c.a!==gAmt(x)?' · 실제 '+won(c.a):''))))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx]||x.ev&&D[x.ev])LB.appendChild(lkPills('sub',x.id));if(x.fx&&D[x.fx]){{const hh=lkHist(D[x.fx]);if(hh)LB.appendChild(hh)}}
    if(x.en){const d=dd(x.en,t);RB.appendChild(mk('small',d<=90?'late':'','만기 '+sd2(x.en)+' · '+(d<0?'만료':d===0?'D-day':'D-'+d)))}
    gr.appendChild(k)});box.appendChild(gr)})}
@@ -126,7 +125,7 @@ $$('#lnk button').forEach(b=>b.onclick=()=>setLn(b.dataset.k));
 const INS_RX=/보험|실비|실손|암|종신|운전자|어린이|연금|저축|건강|치아/;
 let lkxT=false;
 const readIns=()=>{const r=$('#ir').value,I={k:$('#ik').value.trim(),r,ry:(r==='갱신'||r==='mix')?(+$('#iy').value||0):0,pe:r==='갱신'?'':$('#ipe').value,age:Math.round(+$('#iage').value)||0,done:r!=='갱신'&&$('#ipd').checked};Object.keys(I).forEach(k=>{if(!I[k])delete I[k]});return I};
-const peFb=(e,m)=>{if(!e)return'';const I=e.ins||{};if(I.pe)return I.pe;if(I.r==='갱신')return'';if(m==='fx'&&e.en)return e.en;const y=/(\d+)\s*년/.exec(I.pp||''),st=(e.st||'').slice(0,7);return y&&st?ymAdd(st,+y[1]*12-1):''};
+const peFb=(e,m)=>{if(!e)return'';const I=e.ins||{};if(I.pe)return I.pe;if(I.r==='갱신')return'';if(m==='fx'&&e.en)return e.en;return insPe(e)};
 const insTx=I=>I?[I.r==='갱신'?'갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='mix'?'일부 갱신형'+(I.ry?' '+I.ry+'년':''):I.r==='비갱신'?'비갱신형':'',I.ry&&I.rm?'다음 갱신 '+(()=>{let n=I.rm;const t=TD().slice(0,7);while(n<=t)n=ymAdd(n,I.ry*12);return n.replace('-','.')})():'',I.r!=='갱신'&&I.pe?'납입만기 '+I.pe.replace('-','.'):'',I.age?I.age+'세 만기':''].filter(Boolean).join(' · '):'';
 const insPh=(rec,fx)=>{const I=rec.ins||{},nm=rec.nm||'';const isIns=fx?(rec.g==='ins'&&(rec.ins||insNm(rec))):rec.cat==='보험';if(!isIns)return null;
  const mix=I.r==='mix',ren=I.r==='갱신'||(!I.r&&/실손|실비/.test((I.k||'')+nm)),rn='🔁 '+(mix?'일부 갱신형':'갱신형')+(I.ry?' · '+I.ry+'년마다 갱신':'');
@@ -332,9 +331,6 @@ const insSort=(a,b)=>kindIdx(a)-kindIdx(b)||(a.nm||'').localeCompare(b.nm||'');
 const telSort=(a,b)=>SC.indexOf(SC.includes(a.cat)?a.cat:'기타')-SC.indexOf(SC.includes(b.cat)?b.cat:'기타')||gAmt(b)-gAmt(a)||(a.nm||'').localeCompare(b.nm||'');
 /* v10.26 보험 목록: 묶기(사람별/종류별)·정렬(종류/금액/이름)·사람별 색 */
 const WHOC={'아빠':'#2563EB','엄마':'#DB2777','큰딸':'#059669','작은딸':'#EA580C'},whoC=w=>WHOC[w]||(w?'#7C3AED':'#868E96');
-const insG='p',insS='k';/* v10.29: 묶기·정렬 버튼 뺌 — 사람별 묶기 + 종류 순만 */
-const kindList=A=>[...new Set(A.map(insKind))].sort((a,b)=>{const i=n=>{const j=KIND.findIndex(k=>k[0]===n);return j<0?99:j};return i(a)-i(b)});
-const insOrd=(a,b)=>insS==='a'?gAmt(b)-gAmt(a)||insSort(a,b):insS==='n'?(a.nm||'').localeCompare(b.nm||''):insSort(a,b);
 /* v10.24 보험 입력창: 피보험자 = 가족 버튼(아빠·엄마·큰딸·작은딸·직접), 보험 종류 = 버튼(상품명으로 자동 선택, 눌러서 바꾸기) */
 let whoX=false;
 function whoDraw(){const w=$('#iwho').value.trim(),P=$('#whop'),cus=whoX||(w&&!WHO.includes(w));P.innerHTML='';

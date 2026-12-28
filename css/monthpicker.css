@@ -14,7 +14,6 @@ input[data-mp]{cursor:pointer}
 .ntd{flex-wrap:wrap}.ntd button{flex:1 0 30%;padding:6px 4px;font-size:13px}
 .ntsel{width:auto;min-width:120px;height:38px;padding:4px 10px;font-size:14px}
 .ntsam{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--warnbg,#FEF2F2);color:var(--ink);font-size:12.5px;line-height:1.55}.ntsam button{display:block;margin-top:8px;padding:5px 10px;font-size:13px}
-
 /* 설정 타일 메뉴 (v10.4) */
 .stg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .stg button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;min-height:96px;padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:left;box-shadow:0 1px 1px rgba(20,30,70,.04),0 10px 26px -18px rgba(30,45,110,.25)}
@@ -67,20 +66,10 @@ input[data-mp]{cursor:pointer}
 .cth{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:2px 0 10px}
 .cth>div{display:flex;flex-direction:column;gap:1px}.cth b{font-size:24px;font-weight:800;letter-spacing:-.6px;line-height:1.15}.cth>div span{font-size:12px;color:var(--sub)}
 .ctd{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap}.ctd.up{color:var(--warn)}.ctd.dn{color:var(--ok,#16A34A)}
-.ctbar{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin-bottom:12px;background:var(--line)}.ctbar i{display:block;min-width:3px}
-.ctg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media(min-width:760px){.ctg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 button.ct{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px 12px 10px;border-radius:14px;cursor:pointer;background:color-mix(in srgb,var(--c) 7%,var(--card));border:1px solid color-mix(in srgb,var(--c) 16%,transparent);position:relative;overflow:hidden;transition:transform .12s,box-shadow .12s}
 button.ct::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
 button.ct:hover{box-shadow:0 6px 16px -10px color-mix(in srgb,var(--c) 70%,transparent)}button.ct:active{transform:scale(.98)}
 button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:var(--c)}
-.ctt{display:flex;justify-content:space-between;align-items:center;gap:6px}
-.ctn{font-size:12.5px;font-weight:700;color:var(--c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ctp{flex:none;font-size:11px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:20px;padding:1px 7px}
-.cta{font-size:17px;font-weight:800;letter-spacing:-.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ctf{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;color:var(--sub)}.ctf .ctd{font-size:11.5px}
-.ctx{margin-top:12px;padding:4px 12px 8px;border-radius:14px;background:var(--bg);border-top:3px solid var(--c)}
-.cxh{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px}.cxh b{font-size:14.5px}.cxh button{height:28px;padding:0 10px;font-size:12px}
 /* 일정 달력 3가지 보기(v10.10~): 일정 / 결제금액 / 사용금액 */
 #cv{margin:0 0 8px}#cv button{padding:7px 6px;font-size:13px}
 .cal.money .day.has{background:color-mix(in srgb,var(--mc) var(--h,8%),transparent)}.cal.money .day.has.sel{box-shadow:inset 0 0 0 1.5px var(--mc)}
@@ -140,25 +129,17 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 /* v10.23 가입현황 한눈에 보기: 보험 피보험자 소제목 */
 .ovp{font-size:12px;font-weight:700;color:var(--sub);padding:8px 0 2px;border-top:1px solid var(--line)}
 .ovp+.ovr{border-top:0}
-
 /* v10.26 보험 목록: 사람별 색 묶음 + 묶기/정렬 */
-.insbar{display:flex;flex-wrap:wrap;gap:6px 14px;margin:2px 0 10px}
-.iseg{display:flex;align-items:center;gap:4px}
-.iseg span{font-size:12px;color:var(--sub);margin-right:2px}
-.iseg button{font-size:12.5px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card,#fff);color:var(--ink)}
-.iseg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .whog{--c:#868E96;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:14px;padding:10px 10px 4px;margin:0 0 14px}
 .whoh{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .whoh b{font-size:16px;color:var(--c)}
 .whoh small{margin-left:auto;font-size:12px;color:var(--sub)}
 .whoa{width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
-.whot{--c:#868E96;display:inline-block;align-self:flex-start;width:fit-content;font-size:11px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:1px 7px;margin:2px 0}
 #sf button.whob{border-color:var(--c);color:var(--c)}
 #sf button.whob.on{background:var(--c);color:#fff}
 .ovp{--c:var(--sub)}
 .ovp.whoc{color:var(--c);display:flex;align-items:center;gap:6px}
 .ovp.whoc::before{content:'';width:10px;height:10px;border-radius:50%;background:var(--c)}
-
 /* v10.28 보험 카드 앞 상태 색줄 없앰(가족 색 띠만 남김) */
 #sl .tile.nost{border-left:0;background:var(--card)}
 #sl .tile.nost:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
@@ -171,7 +152,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .alert.upd>b{color:#1D4ED8;font-size:14px}.alert.upd button{margin-left:auto}.alert.upd button{color:#1D4ED8;font-weight:700}
 /* v10.40 긴 알림 제목이 화면을 옆으로 밀지 않게 */
 #app>main{min-width:0}#alerts{min-width:0;max-width:100%}#alerts>*{min-width:0;max-width:100%}.alsum{overflow:hidden}
-
 /* v10.51 세부내역 분류별/일자별 */
 .dtr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
 .dtr h2{margin:0;flex:1;min-width:0}
@@ -180,7 +160,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .ddc{display:inline-block;padding:0 6px;border-radius:6px;font-size:11px;font-weight:700;color:var(--c,#78716C);background:color-mix(in srgb,var(--c,#78716C) 12%,transparent)}
 .ddc.in{--c:#2563EB}
 .ddi{padding-top:9px;padding-bottom:9px}.ddh+.ddi{border-top:0}
-
 /* v10.54 자녀통장 표: 받은 달 · 준 사람 · 준 이유 · 금액 · 누적 */
 #kdc{flex:none;padding:3px;border-radius:12px}#kdc button{padding:5px 10px;font-size:12.5px;border-radius:9px;white-space:nowrap}
 #lv button{white-space:nowrap;padding-left:6px;padding-right:6px}
@@ -189,28 +168,24 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .kdr>span:nth-child(n+4){text-align:right}.kdr .kdm{color:var(--sub);font-size:12.5px}.kdr .kdu{color:var(--sub);font-size:12.5px}
 .kdr.kdh{cursor:default;font-size:11.5px;color:var(--sub);border-top:0;padding:2px 2px 4px}.kdr.kdh:hover{background:none}
 .kdy{margin:10px 0 0;padding:4px 2px;font-size:12.5px;font-weight:700;color:var(--sub);border-bottom:1px solid var(--line)}.kdy+.kdr{border-top:0}
-
 /* v10.56 세부내역 🔍 검색 버튼 (누르면 검색칸 펼침) */
 #dqb{flex:0 0 auto;padding:5px 10px;font-size:14px;line-height:1}#dqb.on{background:var(--accbg);border-color:var(--acc)}
 #dqw input{padding-left:10px;padding-right:8px}
-
 /* v10.58 접속 전 최신 버전 업데이트 화면 */
 #upw{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:var(--bg,#f6f7f9)}
 #upw>div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:16px}#upw span{font-size:13px;color:var(--sub)}
 #upw>div::before{content:'';width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:upsp .8s linear infinite}
 @keyframes upsp{to{transform:rotate(360deg)}}
-
 /* v10.62 달력 일정 이름: report.css의 .chip(흰 글씨)이 달력 칩까지 덮어써 연한 바탕에 흰 글씨로 안 보이던 문제 */
 .day .chip{display:block;color:var(--acc);font-weight:600}
 .day .chip.late{color:var(--warn)}
 .day .chip.cpay{color:#3046C4}
 /* v10.69 수입 구분 · 달력 전체 목록 · 12개월 보기 */
 .hin{margin-top:10px;padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.12);color:#fff}
-.hin .hir{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14.5px}.hin .hir b{font-size:20px;color:#BBF7D0;letter-spacing:-.4px}
 .hin small{display:block;margin-top:2px;font-size:11.5px;opacity:.85}
 .cab{display:flex;gap:8px;align-items:center;margin:2px 0 8px}.cab .seg{flex:1;margin:0}
 .cab .cnf{flex:0 0 auto;padding:7px 12px;font-size:12.5px;border-radius:999px}.cab .cnf.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.fa.own,.tli.own span:last-child{color:var(--sub)!important}
+.tli.own span:last-child{color:var(--sub)!important}
 .yrr{display:grid;grid-template-columns:48px 1fr 1fr 1fr 1.05fr;gap:4px;align-items:baseline;padding:8px 4px 4px;border-bottom:1px solid var(--line,#EEF0F3);font-size:13px;text-align:right;cursor:pointer}
 .yrr>span:first-child{text-align:left}.yrr .ym{font-weight:700}.yrr .in{color:#15803D;font-weight:600}.yrr .in small{display:block;font-size:10.5px;font-weight:400;color:var(--sub)}
 .yrr .df.pos{color:#15803D}.yrr .df.neg{color:#DC2626}.yrr.fut{opacity:.45}.yrr.now{background:color-mix(in srgb,var(--acc) 6%,transparent);border-radius:8px}
@@ -218,9 +193,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #lyr .bnote{margin:4px 2px 8px}
 .lvrow{flex-wrap:wrap}@media(max-width:479px){.lvrow #lv{flex:1 1 100%!important}.lvrow>button{flex:1}}
 /* v10.70 수입 보기 전환(임금만 / 임금+기타) */
-.seg.isw{display:inline-flex;width:auto;margin:0;padding:2px;gap:2px;vertical-align:middle}.seg.isw button{padding:3px 9px;font-size:11.5px;min-height:0;flex:0 0 auto}
-.hin .isw{margin-top:6px;background:rgba(255,255,255,.14)}.hin .isw button{color:rgba(255,255,255,.85)}.hin .isw button.on{background:#fff;color:#14246b}
-#yrl>.isw{margin:0 2px 6px}
 /* v10.71 일정 탭 한 화면에: 접힌 '일정 한눈에'는 버튼 한 줄, 달력 위 합계는 2줄 */
 #sch>.card.kmin{padding:6px;margin-bottom:8px}#sch>.card.kmin>h2{display:none}#sch>.card.kmin #km{margin:0!important}#sch>.card.kmin #km button{padding:7px 8px;min-height:0;font-size:13.5px}
 /* v10.72 접힌 주요/전체 일정 버튼이 '누르는 버튼'으로 보이게: 테두리·흰 배경·파란 글씨 + ▾ */
@@ -252,7 +224,6 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 /* v10.81 자금 흐름: 월간·연간 보고서 버튼 (가계부 네 보기 줄에서 옮김) */
 #lyr .rpbt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 #lyr .rpbt button{height:44px;font-size:14px;font-weight:700;border-radius:12px;margin:0}
-
 /* v10.82 세부내역·자녀통장 위 세 칸(#lhg)도 가계부(#lhb)와 같은 모양 */
 #lhg .hb3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
 #lhg .hb3 .hb{margin:0;padding:9px 10px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border-radius:14px;min-width:0;transform:none}
@@ -298,14 +269,10 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 #sheet .box.ko #aw,#sheet .box.ko #dr,#sheet .box.ko #dotw,#sheet .box.ko #ml0,#sheet .box.ko #m{display:none!important}
 #tg .kmb{font-weight:700}
 #car .hero.h3 #cimg{pointer-events:auto;cursor:pointer;z-index:2!important}
-
 /* v10.96 세부내역: '선택한 달·올해' 줄을 없애고 🔍를 제목 줄 오른쪽(분류별·일자별·금액순 옆)으로 */
 .dtr h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:1023px){#dsv button{padding:8px 13px}}
-
 /* v10.98 세부내역 🔍 안 '고정비 빼기' */
-.dqo{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:11.5px;color:var(--sub)}.dqo .cnf{flex:none;padding:6px 12px;font-size:12.5px;border-radius:999px;height:auto;min-height:0}.dqo .cnf.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-
 /* v10.99 세부내역: 🔍 창 한 줄(작은 검색칸·정렬·기간 버튼), 기간은 눌러야 펼침. '고정비 빼기'는 보기 버튼 옆 */
 #dqw .dqr{grid-template-columns:minmax(0,1fr) auto auto;margin-top:8px}
 #dqw .dqr input,#dqw .dqr select,#dpb{height:34px;min-height:0;font-size:13px;border-radius:10px}
@@ -320,31 +287,25 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .carw input{flex:1;min-width:0;height:38px;padding:6px 9px}.carw select{flex:none;width:auto;height:38px;padding:4px 6px}
 .carw button{flex:none;height:38px;padding:0 11px;border-radius:10px}.carw .cup{width:38px;padding:0}.carw .cup:disabled{opacity:.3}.carw .cdel{color:var(--warn,#E5484D)}
 .tag.cars{margin:2px 0 6px;font-size:11.5px}.carw.cadd{border-top:0;padding-top:2px}.carw.cadd input:nth-child(2){flex:.7}
-
 /* v11.4 카드 결제 마감 알림 */
 .clk .nt{font-size:12px;color:var(--sub);margin:4px 0 2px}.clk .arow{flex-wrap:wrap}.clk .arow>span{flex:1 1 100%}.clk .slnk{margin-left:4px;font-size:12px}
 .clk .pk{display:flex;gap:6px;width:100%}.clk .pk button{flex:1;padding:7px 4px;line-height:1.35;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
 .clk .pk button.rec{border-color:var(--acc);color:var(--acc);font-weight:700}.clk .pk button small{display:block;font-size:11px;color:var(--sub);font-weight:400}
-
 /* 11.9 수입 칸 임금/+기타 스위치 */
-
 /* 11.10 카드사 모름 내역 펼침 */
 .unk{display:flex;flex-direction:column;gap:2px;margin:0 0 6px;padding:4px 8px;border-radius:10px;background:color-mix(in srgb,var(--c) 7%,transparent)}
 .unr{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;font-size:13px;padding:5px 0;cursor:pointer}
 .unr span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .unr select{height:28px;font-size:12px;padding:0 4px;border-radius:8px;max-width:96px}
 .unk .slnk{align-self:flex-end;font-size:12px;margin:2px 0}
-
 /* v11.12 '주요 일정' 버튼 하나로 합침(전체 일정 버튼 없앰): 펼쳤을 때 버튼에 ▴ */
 #sch>.card:not(.kmin) #km button.on::after{content:' ▴';font-size:11px;opacity:.8}
 #km button[data-k="key"]{display:flex;align-items:center;gap:10px;justify-content:center}
 #sch>.card.kmin #km button[data-k="key"]{justify-content:flex-start;padding:10px 14px;text-align:left}
 #km .kmt{flex:none}#km .kmn{flex:1;min-width:0;text-align:right;font-weight:600;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sch>.card:not(.kmin)>h2{display:none}
-
 /* v11.15 위쪽 알림 버튼 글자가 세로로 쪼개지지 않게 */
 .arow button{white-space:nowrap;flex-shrink:0}
-
 /* v11.16 카드 자동결제: 가계부에서 자동으로 보이는 사용처 표시, 등록 안 된 카드 안내 */
 .tli .kfx{flex:none;font-size:11px;padding:1px 7px;border-radius:9px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--sub);align-self:center}
 .tli span{flex:1;min-width:0}
@@ -374,23 +335,15 @@ button.ct.on{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color
 .clp{width:100%}.clp .pk{display:flex;gap:6px;width:100%}.clp .pk button{flex:1;padding:7px 4px;line-height:1.35;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px}
 .clp .pk button.rec{border-color:var(--acc);color:var(--acc);font-weight:700}.clp .pk button small{display:block;font-size:11px;color:var(--sub);font-weight:400}
 .clp .clin{margin-top:6px}.clp .sinf{margin-top:4px}
-
 /* 11.25 가계부 칸 줄: 금액은 한 줄로 오른쪽에, 이름이 남은 자리를 씀(이름이 길면 금액 때문에 두 줄로 밀리던 것) */
 .tli>span:last-child{flex:none;text-align:right;white-space:nowrap}
 /* v11.29 세부내역 정돈 — 분류별은 월간 보고서 '분야별 지출'처럼 한 목록, 일자별은 날짜마다 타일 (색은 작은 점에만) */
 .dcl{display:flex;flex-direction:column;border-top:1px solid var(--line)}
 button.dcr{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;padding:12px 2px 11px;border-bottom:1px solid var(--line);cursor:pointer}
 button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.dcr.on{background:color-mix(in srgb,var(--acc) 6%,transparent)}
-.dct{display:flex;align-items:center;gap:8px;min-width:0}
-.dct .dot,.ddc::before{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,#9CA3AF)}
+.ddc::before{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c,#9CA3AF)}
 .dcn{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dcc{flex:1;font-size:12.5px;color:var(--sub);white-space:nowrap}
 .dca{font-size:15.5px;font-weight:800;letter-spacing:-.3px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.dcf{display:flex;align-items:center;gap:10px;padding-left:16px}
-.dcb{flex:1;height:6px;border-radius:4px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
-.dcb i{display:block;height:100%;border-radius:4px;background:color-mix(in srgb,var(--acc) 70%,var(--card))}
-.dcp{width:34px;text-align:right;font-size:12.5px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
-.dcf .ctd{min-width:62px;text-align:right;font-size:12px;font-weight:600}
 .dcx{padding:2px 12px 10px 18px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--acc) 4%,transparent)}
 /* 일자별 타일 */
 .dday{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:4px 14px 2px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,30,70,.04)}
@@ -412,13 +365,10 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 #dl>.cth{margin-top:10px}button.dcr{gap:6px;padding:11px 2px 10px}
 /* v11.31 차계부 정비 이력 — 진한 색 배지 대신 작은 색 점 + 회색 글자(세부내역과 같게), 타일 바탕은 흰색 */
 #cl .tile{background:var(--card);border-left:1px solid var(--line)}#cl .tile:hover{background:color-mix(in srgb,var(--ink) 3%,var(--card))}
-#cl .chips{gap:3px 10px;margin-top:3px}#cl .ddc{font-size:12.5px}
+#cl .ddc{font-size:12.5px}
 /* v11.31 차계부 파란 카드 주행거리: 'km'는 작게(가계부 '원'처럼) → 10만 km 넘어도 안 잘림 */
 #cm i{font-style:normal;font-size:.72em;margin-left:1px;opacity:.8}
 /* 11.32 분류별 지난달 비교: 막대 뒤 옅은 지난달 길이 + 줄 끝 작은 글씨 */
-.dcb{position:relative}.dcb i{position:relative}
-.dcb b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in srgb,var(--ink) 16%,transparent)}
-.dcf .ctd{flex:none;width:98px;min-width:0;font-size:11.5px}
 .dcg{padding:10px 2px 2px;font-size:12px;color:var(--sub)}
 /* 11.33 일정 달력: 날짜 숫자를 늘 맨 위에(일정 있는 날도 같은 높이). 11.34: 칸 높이·글씨·'+N' 줄은 예전 그대로(사용자: 달력이 작아 보임) */
 .cal:not(.money) .day{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
