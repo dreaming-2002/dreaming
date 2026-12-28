@@ -70,6 +70,7 @@ final class Relay {
         Prefs.log(c, time() + " " + (Notify.out(src, text) ? "출금" : name(src)) + how + head(text));
         if (!"test".equals(src)) {
             Prefs.mine(c, Notify.head(src, text));
+            Prefs.mine(c, Notify.old(src, text)); // 11.84 앱이 보낸 가족 폰 알림 제목도 알아보게
             NotiService.dropTwins();
         }
         Notify.sent(c, src, text);
