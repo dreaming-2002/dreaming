@@ -37,4 +37,6 @@ android {
 
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    // 11.82 일정·가족 알림을 앱이 직접 받기(FCM). 연결 정보는 res/values/firebase.xml
+    implementation 'com.google.firebase:firebase-messaging:24.1.0'
 }

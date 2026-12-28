@@ -68,6 +68,10 @@ final class Relay {
 
     private static void done(Context c, String src, String text, String how) {
         Prefs.log(c, time() + " " + name(src) + how + head(text));
+        if (!"test".equals(src)) {
+            Prefs.mine(c, Notify.head(src, text));
+            NotiService.dropTwins();
+        }
         Notify.sent(c, src, text);
         family(c, src, text);
     }
@@ -156,25 +160,35 @@ final class Relay {
      *  주소가 없거나 실패하면 조용히 넘어감(가계부 입력과는 상관없음) */
     private static void family(Context c, String src, String text) {
         if ("test".equals(src)) return;
-        String u = Prefs.push(c);
-        if (!u.matches("^https://script\\.google\\.com/macros/s/[\\w-]+/exec$")) return;
-        HttpURLConnection h = null;
+        if (!isExec(Prefs.push(c))) return;
         try {
             org.json.JSONObject j = new org.json.JSONObject();
-            j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("title", Notify.head(src, text))
-                    .put("body", "bank".equals(src) ? "가족 폰에 온 입금 알림이에요 · 가계부에 들어가요" : "가족 폰에 온 카드 알림이에요 · 가계부에 들어가요");
-            h = (HttpURLConnection) new URL(u).openConnection();
+            j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("app", Prefs.appId(c)).put("title", Notify.head(src, text))
+                    .put("body", NotiService.FAMILY + ("bank".equals(src) ? "입금" : "카드") + " 알림이에요 · 가계부에 들어가요");
+            ask(Prefs.push(c), j.toString());
+        } catch (Exception ignored) { }
+        PushService.register(c, false, null);
+    }
+
+    static boolean isExec(String u) { return u.matches("^https://script\\.google\\.com/macros/s/[\\w-]+/exec$"); }
+
+    /** 일정 알림 Apps Script에 보내고 답 글을 읽음 */
+    static String ask(String url, String json) throws java.io.IOException {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        try {
             h.setRequestMethod("POST");
             h.setConnectTimeout(15000);
             h.setReadTimeout(20000);
             h.setInstanceFollowRedirects(false);
             h.setDoOutput(true);
             h.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
-            try (OutputStream o = h.getOutputStream()) { o.write(j.toString().getBytes(StandardCharsets.UTF_8)); }
-            h.getResponseCode();
-        } catch (Exception ignored) {
+            try (OutputStream o = h.getOutputStream()) { o.write(json.getBytes(StandardCharsets.UTF_8)); }
+            int code = h.getResponseCode();
+            String to = h.getHeaderField("Location");
+            if (code == 200) return read(h);
+            return to != null && to.startsWith("https://script.googleusercontent.com/") ? answer(to) : "";
         } finally {
-            if (h != null) h.disconnect();
+            h.disconnect();
         }
     }
 

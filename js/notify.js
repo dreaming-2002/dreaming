@@ -14,17 +14,18 @@ const ntOk=()=>'Notification' in window&&'serviceWorker' in navigator&&typeof fi
 function ntDue(t,days,all=ntCfg().all){const L=[];by('e').forEach(id=>{const e=D[id];if(!all&&!e.key||e.type==='range'&&e.start<t)return;/* 11.70 이미 시작한 긴 일정은 알리지 않음 */const n=nextOcc(e,t);if(!n)return;const d=dd(n,t);if(days.includes(d))L.push({id,e,n,d})});return L.sort((a,b)=>a.d-b.d||evSrt(a.id,b.id))}
 const ntWhen=d=>d===0?'오늘':d===1?'내일':d===7?'1주 뒤':d===14?'2주 뒤':d+'일 뒤';
 let ntAllFix=0; /* v11.12 '★만' 선택 없앰 → 예전에 ★만으로 저장돼 있으면 한 번만 전체로 바꿔 저장 */
-function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me];
- $('#ntsam').classList.toggle('hide',!ntSam()); $('#nton').checked=c.on;$('#ntrp').checked=(D['zNtf']||{}).rpOn!==false;$('#ntbody').classList.toggle('dim',!c.on);
+function rNtf(){if(!$('#ntcard'))return;const c=ntCfg(),me=ntDev(),mine=c.tk[me],app=Object.values(c.tk).find(v=>v&&v.app&&(v.w||[]).includes(me)); /* 11.82 app=이 폰의 '우리집 관리' 앱이 알림을 직접 받음 */
+ $('#ntsam').classList.toggle('hide',!ntSam()||!!app); $('#nton').checked=c.on;$('#ntrp').checked=(D['zNtf']||{}).rpOn!==false;$('#ntbody').classList.toggle('dim',!c.on);
  if(D['zNtf']&&D['zNtf'].all===false&&!ntAllFix){ntAllFix=1;ntSave({all:true})}
  const W=$('#ntd');W.innerHTML='';NT_DAYS.forEach(([v,l])=>{const b=mk('button',c.days.includes(v)?'on':'',l);b.onclick=()=>{const s=new Set(ntCfg().days);s.has(v)?s.delete(v):s.add(v);if(!s.size){toast('하나 이상은 골라 주세요.');return}ntSave({days:[...s].sort((a,b)=>b-a)})};W.appendChild(b)});
  const H=$('#nthr');if(!H.options.length){for(let h=6;h<=22;h++){const o=mk('option','',(h<12?'오전 ':'오후 ')+(h>12?h-12:h)+'시');o.value=h;H.appendChild(o)}}H.value=c.hr;
  {const S=ntSrc();$('#ntsrc').textContent='주요 일정 '+by('e').length+'건이 알림 대상이에요 ('+'가입현황·카드·자산대출에서 연결된 만기 '+S.exp+'건 · 보험 갱신 '+S.ren+'건 포함). 가입현황에서 \'일정 연동\'을 켜 두면 만기일·갱신일도 자동으로 같이 알려줘요.';
   $('#ntfixw').classList.toggle('hide',!S.miss.length);$('#ntfix').textContent='빠진 보험 갱신일 '+S.miss.length+'건 일정에 등록';
   $('#ntfix').onclick=()=>{const M=ntSrc().miss;M.forEach(i=>{const g=D[i];persist(i,{...g,rv:subRv(g,g.rv)})});toast('보험 갱신일 '+M.length+'건을 ★ 일정에 등록했어요.');rNtf()}}
- const n=Object.keys(c.tk).length;$('#ntst').textContent=!c.on?'꺼짐':mine?'이 기기 받는 중':n?'기기 '+n+'대':'기기 등록 필요';
- $('#ntdev').textContent=mine?'이 기기 알림 끄기':'이 기기에서 알림 받기';
- const L=Object.entries(c.tk).map(([k,v])=>(k===me?'✓ ':'· ')+(v.nm||'기기')+' (등록 '+(v.at||'')+')'+(k===me?' · 지금 이 기기':''));
+ const n=Object.keys(c.tk).length;$('#ntst').textContent=!c.on?'꺼짐':app?'앱으로 받는 중':mine?'이 기기 받는 중':n?'기기 '+n+'대':'기기 등록 필요';
+ $('#ntdev').textContent=mine?(app?'이 브라우저 등록 지우기':'이 기기 알림 끄기'):'이 기기에서 알림 받기';
+ const cov=new Set(Object.values(c.tk).flatMap(v=>v&&v.app?v.w||[]:[]));
+ const L=Object.entries(c.tk).map(([k,v])=>(k===me?'✓ ':'· ')+(v.nm||'기기')+' (등록 '+(v.at||'')+')'+(k===me?' · 지금 이 기기':'')+(cov.has(k)?' · 앱이 대신 받음':''));
  $('#ntdl').textContent=L.length?L.join('\n'):'아직 알림 받을 기기가 없어요. 휴대폰에서 "이 기기에서 알림 받기"를 눌러 주세요.';
  const P=ntDue(TD(),[...Array(31).keys()]).filter(x=>x.d<=Math.max(...c.days)).slice(0,3);
  $('#ntpv').textContent=P.length?'다가오는 일정: '+P.map(x=>(x.e.key?'★ ':'')+x.e.title+' ('+(x.d?'D-'+x.d:'D-day')+(x.e.tm?' '+tmTx(x.e.tm):'')+')').join(', '):'알림 범위 안에 다가오는 '+(c.all?'':'★ 주요 ')+'일정이 없어요.'}

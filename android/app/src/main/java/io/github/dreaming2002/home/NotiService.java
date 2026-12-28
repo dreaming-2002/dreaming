@@ -34,9 +34,56 @@ public class NotiService extends NotificationListenerService {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 60; }
     };
 
+    /** 11.82 다른 폰이 보낸 '가족 폰 알림'글의 앞머리 */
+    static final String FAMILY = "가족 폰에 온 ";
+    private static volatile NotiService live;
+
+    @Override
+    public void onListenerDisconnected() { live = null; }
+
+    @Override
+    public void onDestroy() {
+        live = null;
+        super.onDestroy();
+    }
+
+    /** 11.82 웹 알림 꼬리표 끝에 붙는 브라우저 id("…~d1abc") → 그 브라우저가 이 폰에 있음을 앎 */
+    private static final java.util.regex.Pattern WEBID = java.util.regex.Pattern.compile("~(d[0-9a-z]{6,20})(?![0-9a-z])");
+
+    /** 11.82 같은 알림이 두 번 뜨면 하나를 지움(사용자 2026-12-28 '중복되면 하나는 없애기').
+     *  ① 앱이 이미 받아 띄운 알림이 브라우저로도 옴 → 브라우저 것을 지우고, 다음부터 그 브라우저로는 안 보내게 알려 줌
+     *  ② 이 폰도 읽어서 보낸 결제의 '가족 폰 알림'(가족카드 문자는 두 폰에 다 옴)
+     *  그 밖의 일정 알림·가족만 결제한 알림은 그대로 둠. 우리집 알림이면 true */
+    private boolean dropTwin(StatusBarNotification s) {
+        Bundle ex = s.getNotification().extras;
+        String title = str(ex.getCharSequence(Notification.EXTRA_TITLE)), body = body(ex), tag = String.valueOf(s.getTag());
+        boolean ours = s.getPackageName().equals(getPackageName()) && tag.startsWith(Notify.PUSH);
+        boolean twin = !ours && Prefs.isPushed(this, title + body, s.getPostTime()), fam = body.startsWith(FAMILY);
+        if (!ours && (twin || fam)) {
+            java.util.regex.Matcher m = WEBID.matcher(tag);
+            if (m.find() && Prefs.addWebId(this, m.group(1))) PushService.register(this, true, null);
+        }
+        if (twin) { cancelNotification(s.getKey()); return true; }
+        if (!fam) return ours;
+        if (Prefs.isMine(this, title, s.getPostTime())) cancelNotification(s.getKey());
+        return true;
+    }
+
+    /** 겹칠 알림이 먼저 와 있던 경우: 이 폰이 보내거나 받은 직후 한 번 훑음 */
+    static void dropTwins() {
+        NotiService me = live;
+        if (me == null) return;
+        try {
+            StatusBarNotification[] L = me.getActiveNotifications();
+            if (L != null) for (StatusBarNotification s : L) me.dropTwin(s);
+        } catch (Exception ignored) { } // 그 사이 알림 읽기가 끊긴 경우
+    }
+
     @Override
     public void onListenerConnected() {
+        live = this;
         Relay.retryLater(this);
+        PushService.register(this, false, null);
         try { catchUp(); } catch (Exception ignored) { }
     }
 
@@ -66,6 +113,7 @@ public class NotiService extends NotificationListenerService {
     private void handle(StatusBarNotification sbn, long from) {
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
+        if (dropTwin(sbn)) return; // 우리집 알림은 결제 알림으로 다시 읽지 않음
         String pkg = sbn.getPackageName();
         boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), bank = pkg.startsWith("com.kbstar.");
         boolean other = !msg && !kakao && !bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.");

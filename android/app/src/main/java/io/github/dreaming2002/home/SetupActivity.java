@@ -94,6 +94,7 @@ public class SetupActivity extends Activity {
         pending = null;
         build();
         handleLink(i);
+        register();
         int n = Relay.waiting(this).size();
         if (n > 0) {
             waitV.setText("⚠️ 아직 못 보낸 알림 " + n + "건 · 보내는 중…");
@@ -104,8 +105,15 @@ public class SetupActivity extends Activity {
         }
     }
 
+    /** 11.82 일정·가족 알림을 앱으로 받는지 */
+    private TextView pushV;
+
     /** '최근 보낸 기록' 위 한 줄(밀린 알림이 있을 때만 글씨가 있음) */
     private TextView waitV;
+
+    private void register() {
+        PushService.register(this, true, () -> runOnUiThread(() -> { if (pushV != null) pushV.setText(PushService.status(this)); }));
+    }
 
     /** 웹 설정의 '이 폰 앱에 연결' → dreamhome://setup?r=중계주소&k=수신키 */
     private void handleLink(Intent i) {
@@ -126,6 +134,7 @@ public class SetupActivity extends Activity {
             Prefs.sp(this).edit().putString("relay", r).putString("key", k).putString("push", p).putString("dev", dv).apply();
             toast("가계부와 연결했어요.");
             build();
+            register();
         };
         // 다른 웹페이지가 몰래 연결을 바꾸지 못하게 항상 한 번 물어봄
         new AlertDialog.Builder(this)
@@ -159,6 +168,10 @@ public class SetupActivity extends Activity {
         c1.addView(status(linked, linked ? "연결됨" : "아직 안 됨"));
         if (linked) c1.addView(text(Prefs.push(this).isEmpty() ? "가족 폰 알림: 꺼짐 (웹 설정에 '가족 폰 알림 주소'를 넣고 다시 연결하면 켜져요)" : "가족 폰 알림: 켜짐 (다른 휴대폰에도 같은 알림이 떠요)", 13, GRAY));
         if (!linked) c1.addView(text("가계부 열기 → 설정 → 문자·알림 자동입력 → '이 폰 앱에 연결'을 눌러 주세요.", 14, GRAY));
+        if (linked) {
+            pushV = text(PushService.status(this), 13, GRAY);
+            c1.addView(pushV);
+        }
         c1.addView(button("가계부 열기", v -> openWeb()));
 
         // 2. 알림 읽기 허용
@@ -190,7 +203,7 @@ public class SetupActivity extends Activity {
             Prefs.sp(this).edit().putBoolean("ntf", on).apply();
             if (on) askNotiPermission();
         });
-        if (Notify.on(this)) askNotiPermission();
+        askNotiPermission(); // 11.82 일정·가족 알림도 이 앱이 띄우므로 늘 필요
 
         // 3. 이 폰에서 읽을 것
         LinearLayout c3 = card("③ 이 폰에서 읽을 것");

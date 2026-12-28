@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 11.82 앱이 알림을 직접 받기 위한 Firebase 연결 정보(google-services.json에서 옮김, 비밀값 아님).
+     google_app_id가 비어 있으면 앱 알림은 꺼진 채로 예전처럼 브라우저 알림을 씀 -->
+<resources>
+    <string name="google_app_id" translatable="false">1:900683581006:android:33b5322b929dfa7781251f</string>
+    <string name="google_api_key" translatable="false">AIzaSyBb-FNXvieENhzFaOnfJBbNEqGFuai3W9E</string>
+    <string name="gcm_defaultSenderId" translatable="false">900683581006</string>
+    <string name="project_id" translatable="false">dreaming-2002</string>
+</resources>
