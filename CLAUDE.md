@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.84** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.85** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -76,7 +76,7 @@
 - 대출 잔액(11.76): `l.b`=적은 잔액, `l.bd`=그 잔액의 기준 날짜. 오늘 잔액은 저장하지 않고 `lnCalc`→`lnRun`이 계산(납부일마다 원금만큼). 잔액이나 금리·상환액 등을 고치면 `lnBase`가 기준을 오늘로 다시 잡음. `bd`가 없으면 줄이지 않고 `rLnAl`에서 물어봄. 만기일시상환은 그대로.
 - 할부 `hb.e`(11.76)=회차 금액을 손으로 고쳐 총액이 달라진 만큼(처음 총액은 `hbT0`). 카드값 출금 `f.wd[ym].L`의 `b`·`h`=잔액·시각(같은 금액 2건 구분, `wdSame`).
 - 보험 부가정보 `g.ins = {k:세부분류, r:'갱신'|'비갱신'|'mix', ry, pe:'YYYY-MM'(납입만기), age:보장만기나이, done:납입완료, rm:'YYYY-MM'(마지막 갱신 확인 달, 11.20~ — 다음 갱신 = rm+ry년, 없으면 가입월 기준)}`
-- 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 11.37부터 이 알림(`rInsChgAl`)은 모든 고정비(통장·카드·청주페이, 카드 항목·대출 연동·직접 확인 제외)의 실제 금액 ≠ 그 달 금액이면 '새 금액으로 바꿀까요?'(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격 인상 확인용). '이번 달만'=`cf.ok`. 별도 항목(관리비·현금·청주페이)은 확인 대상 아님(사용자). 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말도 알아봄, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 거래 이름 뒤 번호는 보험사에 따라 매달 바뀌거나 그대로임. 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만).
+- 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 11.37부터 이 알림(`rInsChgAl`)은 모든 고정비(통장·카드·청주페이, 카드 항목·대출 연동·직접 확인 제외)의 실제 금액 ≠ 그 달 금액이면 '새 금액으로 바꿀까요?'(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격 인상 확인용). '이번 달만'=`cf.ok`. 별도 항목(관리비·현금·청주페이)은 확인 대상 아님(사용자). 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말도 알아봄, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 거래 이름 뒤 번호는 보험사에 따라 매달 바뀌거나 그대로임. 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만). **11.85**: KB 지로출금 이름이 넓은 숫자+'우'+월뿐인 곳은 `UWOO`로 읽고(앞 번호가 이름표 `cf.n`), 보험사가 같으면 1,000원 이하 차이(`INSSM`)는 확인+물어봄. 갱신 시점 `ins.rm`은 '갱신됐어요'·주기 버튼(`insNewAmt` rn=true)일 때만 저장 — 작은 차이·'새 금액만'은 금액만.
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
 `persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, fxStop, fxBack, cySwap, lnToF, lnBase, lnRun, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
@@ -246,6 +246,7 @@
 - **점검은 한 번에 전부(사용자 2026-12-26)**: '볼 때마다 새 문제가 나온다'는 불만 → 점검을 부탁받으면 작은 것·알던 것도 빠짐없이 한 번에 알릴 것.
 
 ### 사용자 확인 대기
+- 11.85 보험료 출금(사용자 2026-12-28): 1월 출금 때 '숫자우월' 이름의 두 건이 저절로 ✓ 되는지(앞 번호가 매달 같은지도 — 달라도 금액으로 맞음), 다음 메리츠 출금이 건별로 맞는지. 두 폰 모두 새 APK 설치해야 '출금' 알림·'숫자우월' 출금 보내기가 됨(중계·Apps Script는 그대로). 어느 보험인지(실비·암)는 웹이 맞춘 뒤에만 알아서 휴대폰 알림엔 보험사까지만. 카드 알림 제목이 '💳 OO카드 · 가게'로 바뀜 — 한 폰만 새 앱인 동안엔 옛 앱 폰에 가족카드 겹침 알림이 하나 더 뜰 수 있음(둘 다 설치하면 사라짐). 결제한 폰 알림도 소리 남(채널 `sent2`, 폰 설정에서 끌 수 있음).
 - 11.84: ① 설정 → 문자·알림 자동입력 → '은행 입금 → 수입'에 '✓ 금액 기준이 우리 집 앱 자료에 저장돼 있어요'가 보이는지(두 폰) → 보이면 다음 버전에서 `IR0`(js/cards.js)을 지울 것 ② 두 폰에서 같은 항목의 다른 칸을 고쳐도 둘 다 남는지 ③ 가계부에서 '아직 안 쓴 카드 N장'이 편한지. 문자 중계(`sms-relay.gs.txt`)는 RELAY_KEY가 비었을 때 거절하는 줄만 바뀜 — 키가 이미 있으면 급하지 않고 다음에 붙여넣을 때 같이.
 - 11.83 토스 알림(사용자 2026-12-28): 가계부 위쪽 알림에서 겹친 관리비를 정리했는지, 다음 달 관리비가 한 건만 들어가는지. 카드로 낸 토스 알림의 실제 글은 아직 못 봄(은행 자리에 카드 이름이 온다고 가정).
 - 11.82 앱 알림: 두 번째 폰에도 새 앱 설치 → 자동 입력 설정 화면에 '✅ 이 앱으로 받아요'가 보이는지, 결제·일정 알림이 한 번만 오는지(첫 번째 폰은 등록 확인, Apps Script 새 코드도 배포됨).
