@@ -1,15 +1,15 @@
 /* 설정 탭(백업·복원, 데이터 이전, 문자 자동 수신, .ics 내보내기) */
-let dataCol='data',otherCol='',otherN=0,unsubData=null;
-/* 데이터 컬렉션은 로그인할 때 자동으로 찾아요 (data 또는 items) */
+/* 자료 위치는 늘 data. 예전 위치 items는 v10.27부터 안 불러오고 지우지도 않음 */
+const dataCol='data';let unsubData=null;
 const ITEMS=()=>fdb.collection('households').doc('main').collection(dataCol);
 function showLogin(m){$('#login').classList.remove('hide');$('#lmsg').textContent=m||''}
 const offs=[];/* 로그아웃 때 끌 것들 */
-let loaded=false,bkInit=false,bkSet={auto:true,hours:6,keep:30,last:0};
+let loaded=false,bkInit=false,bkSet={auto:true,keep:30,last:0};
 const META=()=>fdb.collection('households').doc('main').collection('meta').doc('backup');
 const BKS=()=>fdb.collection('households').doc('main').collection('backups');
 const snapData=()=>{const o={};Object.keys(D).forEach(k=>{if(k[0]!=='p')o[k]=D[k]});return o};
 const fdt=t=>{const d=new Date(t);return d.getFullYear()+'.'+P(d.getMonth()+1)+'.'+P(d.getDate())+' '+P(d.getHours())+':'+P(d.getMinutes())};
-function dlJson(str,name){const u=URL.createObjectURL(new Blob([str],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function dlFile(str,name,mime='application/json'){const u=URL.createObjectURL(new Blob([str],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 async function bulk(sets,dels){const ops=[...sets.map(([k,v])=>b=>b.set(ITEMS().doc(k),v)),...dels.map(k=>b=>b.delete(ITEMS().doc(k)))];for(let i=0;i<ops.length;i+=400){const bt=fdb.batch();ops.slice(i,i+400).forEach(f=>f(bt));await bt.commit()}}
 /* 백업 저장(v11.45): Firestore 문서 1개는 1MiB(한글 1글자=3바이트)까지라, 크면 조각 문서로 나눠 저장.
    작을 때: 예전처럼 문서 1개(data). 클 때: 머리 문서 {t,kind,ver,n,np:조각 수,pb:조각 id 앞부분,len:전체 글자 수} + 조각 문서 {s} (id = pb_0, pb_1 …).
@@ -46,20 +46,20 @@ async function autoCheck(){if(bkBusy||!col||!loaded||!bkSet.auto)return;const da
 /* 위쪽 '확인할 것': 백업 실패. 그 뒤에 성공한 백업이 있으면(다른 기기 포함) 안 보임 */
 function rBkAl(){if(!loaded||!bkErr||bkSet.last>bkErr.at)return;const w=mk('div','alert'),r=mk('div','arow'),s=mk('span','','마지막 백업 '+(bkSet.last?fdt(bkSet.last):'없음')),b=mk('button','','다시 백업');w.appendChild(mk('b','','⚠ 백업이 저장되지 않았어요'));s.appendChild(mk('small','',fdt(bkErr.at)+' 실패 ('+bkErr.m+')'));
  b.onclick=async()=>{b.disabled=true;b.textContent='백업 중…';try{if(await makeBackup('manual'))toast('백업했어요.')}catch(e){toast('이번에도 저장하지 못했어요.')}};r.append(s,b);w.appendChild(r);$('#alerts').appendChild(w)}
-function loadMeta(){offs.push(META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,hours:m.hours||6,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkhrs').value=String(bkSet.hours);$('#bkkeep').value=String(bkSet.keep);
+function loadMeta(){offs.push(META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkkeep').value=String(bkSet.keep);
  $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';if(bkErr)render();autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'}))}
 async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='정말 복원?';btn.style.color='var(--warn)';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='복원';btn.style.color=''},4000);return}
  delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
  try{$('#setm').textContent='복원 중…';const o=JSON.parse(await bkData(b));await makeBackup('pre');await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
 function loadList(){offs.push(BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
  bkHeads={};s.docs.forEach(d=>{const b=bkHeads[d.id]=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
-  sv.onclick=async()=>{try{dlJson(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{}))}
+  sv.onclick=async()=>{try{dlFile(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{}))}
 $('#bkauto').onchange=()=>META().set({auto:$('#bkauto').checked},{merge:true});
 $('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value},{merge:true});
 setInterval(autoCheck,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});
 $('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';let ok=false;try{ok=await makeBackup('manual')}catch(e){}$('#setm').textContent=ok?'지금 백업했어요.':'백업하지 못했어요.'};
-$('#expb').onclick=()=>dlJson(JSON.stringify(D),'home-backup-'+TD()+'.json');
+$('#expb').onclick=()=>dlFile(JSON.stringify(D),'home-backup-'+TD()+'.json');
 $('#impb').onclick=()=>$('#impf').click();
 /* 11.76 이 앱의 백업 파일이 맞는지 먼저 확인(엉뚱한 파일을 넣으면 이상한 자료가 섞임). err=불러오지 않음, bad=몇 건만 이상하면 그것만 빼고 불러옴 */
 function bkCheck(o){const no={err:'우리집 관리 백업 파일이 아니에요.',bad:[]};if(!o||typeof o!=='object'||Array.isArray(o))return no;
@@ -181,7 +181,7 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
  /* 11.63 일부만 포인트로 낸 달: 카드로 나간 나머지 금액의 알림이면 그 달 확인에 합침 */C.forEach(o=>{const c=cfV(o.id,o.ym);if(c&&c.pt>0&&c.a>0){o.a=c.a;o.pt=ptWait(c)}});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
  // 네이버·쿠팡처럼 여러 가지를 사는 곳은 이름이 맞아도 금액이 비슷할 때만(네이버멤버십 ↔ 네이버 장보기)
- const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)&&(!askShop(shop)||amtNear(o.a,r.amt))),A0=C.filter(o=>!N.includes(o)&&o.gap<=(o.vx?1:5)&&o.a===r.amt&&(local?!o.pc:!!o.pc&&(!co||itCo(D[o.pc])===co))&&(o.kin=fxKin(o,shop,local))!=='n');// 손으로 적은 현금 항목은 금액이 겹치기 쉬워 같은 날·하루 차이만
+ const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)&&(!askShop(shop)||amtNear(o.a,r.amt))),A0=C.filter(o=>!N.includes(o)&&o.gap<=(o.vx?1:5)&&o.a===r.amt&&(local||r.bk?!o.pc&&!(r.bk&&!o.vx&&lpOf(o.x,o.ym)):!!o.pc&&(!co||itCo(D[o.pc])===co))&&(o.kin=fxKin(o,shop,local))!=='n');// 손으로 적은 현금 항목은 금액이 겹치기 쉬워 같은 날·하루 차이만
  // 11.75 이름은 같아도 금액이 2배 넘게 많거나 1/3도 안 되면 다른 결제일 수 있어 물어봄(관리비처럼 매달 다른 것은 빼고)
  const far=o=>!o.x.va&&o.a>0&&(r.amt>o.a*2||r.amt<o.a/3),nSort=(a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap;
  // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
@@ -189,8 +189,10 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
  // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
  const L=[...N.filter(o=>!far(o)).sort(nSort),...A.sort((a,b)=>a.gap-b.gap),...N.filter(far).sort(nSort)];if(!L.length)return null;
  const sure=o=>N.includes(o)?!far(o)&&(!askShop(shop)||o.a===r.amt):o.kin==='y'&&(!local||!o.vx&&lpOf(o.x,o.ym))||!o.vx&&fxKnew(o.id,shop,o.ym);
+ // 11.83 직접 확정한 관리비(va)와 이름·금액이 같은 알림은 같은 결제(확정한 날과 알림 날이 달라도). 금액이 다르면 새 지출로 넣고 물어봄
+ const handVa=o=>{const c=cfV(o.id,o.ym);return!!o.x.va&&cfHand(c)&&N.includes(o)},hv=L.find(o=>handVa(o)&&cfV(o.id,o.ym).a===r.amt);if(hv)return{dup:true,hand:true,o:hv};
  const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&!o.pt&&!cfHand(c)&&c.d===date&&(c.a==null||c.a===r.amt)&&(N.includes(o)||!c.s||twShop(c.s,shop))});if(dup)return{dup:true,o:dup};
- const o=L.find(o=>{const c=cfV(o.id,o.ym);return o.pt?o.a===r.amt:!c||cfHand(c)&&!o.x.va&&amtNear(c.a,r.amt)});return o?{o,ym:o.ym,ask:!sure(o)}:null}
+ const o=L.find(o=>{const c=cfV(o.id,o.ym);return o.pt?o.a===r.amt:!c||cfHand(c)&&(!o.x.va||handVa(o))&&amtNear(c.a,r.amt)});return o?{o,ym:o.ym,ask:!sure(o)||handVa(o)}:null}
 // 취소 알림: 결제 확인으로만 남은 건(새 지출이 없음)이면 그 확인을 지움
 function cfUndo(amt,shop,date){const L=[];for(const m of [date.slice(0,7),prevYm(date.slice(0,7)),ymAdd(date.slice(0,7),1)])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)L.push([i,m,Math.abs(dd(c.d,date))])}return L.sort((a,b)=>a[2]-b[2])[0]||null}
 // 11.48 문자는 한 건씩 차례로 처리(두 폰 문자가 같이 쌓여 있을 때 서로 못 보고 둘 다 넣는 것 막기)
@@ -276,6 +278,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+ic+')'));return}
   if(adHard(m.text)){await d.ref.delete();return}
   {const q=noPay(m.text);if(q==='x'){await d.ref.delete();toast(NPMSG);return}if(q)return hold(q)}
+  {const q=tossOf(m.text);if(q&&!q.bk){await d.ref.delete();toast('토스로 낸 카드 결제는 카드사 알림으로 넣어요. 토스 알림은 넣지 않았어요.');return}}
   if(adSoft(m.text))return hold('광고·안내 문자 같아요 (결제면 "거래로 추가")');
   {const bl=parseBill(m.text);if(bl&&!bl.co)bl.co=m.src==='sms'?smsCo(m.text):m.src==='kakao'?'ss':'';if(bl){const o=applyBill(bl);if(o.why)return hold('결제예정 문자: '+o.why);await d.ref.delete();toast(billMsg(o,bl));return}}
   /* 11.59 해외결제(외화): 원화 금액을 모르니 위쪽 알림에서 넣게 함. 이미 넣은 결제의 같은 문자(두 번째 폰)는 버리고, 취소는 짝이 하나면 지움 */
@@ -297,20 +300,21 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
    return hold(CXWHY)}
   if(r.time){const z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(okKey(date,r.amt,shop,r.time))){await d.ref.delete();return}}
+  const lp=LOCALPAY.test(m.text||''),pay={card:!lp&&!r.bk,...(lp?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})};
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
-  {const h=fxHit(r,shop,date,LOCALPAY.test(m.text||''));if(h&&h.dup){await d.ref.delete();return}
-   if(h&&!h.ask){const o=h.o,ym=h.ym,local=LOCALPAY.test(m.text||''),ci=local||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
+  {const h=fxHit(r,shop,date,lp);if(h&&h.dup){await d.ref.delete();return}
+   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
   // 11.43 같은 날·금액·사용처라도 '같은 알림'(twSame)일 때만 버림 — 시각이 다르면 다른 결제라 따로 넣음(5분 이내면 위쪽 '중복 결제 의심' 알림에서 확인)
   const dup=by('t').some(k=>{const x=D[k];return!x.hb&&oAmt(x)===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
-  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),...(LOCALPAY.test(m.text||'')?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
+  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
    if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':cat));return}}
   let added=false;
   let nid='',nd=null;await fdb.runTransaction(async tx=>{let id=tid;const ex=await tx.get(ITEMS().doc(id));added=!dup;if(added&&ex.exists){if(twSame(ex.data(),m.text))added=false;else{id=tid+'_'+(r.time||'').replace(':','')+'_'+(r.cum||0);added=!(await tx.get(ITEMS().doc(id))).exists}}
-   nid=id;if(added)tx.set(ITEMS().doc(id),nd={type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,card:!LOCALPAY.test(m.text||''),...(LOCALPAY.test(m.text||'')?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})});tx.delete(d.ref)});
+   nid=id;if(added)tx.set(ITEMS().doc(id),nd={type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay});tx.delete(d.ref)});
   if(added&&!D[nid])D[nid]=nd;/* 11.48 서버에서 돌아오기 전에 다음 문자가 비교할 수 있게 */
   if(added)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':cat))}
  catch(e){if(netErr(e)){inbRetry(d.ref);return}hold(ERRWHY+': '+e.message)}
@@ -348,14 +352,13 @@ $('#intest').onclick=async()=>{const u=relayUrl('test','test'),st=$('#inkeyi');
  if(!u){st.textContent='❗ 중계 주소를 입력하고 "저장"을 누른 뒤, 수신 키가 있는지 확인해 주세요. (위쪽 상태가 "연결 준비됨"이 되어야 해요)';toast('중계 주소와 수신 키를 먼저 저장해 주세요.');return}
  st.textContent='⏳ 테스트를 보내는 중이에요… (최대 15초)';
  try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'연결 테스트'})}catch(e){st.textContent='❗ 보내지 못했어요: '+e.message+' · 인터넷 연결과 중계 주소를 확인해 주세요.';return}
- clearTimeout(tW);tW=setTimeout(()=>{st.textContent='❌ 테스트가 앱까지 오지 않았어요. ① 중계 주소를 브라우저에서 열어 "relay ready"가 나오는지 ② Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 ③ Apps Script 속성 RELAY_KEY가 있다면 이 앱의 수신 키와 같은지 확인해 주세요.'},15000)};
+ clearTimeout(tW);tW=setTimeout(()=>{st.textContent='❌ 테스트가 앱까지 오지 않았어요. ① 중계 주소를 브라우저에서 열어 "relay ready"가 나오는지 ② Firebase 콘솔의 Firestore 규칙이 그대로인지 ③ Apps Script 속성 RELAY_KEY가 있다면 이 앱의 수신 키와 같은지 확인해 주세요.'},15000)};
 /* calendar export (.ics) so the phone calendar app can alert */
-function dlFile(str,name,mime){const u=URL.createObjectURL(new Blob([str],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const icsEsc=t=>String(t||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');
 const icsD=d=>d.replace(/-/g,'');
-function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//home-app//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:우리집 관리'];let n=0;
+function buildIcs(){const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//home-app//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:우리집 관리'];let n=0;
  /* 11.71 시간을 적은 일정(e.tm)은 그 시각부터 1시간, 1시간 전 알림. 나머지는 예전처럼 종일 */if(by('e').some(i=>D[i].tm))L.push('BEGIN:VTIMEZONE','TZID:Asia/Seoul','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:+0900','TZOFFSETTO:+0900','TZNAME:KST','END:STANDARD','END:VTIMEZONE');
- by('e').forEach(id=>{const e=D[id];if(onlyKey&&!e.key)return;n++;
+ by('e').forEach(id=>{const e=D[id];n++;
   const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);const tm=e.tm&&e.tm.split(':').map(Number),at=(d,h=0)=>{const x=prs(d);x.setHours(tm[0]+h,tm[1]);return icsD(ymd(x))+'T'+P(x.getHours())+P(x.getMinutes())+'00'},TZ=';TZID=Asia/Seoul:';
   L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),...(tm?['DTSTART'+TZ+at(e.start),'DTEND'+TZ+at(e.start,1)]:['DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd))]));
   if(e.type==='repeat'&&e.unit==='lyear'){const R=[];for(let k=1;k<40;k++){const x=stepE(e,k);if(!x)break;R.push(tm?at(x):icsD(x))}if(R.length)L.push('RDATE'+(tm?TZ:';VALUE=DATE:')+R.join(','))}
@@ -364,24 +367,15 @@ function buildIcs(onlyKey){const now=new Date().toISOString().replace(/[-:]/g,''
   if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT'+(tm?900+tm[0]*60+tm[1]+'M':'15H'),'END:VALARM');
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+(tm?'-PT1H':'PT9H'),'END:VALARM','END:VEVENT')});
  L.push('END:VCALENDAR');return{text:L.join('\r\n')+'\r\n',n}}
-$('#icsb').onclick=()=>{const r=buildIcs(false);if(!r.n){toast('내보낼 일정이 없어요.');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
-const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firestore 규칙(최신 firestore-rules.txt)이 게시됐는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
-async function pickCol(){const root=fdb.collection('households').doc('main');let nd=0,ni=0,err=null;
- try{nd=(await root.collection('data').limit(1).get()).size}catch(e){err=e}
- try{ni=(await root.collection('items').limit(1).get()).size}catch(e){err=err||e}
- if(err&&!nd&&!ni)throw err;
- otherCol='';otherN=0;
- if(nd){dataCol='data'/* v10.27: 예전 items 자료는 더 이상 불러오지 않음(지우지는 않음) */}
- else if(ni){dataCol='items'}
- else dataCol='data'}
+$('#icsb').onclick=()=>{const r=buildIcs();if(!r.n){toast('내보낼 일정이 없어요.');return}dlFile(r.text,'home-schedule-'+TD()+'.ics','text/calendar');toast(r.n+'개 일정을 파일로 만들었어요.')};
+const inkErr=e=>{$('#inkeyi').textContent='❌ 저장하지 못했어요 ('+(e.code||e.message)+'). Firebase 콘솔 → Firestore → 규칙에서 이 계정이 허용돼 있는지 확인해 주세요.';toast('저장 실패: '+(e.code||e.message))};
 $('#dbck').onclick=async()=>{const R=$('#dbres');R.innerHTML='점검 중…';const root=fdb.collection('households').doc('main'),L=[];
  for(const c of ['data','items','backups','inbox']){try{const q=await root.collection(c).limit(500).get({source:'server'});const n=c==='backups'?q.docs.filter(d=>d.data().t).length:q.size;L.push(c+': '+n+'건'+(q.size?' · 항목 예: '+q.docs.slice(0,3).map(d=>d.id).join(', '):''))}catch(e){L.push(c+': 읽기 실패 ('+(e.code||e.message)+')')}}
  for(const d of ['backup','schema','inbox']){try{const q=await root.collection('meta').doc(d).get({source:'server'}),m=q.exists?q.data():{};
   L.push('meta/'+d+': '+(q.exists?'서버에 있음':'서버에 없음')+(d==='inbox'?' · 수신 키 '+(m.key?'저장됨':'없음')+' · 중계 주소 '+(m.relay?'저장됨':'없음'):''))}catch(e){L.push('meta/'+d+': 읽기 실패 ('+(e.code||e.message)+')')}}
  L.push('앱이 지금 쓰는 데이터 위치: households/main/'+dataCol+' ('+Object.keys(D).length+'건 불러옴)');
  {let b={};try{b=JSON.parse(localStorage.getItem('boot')||'{}')}catch(e){}const sec=x=>x==null?'-':(x/1000).toFixed(1)+'초';L.push('지난 접속 시간: 버전 확인 '+sec(b.ver)+' · 로그인 확인 '+sec(b.auth)+' · 자료 도착 '+sec(b.data)+(b.v?' (v'+b.v+')':''))}
- {const v=cspLog();L.push('보안 설정(CSP)이 막은 것: '+(v.length?v.map(x=>x.at.slice(5,16).replace('T',' ')+' '+x.d+' ← '+x.u).join(' / '):'없음'))}
- L.push('→ 수신 키가 "없음"이면 Firestore 규칙(firestore-rules.txt)을 게시한 뒤 "수신 키 만들기"를 다시 누르세요.');
+ L.push('→ 수신 키가 "없음"이면 Firebase 콘솔의 Firestore 규칙을 확인한 뒤 "수신 키 만들기"를 다시 누르세요.');
  R.innerHTML='';L.forEach(x=>R.appendChild(mk('div','',x)))};
 
 /* 매번 분류를 확인할 사용처 (v10.0) — 바꿀 때만 저장 */

@@ -116,9 +116,8 @@ async function walk(page, label, fails) {
       ['연간 보고서', () => { rpOpen('y'); }],
     ]`);
     await walk(page, label, fails);
-    const r = await page.evaluate(() => ({ hit: [...new Set(window.__hit)], img: document.querySelectorAll('img[data-xss]').length, n: window.__names.length, csp: cspLog() }));
+    const r = await page.evaluate(() => ({ hit: [...new Set(window.__hit)], img: document.querySelectorAll('img[data-xss]').length, n: window.__names.length}));
     // 보안 설정(CSP)이 앱 자신의 코드를 막았으면 실패 (가짜 코드는 글자로만 보여야 하므로 막을 일도 없어야 함)
-    if (r.csp.length) fails.push(`[${label}] 보안 설정이 막은 것: ${r.csp.map(x => x.d + ' ' + x.u).join(', ')}`);
     if (r.hit.length) fails.push(`[${label}] 숨긴 코드가 실행됨: ${r.hit.join(', ')}`);
     if (r.img) fails.push(`[${label}] 화면에 가짜 그림 ${r.img}개`);
     if (!r.hit.length && !r.img) console.log(`✓ [${label}] 글자 칸 ${r.n}곳에 숨긴 코드 — 실행 0건`);

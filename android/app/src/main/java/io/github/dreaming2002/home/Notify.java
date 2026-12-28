@@ -74,7 +74,7 @@ final class Notify {
         try { nm.notify(PUSH + tag, 1, n); return true; } catch (SecurityException e) { return false; }
     }
 
-    /** "📩 스타벅스 5,000원" / "💰 청주도시공사 3,000,000원" (가족 폰 알림 제목에도 씀) */
+    /** "📩 스타벅스 5,000원" / "💰 회사 1,000,000원" (가족 폰 알림 제목에도 씀) */
     static String head(String src, String text) {
         String amt = amount(text), shop = shop(text);
         return ("bank".equals(src) ? "💰 " : "📩 ") + (shop.isEmpty() ? Relay.name(src) : shop) + (amt.isEmpty() ? "" : " " + amt);

@@ -22,14 +22,43 @@ let memoM=null,memoN=0;
 const memo=(k,f)=>{if(!memoM)return f();if(!memoM.has(k)){const v=f();memoM.set(k,v);return v}return memoM.get(k)};
 function memoRun(f){if(!memoN++)memoM=new Map();try{return f()}finally{if(!--memoN)memoM=null}}
 const by=p=>memo(p,()=>Object.keys(D).filter(i=>i[0]===p)).slice();
-function persist(id,doc){if(doc)D[id]=doc;else delete D[id];if(memoM)memoM.clear();
- if(col)svGo(id,()=>doc?col.doc(id).set(doc):col.doc(id).delete(),doc);
- else{try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}}render()}
+/* 11.84 바뀐 칸만 저장: 예전엔 문서를 통째로 덮어써서, 두 폰이 같은 항목의 다른 칸을 고치면 먼저 고친 것이 조용히 사라졌음.
+   base = 서버에서 받은 마지막 내용(문서 id → {s:스냅샷} 또는 {o:내용}), shB = 입력창을 연 때의 base(입력창이 열려 있는 사이 다른 기기가 고친 칸을 옛 값으로 되돌리지 않게).
+   바뀐 칸은 한 단계 안쪽(cf['2027-01'], bl[..] 등)까지 나눠 보고, 배열은 통째로. 이 기기엔 아직 없던 묶음(cf 등)도 안쪽 칸만 보냄 — 그 사이 다른 폰이 먼저 만들었을 수 있음 */
+const base=new Map();let shB=null;
+const isMap=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function same(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ const K=o=>Object.keys(o).filter(k=>o[k]!==undefined),A=K(a);return A.length===K(b).length&&A.every(k=>same(a[k],b[k]))}
+const baseOf=(M,id)=>{const e=M&&M.get(id);return e?e.o||(e.o=e.s.data()):null};
+/* was=고치기 시작한 때, now=지금 서버 내용, doc=저장할 내용 → u:{칸 이름:값, undefined면 지움}, m:합친 내용, hit:다른 기기도 같은 칸을 고쳤음 */
+function svDiff(was,now,doc){const u={},m={...now};let hit=false;
+ const each=(w,n,d,put)=>new Set([...Object.keys(w),...Object.keys(n),...Object.keys(d)]).forEach(k=>{if(same(d[k],n[k])||same(d[k],w[k]))return;put(k,d[k],w[k],n[k])});
+ const set=(o,k,v)=>{if(v===undefined)delete o[k];else o[k]=v};
+ each(was,now,doc,(k,d,w,n)=>{
+  if(!isMap(d)||!(isMap(n)||n===undefined&&Object.keys(d).length)){if(!same(w,n))hit=true;u[k]=d;set(m,k,d);return}
+  const mm={...n},uu={};let whole=false;
+  each(isMap(w)?w:{},n||{},d,(q,a,b,c)=>{if(!same(b,c))hit=true;if(!q||/[.~*\/\[\]]/.test(q))whole=true;uu[k+'.'+q]=a;set(mm,q,a)});
+  if(whole)u[k]=mm;else Object.assign(u,uu);m[k]=mm});
+ return{u,m,hit}}
+/* 한 번에 저장(가입현황 ↔ 가계부 ↔ 일정처럼 같이 바뀌는 것)은 한 묶음으로 보내 일부만 저장되는 일이 없게 */
+let svB=null;
+function svAdd(id,op,doc){if(!svB){const B=svB={ops:[]};B.p=new Promise((ok,no)=>queueMicrotask(()=>{svB=null;try{const bt=fdb.batch();B.ops.forEach(f=>f(bt));bt.commit().then(ok,no)}catch(e){no(e)}}))}
+ const B=svB;B.ops.push(op);svGo(id,()=>B.p,doc)}
+function persist(id,doc){if(memoM)memoM.clear();const now=baseOf(base,id);
+ if(!col){if(doc)D[id]=doc;else delete D[id];try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render();return}
+ const ref=col.doc(id),cp=x=>JSON.parse(JSON.stringify(x)),keep=M=>{if(M)M.set(id,{o:cp(D[id])})};
+ if(!doc){delete D[id];base.delete(id);if(shB)shB.delete(id);svAdd(id,b=>b.delete(ref))}
+ else if(!now){const c=cp(doc);D[id]=doc;keep(base);keep(shB);svAdd(id,b=>b.set(ref,c),doc)}
+ else{const was=baseOf(shB,id)||now,{u,m,hit}=svDiff(was,now,doc),K=Object.keys(u);K.forEach(k=>{if(u[k]!==undefined)u[k]=cp(u[k])});D[id]=m;keep(base);
+  if(shB){const o=cp(was);K.forEach(k=>{const i=k.indexOf('.'),a=i<0?o:o[k.slice(0,i)]=isMap(o[k.slice(0,i)])?o[k.slice(0,i)]:{},q=k.slice(i+1);if(u[k]===undefined)delete a[q];else a[q]=cp(u[k])});shB.set(id,{o})}
+  if(K.length)svAdd(id,b=>b.update(ref,Object.fromEntries(K.map(k=>[k,u[k]===undefined?firebase.firestore.FieldValue.delete():u[k]]))),m);
+  if(hit)setTimeout(()=>toast('다른 기기에서도 같은 칸을 고쳤어요. 방금 적은 값으로 저장했어요.'),2700)}
+ render()}
 /* 11.70 저장 상태 띠(#net): 인터넷이 끊겨도, 하루 저장 한도를 넘겨도 Firestore는 오류 없이 답만 기다림(이 기기에 적어 두고 연결되면 보냄)
    → 답을 못 받은 저장(svQ)을 세어 끊겼으면 바로, 아니면 10초 뒤 화면 위에 보임. 서버가 거절한 저장(svErr)은 화면에서도 되돌아가므로 '닫기'를 누를 때까지 알림 */
 const svQ=new Map(),SVW=1e4;let svErr=null,svLocal=true,netAt=0,netN=0;// svLocal=이 기기에 적어 둘 수 있음, netAt=다시 연결된 때, netN=띠에 보여 준 건수
 function svGo(id,f,doc){const k={t:Date.now()};let p;svQ.set(id,k);try{p=f()}catch(e){p=Promise.reject(e)}
- p.catch(e=>{if(id!=='zVer')svErr={n:doc&&(doc.title||doc.shop||doc.nm)||'',m:e.code||e.message}}).then(()=>{if(svQ.get(id)===k)svQ.delete(id);rNet()});
+ p.catch(e=>{if(id!=='zVer')svErr={n:doc&&(doc.title||doc.shop||doc.nm)||'',m:e.code==='not-found'?'다른 기기에서 지운 항목이에요':e.code||e.message}}).then(()=>{if(svQ.get(id)===k)svQ.delete(id);rNet()});
  rNet();setTimeout(rNet,SVW+50)}
 /* 지난번에 끊긴 채 닫아서 아직 못 보낸 것도 이어서 셈(보내는 일은 Firestore가 알아서 함) */
 function svOld(s){const W=s.docs.filter(d=>d.metadata&&d.metadata.hasPendingWrites);if(!W.length)return;const p=fdb.waitForPendingWrites();W.forEach(d=>svGo(d.id,()=>p))}
@@ -51,7 +80,11 @@ function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains
  if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
 function render(){memoRun(draw)}
-function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}tapAll()}
+/* 11.84 누를 수 있는 줄·그림(div)도 키보드(탭·엔터·스페이스)와 화면 읽어 주기로 쓸 수 있게 */
+const TAPS='.tli,.ovr,#cimg,.kdy,.kdr,.unr';
+function tapAll(){$$(TAPS).forEach(e=>{if(!e.onclick||e.tabIndex>=0)return;e.tabIndex=0;if(!e.querySelector('button,select,input'))e.setAttribute('role','button')})}
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches(TAPS)&&t.onclick){e.preventDefault();t.click()}});
 /* 확인할 것 한 줄로 묶기(v10.15): 위쪽 알림 상자들을 '확인할 것 N건' 한 줄로 접어 두고, 누르면 펼침 */
 let alOpen=false;
 function alFold(){const A=$('#alerts');A.querySelectorAll(':scope>.alsum').forEach(x=>x.remove());const L=[...A.querySelectorAll(':scope>.alert:not(.upd)')];
