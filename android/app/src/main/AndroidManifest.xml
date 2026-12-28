@@ -70,6 +70,15 @@
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 
+        <!-- 11.82 일정·보고서·가족 결제 알림을 앱이 직접 받음 -->
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- 웹앱의 ★주요 일정 알림을 이 앱 이름으로 표시 -->
         <service
             android:name="com.google.androidbrowserhelper.trusted.DelegationService"

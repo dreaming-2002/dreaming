@@ -1,4 +1,4 @@
-/* 우리집 관리 — 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~ (v10.74~ 전체 일정도 보냄, v11.70~ 방학처럼 긴 일정은 시작하는 날까지만 알림, v11.71~ 일정에 적은 시간도 같이 보여 줌)
+/* 우리집 관리 — 일정 알림 발송 (Google Apps Script)  · 앱 v9.6~ (v10.74~ 전체 일정도 보냄, v11.70~ 방학처럼 긴 일정은 시작하는 날까지만 알림, v11.71~ 일정에 적은 시간도 같이 보여 줌, v11.82~ 휴대폰 앱이 직접 받음)
  *
  * 하는 일: 매시간 깨어나서, 앱 설정(주요 일정 알림)의 "알림 시각"이 되면 하루 한 번
  *          일정(앱 설정에 따라 전체 일정 또는 ★ 주요 일정만) 중 "1주 전·1일 전…"에 해당하는 일정을 찾아 등록된 휴대폰으로 알림(FCM)을 보냅니다.
@@ -87,17 +87,41 @@ function doPost(e) {
   const out = t => ContentService.createTextOutput(t);
   let q = {};
   try { q = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return out('bad'); }
-  if (!q.key || !q.title) return out('bad');
+  const app = q.op === 'app'; // v11.82 휴대폰 앱의 알림 등록
+  if (!q.key || (!app && !q.title)) return out('bad');
   const m = api(BASE + '/meta/inbox');
   if (m.code !== 200 || val((m.body.fields || {}).key) !== String(q.key)) return out('key');
+  if (app) return out(regApp(q));
   const P = PropertiesService.getScriptProperties(), today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   const cnt = P.getProperty('PAYCNT') || '', n = cnt.startsWith(today + ':') ? +cnt.split(':')[1] : 0;
   if (n >= 300) return out('limit');
   P.setProperty('PAYCNT', today + ':' + (n + 1));
   const c = loadCfg(), tk = {};
-  Object.keys(c.cfg.tk).forEach(dev => { const x = c.cfg.tk[dev]; if (dev !== q.dev && x && /갤럭시|안드로이드|아이폰/.test(x.nm || '')) tk[dev] = x; });
+  // 보낸 폰은 뺌: 그 폰의 앱(app)·브라우저(dev), 그 앱에 묶인 브라우저들(w)
+  const all = c.cfg.tk, has = (x, d) => !!d && !!x && (x.w || []).indexOf(d) >= 0;
+  Object.keys(all).forEach(dev => {
+    const x = all[dev]; if (!x || !/갤럭시|안드로이드|아이폰/.test(x.nm || '')) return;
+    if (dev === q.dev || dev === q.app || has(x, q.dev) || has(all[q.app], dev)) return;
+    tk[dev] = x;
+  });
   const r = sendAll({ col: c.col, cfg: { tk } }, String(q.title).slice(0, 80), String(q.body || '').slice(0, 200), 'pay-' + Date.now());
   return out('ok ' + r.ok);
+}
+
+/* v11.82 휴대폰 앱이 알림을 직접 받게 등록: {"op":"app","key","app":앱 id,"w":[그 폰의 브라우저 id],"t":FCM 토큰(빈칸=그만 받기),"nm"}
+   → zNtf.tk[앱 id]={t,nm,at,app:true,w}. 바뀐 것이 있을 때만 저장 */
+function regApp(q) {
+  const id = String(q.app || ''), t = String(q.t || '');
+  if (!/^a[0-9a-z]{6,20}$/.test(id) || t.length > 1000) return 'bad app';
+  const c = loadCfg(), old = c.cfg.tk[id], url = BASE + '/' + c.col + '/zNtf?updateMask.fieldPaths=tk.' + id;
+  if (!t) { if (old) api(url, { method: 'patch', payload: { fields: {} } }); return 'ok app off'; }
+  const w = ((old && old.w) || []).slice();
+  (Array.isArray(q.w) ? q.w : []).forEach(d => { d = String(d); if (/^d[0-9a-z]{1,30}$/.test(d) && w.indexOf(d) < 0 && w.length < 10) w.push(d); });
+  if (old && old.t === t && (old.w || []).length === w.length) return 'ok app';
+  const s = v => ({ stringValue: v });
+  const x = { mapValue: { fields: { t: s(t), nm: s(String(q.nm || '갤럭시 앱').slice(0, 20)), at: s(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')), app: { booleanValue: true }, w: { arrayValue: { values: w.map(s) } } } } };
+  const r = api(url, { method: 'patch', payload: { fields: { tk: { mapValue: { fields: { [id]: x } } } } } });
+  return r.code === 200 ? 'ok app' : 'error ' + r.code;
 }
 
 /* ── 이하 내부 동작 ── */
@@ -224,18 +248,22 @@ function dueEvents(col, today, days, all) {
 }
 
 // 등록된 모든 기기로 보내기. 더 이상 없는 기기(앱 삭제 등)는 목록에서 자동 정리
+// v11.82: 휴대폰 앱에 먼저 보내고, 앱이 받은 폰의 브라우저(w)로는 안 보냄. 앱으로 못 보냈으면 예전처럼 브라우저로 → 알림이 끊기지 않음
 function sendAll(c, title, body, tag, url) {
   let ok = 0, fail = 0;
-  Object.keys(c.cfg.tk).forEach(dev => {
-    const t = c.cfg.tk[dev] && c.cfg.tk[dev].t; if (!t) return;
+  const tk = c.cfg.tk, done = {};
+  Object.keys(tk).sort((a, b) => (tk[b] && tk[b].app ? 1 : 0) - (tk[a] && tk[a].app ? 1 : 0)).forEach(dev => {
+    const x = tk[dev], t = x && x.t; if (!t || done[dev]) return;
+    // 웹 알림 꼬리표 끝의 ~기기id: 휴대폰 앱이 '이 브라우저도 이 폰에 있음'을 알아보는 표시
+    const data = { title, body, tag: x.app ? tag : tag + '~' + dev, url: url || './' };
     let r;
     try {
       r = api('https://fcm.googleapis.com/v1/projects/' + PROJECT + '/messages:send', {
         method: 'post',
-        payload: { message: { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data: { title, body, tag, url: url || './' } } } }
+        payload: { message: x.app ? { token: t, data, android: { priority: 'HIGH', ttl: '86400s' } } : { token: t, webpush: { headers: { TTL: '86400', Urgency: 'high' }, data } } }
       });
     } catch (x) { fail++; Logger.log('보내기 실패(' + (c.cfg.tk[dev].nm || dev) + '): ' + x); return; } // 한 대가 실패해도 나머지 기기는 계속 보냄
-    if (r.code === 200) { ok++; return; }
+    if (r.code === 200) { ok++; if (x.app) (x.w || []).forEach(d => { done[d] = 1; }); return; }
     fail++;
     const why = JSON.stringify(r.body);
     Logger.log('보내기 실패(' + (c.cfg.tk[dev].nm || dev) + '): ' + why);
