@@ -174,6 +174,9 @@ const fxKnew=(id,shop,ym)=>Object.keys((D[id]||{}).cf||{}).some(m=>{const c=D[id
 const amtNear=(a,b)=>Math.abs(a-b)<=Math.max(a,b)*.3;
 // 직접 '낸 것으로 표시'한 달(cfMan)은 나중에 온 실제 알림으로 바꿔 줌 → 표시한 날과 알림 날이 달라도 두 번 더해지지 않음
 const cfHand=c=>!!(c&&c.m&&!c.pt&&c.s==='직접 확인');
+/* 11.86 같은 날·같은 금액이 이미 확인됐어도 다른 결제인지(큰딸·작은딸 요금이 같을 때 두 번째가 빠지던 것): 시각이 5분 넘게 다르거나 누적금액이 딱 이번 금액만큼 차이 나면 다른 결제.
+   시각이 5분 안으로 다르면 같은 금액의 아직 안 낸 고정비(sib)가 있을 때만. 모르면 예전처럼 같은 알림 */
+const cfOth=(c,r,sib)=>{const g=c.h&&r.time?Math.abs(twMin(c.h)-twMin(r.time)):0,u=c.u&&r.cum;if(u&&c.u===r.cum&&g<=5)return false;return g>5||!!u&&Math.abs(c.u-r.cum)===r.amt||g>0&&!!sib};
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
@@ -186,12 +189,14 @@ function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=
  const far=o=>!o.x.va&&o.a>0&&(r.amt>o.a*2||r.amt<o.a/3),nSort=(a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap;
  // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
  const A=local&&A0.some(o=>!o.vx&&lpOf(o.x,o.ym))?A0.filter(o=>!o.vx&&lpOf(o.x,o.ym)):A0;
+ // 11.86 가게 이름을 아직 모르는데 업종이 같고 금액이 비슷하면(학원비가 오른 첫 달) 물어봄
+ const R=C.filter(o=>!o.vx&&!o.x.va&&!o.pt&&!N.includes(o)&&!A0.includes(o)&&o.gap<=5&&o.a!==r.amt&&amtNear(o.a,r.amt)&&!cfV(o.id,o.ym)&&(local?lpOf(o.x,o.ym):r.bk?!o.pc&&!lpOf(o.x,o.ym):!!o.pc&&(!co||itCo(D[o.pc])===co))&&fxKin(o,shop,local)==='y').map(o=>({...o,near:1})).sort(nSort);
  // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
- const L=[...N.filter(o=>!far(o)).sort(nSort),...A.sort((a,b)=>a.gap-b.gap),...N.filter(far).sort(nSort)];if(!L.length)return null;
- const sure=o=>N.includes(o)?!far(o)&&(!askShop(shop)||o.a===r.amt):o.kin==='y'&&(!local||!o.vx&&lpOf(o.x,o.ym))||!o.vx&&fxKnew(o.id,shop,o.ym);
+ const L=[...N.filter(o=>!far(o)).sort(nSort),...A.sort((a,b)=>a.gap-b.gap),...N.filter(far).sort(nSort),...R];if(!L.length)return null;
+ const sure=o=>o.near?false:N.includes(o)?!far(o)&&(!askShop(shop)||o.a===r.amt):o.kin==='y'&&(!local||!o.vx&&lpOf(o.x,o.ym))||!o.vx&&fxKnew(o.id,shop,o.ym);
  // 11.83 직접 확정한 관리비(va)와 이름·금액이 같은 알림은 같은 결제(확정한 날과 알림 날이 달라도). 금액이 다르면 새 지출로 넣고 물어봄
  const handVa=o=>{const c=cfV(o.id,o.ym);return!!o.x.va&&cfHand(c)&&N.includes(o)},hv=L.find(o=>handVa(o)&&cfV(o.id,o.ym).a===r.amt);if(hv)return{dup:true,hand:true,o:hv};
- const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&!o.pt&&!cfHand(c)&&c.d===date&&(c.a==null||c.a===r.amt)&&(N.includes(o)||!c.s||twShop(c.s,shop))});if(dup)return{dup:true,o:dup};
+ const dup=L.find(o=>{const c=cfV(o.id,o.ym);return c&&!o.pt&&!cfHand(c)&&c.d===date&&(c.a==null||c.a===r.amt)&&(N.includes(o)||!c.s||twShop(c.s,shop))&&!cfOth(c,r,L.some(k=>k.a===r.amt&&!cfV(k.id,k.ym)&&sure(k)))});if(dup)return{dup:true,o:dup};
  const o=L.find(o=>{const c=cfV(o.id,o.ym);return o.pt?o.a===r.amt:!c||cfHand(c)&&(!o.x.va||handVa(o))&&amtNear(c.a,r.amt)});return o?{o,ym:o.ym,ask:!sure(o)||handVa(o)}:null}
 // 취소 알림: 결제 확인으로만 남은 건(새 지출이 없음)이면 그 확인을 지움
 function cfUndo(amt,shop,date){const L=[];for(const m of [date.slice(0,7),prevYm(date.slice(0,7)),ymAdd(date.slice(0,7),1)])for(const i of [...by('f'),...by('m')]){const c=cfV(i,m);if(c&&c.a===amt&&(c.s||'')===shop&&Math.abs(dd(c.d,date))<=10)L.push([i,m,Math.abs(dd(c.d,date))])}return L.sort((a,b)=>a[2]-b[2])[0]||null}
@@ -233,7 +238,7 @@ let revDocs=[];
 const FXWHY='해외결제 문자예요. 원화 금액을 넣어 주세요',FXCX='해외결제 취소 문자예요. 원래 내역을 확인해 주세요',ERRWHY='처리 오류';
 function revAdd(text,refs,day){setView('led');lvw='d';openSheet('led');setPk('card');const q=frnOf(text);inbPend={refs,raw:String(text||'').slice(0,400),...(q?{frn:q.frn}:{})};$('#ptd').open=!q;$('#pt').value=text||'';if(day)$('#s').value=day;$('#prs').click()}
 function rRevAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};
- revDocs.forEach(d=>{const m=d.data(),w=m.why||'';if(w===CXWHY||w===CXBAD||w.startsWith('광고·안내'))return;const q=frnOf(m.text),k=q?[q.frn,q.shop,q.date,q.time,q.cancel].join('|'):kwN(unInv(m.text));(G[k]=G[k]||{m,q,refs:[]}).refs.push(d.ref)});
+ revDocs.forEach(d=>{const m=d.data(),w=m.why||'';if(w===CXWHY||w===CXBAD||w===WDASK||w.startsWith('광고·안내'))return;const q=frnOf(m.text),k=q?[q.frn,q.shop,q.date,q.time,q.cancel].join('|'):kwN(unInv(m.text));(G[k]=G[k]||{m,q,refs:[]}).refs.push(d.ref)});
  const L=Object.values(G);if(!L.length)return;const w=mk('div','alert rva');w.appendChild(mk('b','','📩 가계부에 못 넣은 문자 '+L.length+'건 · 확인해 주세요'));
  L.forEach(({m,q,refs})=>{const y=m.why||'',row=mk('div','arow'),s=mk('span','',q?'🌐 '+q.shop+' '+q.frn+(q.cancel?' 취소':''):unInv(m.text).replace(/\[Web발신\]/g,'').replace(/\s+/g,' ').trim().slice(0,70)||'(빈 문자)');
   s.appendChild(mk('small','',q?(q.date||inbDay(m)).slice(5).replace('-','/')+(q.time?' '+q.time:'')+' · '+(q.cancel?'가계부에 넣었다면 그 내역을 지워 주세요':'원화 금액을 넣어 주세요'):y));row.appendChild(s);
@@ -270,9 +275,10 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    // 11.20 보험료 통장 자동이체: 출금 알림에 보험사 이름이 있으면 그 보험 고정비에 결제 확인(✓)만 — 그 밖의 출금은 예전처럼 버림
    // 11.22 카드값 통장 출금('현대카드'·'KB카드' 등) → 그 카드 그 달 실제 결제금액(f.wd)
    if(isWdr(m.text)){const cw=parseCdW(m.text,day);if(cw){const o=applyWd(cw);if(o.why)return hold(o.why);await d.ref.delete();if(!o.dup)toast(wdMsg(o));return}}
-   if(isWdr(m.text)){const w=parseWdr(m.text);if(!w||!w.co.length){if(w&&/보험|생명|라이프|화재|손해|손보|해상|공제/.test(wN(m.text)))return hold('보험료 출금 같은데 어느 보험사인지 못 읽었어요');await d.ref.delete();return}/* 11.85 보험 글자가 있으면 버리지 않고 보여 줌 */const date=w.date||day,h=insHitW(w,date);
-    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
-    await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});toast(insWMsg(w,h));return}
+   if(isWdr(m.text)){const w=parseWdr(m.text),bk=async()=>{const dt=(w&&w.date)||day,h=w&&bkHit(m.text,dt);if(!h)return false;if(h.ask){await hold(WDASK);return true}if(!h.dup){const v=bkCf(h,h.o,dt);await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(h.o.id),{['cf.'+h.ym]:v});tx.delete(d.ref)});cfPut(h.o.id,h.ym,v);toast(bkMsg(h,h.o))}else await d.ref.delete();return true};/* 11.86 보험이 아니면 고정비 전체에서 찾음 */
+    if(!w||!w.co.length){if(await bk())return;if(w&&/보험|생명|라이프|화재|손해|손보|해상|공제/.test(wN(m.text)))return hold('보험료 출금 같은데 어느 보험사인지 못 읽었어요');await d.ref.delete();return}/* 11.85 보험 글자가 있으면 버리지 않고 보여 줌 */const date=w.date||day,h=insHitW(w,date);
+    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return await bk()||hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
+    await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});insUpd(w,date,h).forEach(u=>cfPut(...u));toast(insWMsg(w,h));return}
    const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    dp.date=dp.date||day;const r=incPick(dp,m.text),date=dp.date;if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+ic+')'));return}
@@ -303,8 +309,8 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
   const lp=LOCALPAY.test(m.text||''),pay={card:!lp&&!r.bk,...(lp?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})};
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,lp);if(h&&h.dup){await d.ref.delete();return}
-   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{})};
-    await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});
+   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{}),...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{})};
+    await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});cfPut(o.id,ym,v);
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
   // 11.43 같은 날·금액·사용처라도 '같은 알림'(twSame)일 때만 버림 — 시각이 다르면 다른 결제라 따로 넣음(5분 이내면 위쪽 '중복 결제 의심' 알림에서 확인)

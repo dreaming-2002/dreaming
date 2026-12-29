@@ -106,9 +106,10 @@ public class NotiService extends NotificationListenerService {
         try { handle(sbn, 0); } catch (Exception ignored) { }
     }
 
-    /** 보험료 통장 자동이체(웹 11.20)·카드값 출금(웹 11.22): 출금 알림은 보험사 이름이나 '카드'가 있을 때만 보냄 — 그 밖의 출금은 안 보냄.
+    /** 보험료(웹 11.20)·카드값(웹 11.22) 출금인지 — 이 모양이면 '가계부로 보냈어요'와 가족 폰 알림을 띄움.
+     *  웹 11.86(사용자 2026-12-29 '고정비 전체로'): 그 밖의 출금도 가계부로 보내지만(고정비와 맞춰 보고, 안 맞으면 웹이 지움) 알림은 띄우지 않음.
      *  웹 11.85: KB 지로출금은 보험사 이름 없이 '숫자+우+월'(넓은 숫자)로만 찍히는 곳이 있어 그 모양도 보냄 */
-    private static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드"
+    static final java.util.regex.Pattern INS = java.util.regex.Pattern.compile("메리츠|해상|현대해|현대백화|DB손|우체|화재|손해|손보|생명|라이프|보험|공제|라이나|AIA|처브|카드"
             + "|(?<![가-힣0-9０-９])[0-9０-９][\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９]?[\\s\u3000]*[0-9０-９][\\s\u3000]*우[\\s\u3000]*[0-9０-９]", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     /** from: 0 = 방금 온 알림(마지막 글만), 그 밖 = 놓친 것 찾기(남아 있는 글 모두, 이때 뒤에 온 것만 보냄) */
@@ -148,7 +149,7 @@ public class NotiService extends NotificationListenerService {
         if (msg && Prefs.on(this, "sms") && pay && (any || Prefs.hasAny(all, Prefs.smsWords(this)))) src = "sms";
         // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
         else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";
-        else if (bank && Prefs.on(this, "bank") && (all.contains("입금") || (all.contains("출금") && INS.matcher(all).find()))) src = "bank";
+        else if (bank && Prefs.on(this, "bank") && (all.contains("입금") || Notify.out("bank", all) && Notify.won(all) && !AD.matcher(all).find())) src = "bank";
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && pay && (any || Prefs.hasAny(all, Prefs.pushWords(this)))) src = "push";
         if (src == null) {

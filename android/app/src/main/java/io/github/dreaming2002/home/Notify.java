@@ -116,8 +116,13 @@ final class Notify {
     /** 통장 알림 중 출금(입금이 아닌 것) */
     static boolean out(String src, String text) {
         String t = text.replace("입출금", "");
-        return "bank".equals(src) && t.contains("출금") && !t.contains("입금");
+        return "bank".equals(src) && (t.contains("출금") || t.contains("이체")) && !t.contains("입금");
     }
+
+    static boolean won(String text) { return AMT.matcher(text).find() || Pattern.compile("\\d{1,3},\\d{3}").matcher(text).find(); }
+
+    /** 웹 11.86: 보험료·카드값이 아닌 통장 출금 → 가계부로 조용히 보냄(고정비인지는 웹만 앎, 개인 이체가 가족 폰에 뜨지 않게) */
+    static boolean quiet(String src, String text) { return out(src, text) && !NotiService.INS.matcher(text).find(); }
 
     /** 출금 알림에 찍힌 보험사 이름(KB 줄임말 포함) → "OO 보험료", 카드값이면 "OO카드". 어느 보험인지는 웹(가계부)에서만 앎 */
     private static final String[][] PAYEE = {

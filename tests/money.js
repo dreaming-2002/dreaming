@@ -213,6 +213,43 @@ async function check(months) {
     r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33330, '갱신', 10), [wd(9150, '현대해12065')]);
     same('맞는 보험이 없는 출금도 수입으로 들어가지 않음', js([/못 찾았어요/.test(r.why[0]), r.inc]), '[true,false]'); }
 
+  // 통장 출금 → 고정비 전체(11.86): 추가·삭제하면 저절로, 값이 올라도, 같은 금액 2건, 애매하면 물어봄, 상관없는 이체는 버림
+  { const fx = (id, nm, kd, d, a, o = {}) => __S[P + id] = { nm, kd, g: '', st: '2026-12', en: '', h: [{ f: '2026-12', d, a }], ...o };
+    const wd = (a, nm, o = {}) => ['bank', `출금 ${won(a)}\n김*수님 01/25 09:10 123-**-456 ${nm} ${o.k || 'CMS출금'} ${a.toLocaleString('en-US')} 잔액${(o.b || 1000000).toLocaleString('en-US')}`];
+    const al = f => { const b = $('#alerts'); b.innerHTML = ''; f(); return b.textContent; }, st = id => { const c = cf(id); return c ? c.a + (c.q ? 'q' : '') : 0; };
+    const run = async (setup, msgs) => { await null; reset(); setup(); sync(); const t0 = by('t').length, why = []; for (const m of msgs) why.push(await send(m)); return [...why, by('t').length - t0]; };
+    const two = (pc, a, b) => () => { fx('fk1', '큰딸 선택약정', 'tel', 25, a, pc); fx('fk2', '작은딸 선택약정', 'tel', 25, b, pc); };
+    let r = await run(two({}, 31000, 29000), [wd(31000, 'SK텔레콤'), wd(29000, 'SKT01', { b: 971000 })]);
+    same('통장에서 빠진 통신비 2건 확인', js([st('fk1'), st('fk2'), r]), '["31000","29000",["","",0]]');
+    r = await run(two({}, 31000, 31000), [wd(31000, 'SK텔레콤'), wd(31000, 'SK텔레콤', { b: 969000 }), wd(31000, 'SK텔레콤')]);
+    same('같은 금액 통신비 2건은 둘 다, 같은 알림이 또 와도 그대로', js([st('fk1'), st('fk2'), r]), '["31000","31000",["","","",0]]');
+    r = await run(two({ pc: 'fckb' }, 31000, 31000), [900000, 931000, 900000].map(cum => kb(31000, 25, '09:05', 'SK텔레콤-자동납부', { cum })));
+    same('카드로 낸 같은 금액 통신비 2건도 둘 다', js([st('fk1'), st('fk2'), r]), '["31000","31000",["","","",0]]');
+    r = await run(() => ['fk1', 'fk2'].forEach(i => fx(i, '교보 예시보험', 'ins', 25, 21000, { g: 'ins' })), [wd(21000, '교보1234'), wd(21000, '교보1234', { b: 979000 })]);
+    same('같은 금액 보험료 2건도 둘 다', js([st('fk1'), st('fk2'), r]), '["21000","21000",["","",0]]');
+    r = await run(() => fx('fk1', '예시미술학원', 'edu', 25, 200000), [wd(230000, '예시미술학원')]);
+    same('통장에서 빠진 학원비가 오르면 확인하고 새 금액으로 바꿀지 물어봄', js([st('fk1'), /가격이 올랐어요.*새 금액으로 바꿀까요/.test(al(rInsChgAl)), r]), '["230000q",true,["",0]]');
+    r = await run(() => fx('fk1', '미술학원비', 'edu', 25, 200000), [wd(230000, '가나다학원')]);
+    same('학원 이름을 모르는데 값도 다르면 물어봄', js([st('fk1'), r]), js([0, [WDASK, 0]]));
+    r = await run(() => fx('fk1', '예시미술학원', 'edu', 25, 200000, { pc: 'fckb' }), [kb(230000, 25, '10:00', '예시미술학원')]);
+    same('카드로 낸 학원비가 올라도 같음', js([st('fk1'), /새 금액으로 바꿀까요/.test(al(rInsChgAl)), r]), '["230000",true,["",0]]');
+    r = await run(() => fx('fk1', '미술학원비', 'edu', 25, 200000, { pc: 'fckb' }), [kb(230000, 25, '10:00', '가나다학원')]);
+    same('카드: 학원 이름을 모르고 값도 오르면 지출로 넣고 같은 결제인지 물어봄', js([st('fk1'), fxOvList().map(o => o.h.o.id), r]), '[0,["fk1"],["",1]]');
+    const hong = wd(50000, '홍길순', { k: '스마트폰출금' });
+    r = await run(() => fx('fk1', '모임회비', 'etc', 25, 50000), [hong]);
+    revDocs = [{ data: () => ({ src: 'bank', text: hong[1], why: WDASK }), ref: { delete: async () => {} } }];
+    const ask = al(rWdrAl), had = st('fk1'); [...$('#alerts').querySelectorAll('button')].find(b => b.textContent === '맞아요').click(); revDocs = [];
+    const next = bkHit(wd(52000, '홍길순')[1].replace('01/25', '02/25'), '2027-02-25');
+    same('이름을 모르면 물어보고, 맞다고 하면 다음 달부터 금액이 달라도 알아서', js([r[0] === WDASK, /홍길순.*모임회비/.test(ask), had, st('fk1'), next && next.o && next.o.id, next && next.ym]), '[true,true,0,"50000","fk1","2027-02"]');
+    r = await run(() => fx('fk1', '모임회비', 'etc', 25, 50000, { kx: ['홍길순'] }), [hong, wd(70000, '예시상사', { b: 5 })]);
+    same('아니라고 한 이름·상관없는 이체는 묻지 않고 버림', js([st('fk1'), r]), '[0,["","",0]]');
+    r = await run(() => fx('fk1', '큰딸 선택약정', 'tel', 25, 31000, { en: '2026-12' }), [wd(31000, 'SK텔레콤')]);
+    same('끝낸 고정비는 더 이상 확인하지 않음', js([st('fk1'), r]), '[0,["",0]]');
+    r = await run(() => fx('fk1', '예시 관리비', 'va', 25, 200000, { va: true }), [wd(200000, '예시 관리비')]);
+    same('관리비는 예전처럼 직접 확정', js([st('fk1'), r]), '[0,["",0]]');
+    r = await run(() => fx('fk1', '예시미술학원', 'edu', 25, 200000), [['bank', '예시미술학원 200,000원 01/25 출금 예정 안내']]);
+    same('출금 예정 안내는 확인으로 안 봄', js([st('fk1'), r]), '[0,["",0]]'); }
+
   // 무작위 한 달: 결제 55건 + 두 폰 중복 + 취소 + 고정비 알림을 섞어 넣고 합계 확인
   const shops = ['맛나치킨', '이마트', '예시마트', '동네빵집', '예시커피', '다이소', '전통시장', '한빛주유소', '늘봄소아과의원', '예시시네마', '김밥나라', '올리브영', '한빛상사', '본죽', '예시문고', '미소세탁소'];
   let wrong = 0;
