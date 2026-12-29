@@ -24,7 +24,7 @@ const TAGS0=TAGS.slice(),TC0={...TC},REF0={...REF},MO0={'엔진오일':12,'브�
 let MO={...MO0},HID=[];
 const TPAL=['#0EA5E9','#14B8A6','#F97316','#A855F7','#EC4899','#84CC16','#EAB308','#06B6D4','#F43F5E'];
 const TPRE=[{n:'와이퍼',km:0,mo:12},{n:'배터리',km:0,mo:48},{n:'에어컨필터',km:15000,mo:12},{n:'엔진 에어필터',km:20000,mo:12},{n:'냉각수',km:40000,mo:24},{n:'타이어 위치교환',km:10000,mo:6},{n:'휠 얼라인먼트',km:20000,mo:0},{n:'연료필터',km:40000,mo:0}];
-const addMo=(d,n)=>{const[a,b,c]=d.split('-').map(Number);return ymd(new Date(a,b-1+n,c))};
+const addMo=(d,n)=>{const[a,b,c]=d.split('-').map(Number);return ymd(new Date(a,b-1+n,Math.min(c,new Date(a,b+n,0).getDate())))};
 function applyCfg(){const c=D['zCfg']||{},it=c.items||[],ov=c.ov||{};
  TAGS=TAGS0.filter(t=>t!=='기타').concat(it.map(x=>x.n).filter(n=>!TAGS0.includes(n)),['기타']);
  TC={...TC0};REF={...REF0};MO={...MO0};it.forEach(x=>{TC[x.n]=x.c;REF[x.n]=x.km||0;MO[x.n]=x.mo||0});

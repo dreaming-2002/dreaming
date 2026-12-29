@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.89** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.90** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~)·`tests/settings.js`(설정에서 바꾸는 목록, 11.88~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -258,11 +258,14 @@
 
 - **설정에서 바꾸기(11.88, 사용자 2026-12-29 '시판 프로그램처럼')**: 가족·분류·가게 규칙·이름·월급·마감 기준은 설정에서. 공휴일 자동 불러오기는 Apps Script를 다시 붙여넣어야 해서 **보류**, 일정마다 알림 따로·분류별 예산은 이번에 고르지 않음. 안 바꾼 집에서는 인식 결과가 예전과 똑같아야 함.
 
-- **붙여넣기 = 자동 수신(11.89)**: 붙여넣은 알림도 자동으로 받을 때와 결과가 같아야 함 — 결제 확인의 시각·누적은 `cfTm`, 어느 고정비인지 고르는 줄은 `wdRow`를 둘이 같이 씀. 문자 처리를 고치면 `tests/money.js`에 붙여넣기(`paste`)도 한 줄 넣을 것.
+- **붙여넣기 = 자동 수신(11.89~11.90)**: 붙여넣은 알림도 자동으로 받을 때와 결과가 같아야 함. 통장 출금 판단은 `wdPlan`(js/cards.js) 하나를 둘이 같이 쓰고, 결제 확인의 시각·누적은 `cfTm`, 고르는 줄은 `wdRow`. 여러 건은 `pbSplit`→`readBatch`→`saveBatch`(js/ledger.js), 끝나면 `pbEnd`(못 넣은 문자 알림도 지움). 고정비가 아닌 출금은 '현금' 칸만 채우고 저장은 사용자가. 문자 처리를 고치면 `tests/money.js`에 붙여넣기(`paste`)도 한 줄 넣을 것.
+- **적금·대출 마지막 달(11.90)**: 고정비 종료월은 늘 `lnEn(l)`(적금은 만기 전달, 대출은 만기 달). `l.e.slice(0,7)`과 바로 비교하지 말 것. 만기일은 사용자가 고정비 종료월을 고쳤을 때만 옮김(`lnEnd`).
+- **가입현황에서 납부 방법 바꾸기(11.90)**: `pcFrom`이 이번 달(이미 냈으면 다음 달)부터만 바꿈(`f.ph`). `f.pc`만 바꾸면 지난달 결제금액이 달라짐.
 - **백업 복원·불러오기(11.89)**: 알림 받을 기기(`zNtf`)와 버전(`zVer`)은 지금 것을 그대로 둠(`bkSkip`).
 - **코드 줄이기는 보류(사용자 2026-12-29)**: 사용자가 말하기 전엔 시작하지 말 것.
 
 ### 사용자 확인 대기
+- 11.90: 적금 만기일이 맞는지 한 번 봐 달라고 함(11.89까지 가계부에서 적금 고정비를 저장했다면 당겨졌을 수 있음 — 원래 날짜는 앱이 알 수 없음). 29~31일이 결제일인 카드는 설정에서 다시 확인.
 - 11.89: 카드 문자 붙여넣기에서 같은 알림이 체크 해제로 나오는지, 캘린더로 다시 내보낸 '매달 31일' 일정이 말일에 보이는지.
 - 11.88: 설정의 새 타일 두 개가 쓰기 편한지. 다른 은행 입금 알림의 실제 글은 못 봄(은행을 바꾸면 원문 받아 확인, 새 APK 필요).
 - 11.87 실비 인상: '숫자우월' 출금의 앞 번호가 매달 같은지 1월에 확인(같다고 보고 기억함, 달라져도 금액이 맞으면 확인되고 아니면 물어봄).

@@ -178,7 +178,7 @@ const cfHand=c=>!!(c&&c.m&&!c.pt&&c.s==='직접 확인');
    시각이 5분 안으로 다르면 같은 금액의 아직 안 낸 고정비(sib)가 있을 때만. 모르면 예전처럼 같은 알림 */
 const cfOth=(c,r,sib)=>{const g=c.h&&r.time?Math.abs(twMin(c.h)-twMin(r.time)):0,u=c.u&&r.cum;if(u&&c.u===r.cum&&g<=5)return false;return g>5||!!u&&Math.abs(c.u-r.cum)===r.amt||g>0&&!!sib};
 // 결제 확인에 남기는 시각·누적(cfOth가 봄) — 자동 수신과 붙여넣기가 같이 씀
-const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{})});
+const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{}),...(r.bk?{bk:1}:{})});// bk=토스로 통장에서 바로 나감(11.90)
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
@@ -274,13 +274,11 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
   if(m.src==='bank'){
    if(wdrNo(m.text))return hold(WDRNO);
-   // 11.20 보험료 통장 자동이체: 출금 알림에 보험사 이름이 있으면 그 보험 고정비에 결제 확인(✓)만 — 그 밖의 출금은 예전처럼 버림
-   // 11.22 카드값 통장 출금('현대카드'·'KB카드' 등) → 그 카드 그 달 실제 결제금액(f.wd)
-   if(isWdr(m.text)){const cw=parseCdW(m.text,day);if(cw){const o=applyWd(cw);if(o.why)return hold(o.why);await d.ref.delete();if(!o.dup)toast(wdMsg(o));return}}
-   if(isWdr(m.text)){const w=parseWdr(m.text),bk=async()=>{const dt=(w&&w.date)||day,h=w&&bkHit(m.text,dt);if(!h)return false;if(h.ask){await hold(WDASK);return true}if(!h.dup){const v=bkCf(h,h.o,dt);await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(h.o.id),{['cf.'+h.ym]:v});tx.delete(d.ref)});cfPut(h.o.id,h.ym,v);toast(bkMsg(h,h.o))}else await d.ref.delete();return true};/* 11.86 보험이 아니면 고정비 전체에서 찾음 */
-    if(!w||!w.co.length){if(await bk())return;if(w&&/보험|생명|라이프|화재|손해|손보|해상|공제/.test(wN(m.text)))return hold('보험료 출금 같은데 어느 보험사인지 못 읽었어요');await d.ref.delete();return}/* 11.85 보험 글자가 있으면 버리지 않고 보여 줌 */const date=w.date||day,h=insHitW(w,date);
-    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return await bk()||hold(h&&h.ask?WDASK:'보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
-    await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});insUpd(w,date,h).forEach(u=>cfPut(...u));toast(insWMsg(w,h));return}
+   // 통장 출금: 카드값(11.22) → 보험(11.20) → 고정비 전체(11.86). 판단은 wdPlan 하나(11.90 — 붙여넣기도 같이 씀)
+   if(isWdr(m.text)){const p=wdPlan(m.text,day);if(p.k==='card'){const o=applyWd(p.cw);if(o.why)return hold(o.why);await d.ref.delete();if(!o.dup)toast(wdMsg(o));return}
+    if(p.k==='ask')return hold(WDASK);if(p.k==='why')return hold(p.why);if(p.k==='dup'||p.k==='drop'){await d.ref.delete();return}
+    const U=p.k==='ins'?insUpd(p.w,p.date,p.h):[[p.h.o.id,p.h.ym,bkCf(p.h,p.h.o,p.date)]],ms=p.k==='ins'?insWMsg(p.w,p.h):bkMsg(p.h,p.h.o);
+    await fdb.runTransaction(async tx=>{U.forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});U.forEach(u=>cfPut(...u));toast(ms);return}
    const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    dp.date=dp.date||day;const r=incPick(dp,m.text),date=dp.date;if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask,r.to));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+catNm(ic,'in')+')'));return}
