@@ -99,7 +99,7 @@ function inbDone(){if(inbPend)inbPend.refs.forEach(f=>f.delete().catch(()=>{}));
 const PKB={sch:'🗓️ 일정',car:'🔧 정비',sub:'📋 가입현황',cd:'💳 카드 자동결제',ln:'🏦 대출·예금'};
 $('#add').onclick=()=>{if(view==='led'){if(lvw==='k')kidAdd();else payAdd();return}if(view==='sch'&&calv!=='ev'){payAdd(sel);return}if(view==='sub'&&sgv==='all'){addPick();return}
  const v=sgv,go=view==='sub'?()=>addIn(v):()=>openSheet(view);go();pkBase={lb:PKB[mod],go,sch:view==='sch'};pkDraw()};
-$('#sv').onclick=()=>{if(!loaded){toast('자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(!s&&mod!=='car'&&mod!=='fx'&&mod!=='vx'&&mod!=='sub'&&mod!=='cd'&&mod!=='ln'){$('#s').focus();return}let id=edId,doc;
+$('#sv').onclick=()=>{if(!loaded){toast('자료를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');return}if(mod==='led'&&!edId&&$('#a').value===''&&$('#pbl button.pri')){saveBatch();return}/* 11.90 붙여넣은 목록이 있으면 아래 '저장'도 그 목록을 저장 */const s=$('#s').value,m=$('#m').value.trim()||memoKeep;if(!s&&mod!=='car'&&mod!=='fx'&&mod!=='vx'&&mod!=='sub'&&mod!=='cd'&&mod!=='ln'){$('#s').focus();return}let id=edId,doc;
  if(mod==='sch'){const title=$('#t').value.trim();if(!title){$('#t').focus();return}doc={title,type,start:s,memo:m,key:$('#kc').checked,cat:$('#ecat').value,done:edId&&D[edId].done||{}};
   if(type!=='range'&&$('#tm').value)doc.tm=$('#tm').value;
   if(type==='range'){const x=$('#e').value;if(x&&x<s){alert('종료일이 시작일보다 빠를 수 없어요.');return}doc.end=x||s}
