@@ -210,8 +210,7 @@ const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.am
    IR0은 앱 자료로 옮기는 동안만 쓰는 값 — irKeep이 한 번 저장함. 두 폰에서 옮겨진 것(설정 화면 '✓')을 확인한 뒤 IR0을 지우고 값은 어디에도 적지 말 것 */
 const IR0={t:60000,o:200000,b:300000,g:1000000},IR=()=>({...IR0,...((D['zCfg']||{}).ir||{})});
 function irKeep(){if(!verOld()&&!(D['zCfg']||{}).ir)persist('zCfg',{...(D['zCfg']||{}),ir:{...IR0}})}
-const HOLI=['2025-01-29','2025-10-06','2026-02-17','2026-09-25','2027-02-07','2027-09-15','2028-01-27','2028-10-03','2029-02-13','2029-09-22','2030-02-03','2030-09-12','2031-01-23','2031-10-01'];
-function holiNear(ds){const t=prs(ds);return HOLI.some(h=>{const g=(prs(h)-t)/864e5;return g>=0&&g<=IW.h})}
+function holiNear(ds){const t=prs(ds),y=+ds.slice(0,4);return[[y,1,1],[y,8,15],[y+1,1,1]].some(a=>{const h=lun2sol(...a);if(!h)return false;const g=(prs(h)-t)/864e5;return g>=0&&g<=IW.h})}// 11.89 설·추석은 음력 표로 계산(2070년까지)
 function salRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat==='급여'&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
 // v10.67 최근 초과근무수당 3건 가운데 값 → 12·1월 월초/월말에 그보다 2배 넘게 큰 입금은 소급분으로 봄
 function otRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat==='초과근무수당'&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
@@ -333,15 +332,17 @@ const cfPut=(id,ym,v)=>{const o=D[id];if(o)D[id]={...o,cf:{...(o.cf||{}),[ym]:v}
 // 보류한 출금 다시 보기: 보험사가 있으면 보험부터
 function wdLook(t,date){const w=parseWdr(t);if(w&&w.co.length){const i=insHitW(w,date),iw={...w,nm:w.lb||w.to};if(i&&i.dup)return{dup:true,w:iw};const A=i&&(i.ask||(i.o&&!i.multi?[i.o]:null));if(A)return{ask:A,w:iw,ins:true}}return bkHit(t,date)}
 function bkSave(h,o,date){if(h.ins){const x=D[o.id];persist(o.id,{...x,cf:{...(x.cf||{}),[o.ym]:{...insCfV(h.w,date,{q:o.a!==h.w.amt}),ck:1}}});toast(bkMsg(h,o)+(h.w.lb?' · 거래 이름을 기억했어요':''));return}const x=D[o.id],key=bkKey(h.w.nm),y={...x,cf:{...(x.cf||{}),[o.ym]:bkCf(h,o,date,1)}};if((x.kx||[]).includes(key))y.kx=x.kx.filter(k=>k!==key);persist(o.id,y);toast(bkMsg(h,o)+(key.length>=2?' · 다음 달부터 알아서 확인해요':''))}
-// 위쪽 알림: 어느 고정비인지 모르는 출금. '아니에요'면 그 이름은 다시 묻지 않음(f.kx)
+// 통장 출금 한 줄: 어느 고정비인지 고르기(위쪽 알림·붙여넣기가 같이 씀, done=고른 뒤 할 일). '아니에요'면 그 이름은 다시 묻지 않음(f.kx)
+function wdRow(text,date,done){const p=parseWdr(text)||{},h=wdLook(text,date),A=h&&!h.dup?h.ask||[h.o]:[],nm=h?h.w.nm:wdNm(text,p.amt),r=mk('div','arow'),s=mk('span','',date.slice(5).replace('-','/')+' '+(nm||'통장 출금')+' '+won(p.amt||0));
+  s.appendChild(mk('small','',A.length===1?fxNm(A[0].id)+' '+won(A[0].a)+' 결제인가요?':A.length?'어느 고정비인가요?':'이미 확인했거나 맞는 고정비가 없어요'));r.appendChild(s);
+  const btn=(t,f)=>{const b=mk('button','',t);b.onclick=f;r.appendChild(b)},no=()=>{const k=bkKey(nm);if(!h.ins&&k.length>=2)new Set(A.map(o=>o.id)).forEach(i=>persist(i,{...D[i],kx:[...(D[i].kx||[]).filter(v=>v!==k),k].slice(-10)}));done();toast('고정비가 아닌 출금이라 넣지 않았어요.')},yes=o=>{bkSave(h,o,date);done()};
+  if(!A.length)btn('지우기',done);else if(A.length===1){btn('맞아요',()=>yes(A[0]));btn('아니에요',no)}
+  else{const e=mk('select');e.style.width='auto';e.style.maxWidth='55%';[['','고정비 고르기'],...A.map((o,i)=>[String(i),fxNm(o.id)+' '+won(o.a)]),['-','고정비 아님']].forEach(([v,t])=>{const o=mk('option','',t);o.value=v;e.appendChild(o)});e.onchange=()=>{if(e.value==='-')no();else if(e.value)yes(A[+e.value])};r.appendChild(e)}
+  return r}
+// 위쪽 알림: 어느 고정비인지 모르는 출금
 function rWdrAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};revDocs.forEach(d=>{const m=d.data();if(m.why!==WDASK)return;const k=kwN(m.text);(G[k]=G[k]||{m,refs:[]}).refs.push(d.ref)});const L=Object.values(G);if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','🏦 통장에서 빠진 돈이 고정비인지 봐 주세요 '+L.length+'건'));
- L.forEach(({m,refs})=>{const p=parseWdr(m.text)||{},date=p.date||inbDay(m),h=wdLook(m.text,date),A=h&&!h.dup?h.ask||[h.o]:[],nm=h?h.w.nm:wdNm(m.text,p.amt),r=mk('div','arow'),s=mk('span','',date.slice(5).replace('-','/')+' '+(nm||'통장 출금')+' '+won(p.amt||0)),del=()=>refs.forEach(f=>f.delete().catch(e=>toast('지우지 못했어요: '+(e.code||e.message))));
-  s.appendChild(mk('small','',A.length===1?fxNm(A[0].id)+' '+won(A[0].a)+' 결제인가요?':A.length?'어느 고정비인가요?':'이미 확인했거나 맞는 고정비가 없어요'));r.appendChild(s);
-  const btn=(t,f)=>{const b=mk('button','',t);b.onclick=f;r.appendChild(b)},no=()=>{const k=bkKey(nm);if(!h.ins&&k.length>=2)new Set(A.map(o=>o.id)).forEach(i=>persist(i,{...D[i],kx:[...(D[i].kx||[]).filter(v=>v!==k),k].slice(-10)}));del();toast('고정비가 아닌 출금으로 두고 지웠어요.')},yes=o=>{bkSave(h,o,date);del()};
-  if(!A.length)btn('지우기',del);else if(A.length===1){btn('맞아요',()=>yes(A[0]));btn('아니에요',no)}
-  else{const e=mk('select');e.style.width='auto';e.style.maxWidth='55%';[['','고정비 고르기'],...A.map((o,i)=>[String(i),fxNm(o.id)+' '+won(o.a)]),['-','고정비 아님']].forEach(([v,t])=>{const o=mk('option','',t);o.value=v;e.appendChild(o)});e.onchange=()=>{if(e.value==='-')no();else if(e.value)yes(A[+e.value])};r.appendChild(e)}
-  w.appendChild(r)});$('#alerts').appendChild(w)}
+ L.forEach(({m,refs})=>w.appendChild(wdRow(m.text,(parseWdr(m.text)||{}).date||inbDay(m),()=>refs.forEach(f=>f.delete().catch(e=>toast('지우지 못했어요: '+(e.code||e.message)))))));$('#alerts').appendChild(w)}
 // 금액이 달랐던 고정비 → 새 금액을 기준으로(그 달부터 가격 이력 추가, 이전 달 금액은 그대로). ry=몇 년 주기(처음 물어볼 때)
 // 11.85 rn=갱신으로 확인함 → 그때만 그 달을 갱신 시점(ins.rm)으로. 작은 차이·'새 금액만'은 금액만 고침
 function insNewAmt(fid,ym,a,ry,rn){const f=D[fid];if(!f)return;const o=JSON.parse(JSON.stringify(f)),v=curV(o,ym)||o.h[0];o.h=(o.h||[]).filter(x=>x.f!==ym);o.h.push({f:ym,d:v?v.d:1,a});o.h.sort((x,y)=>x.f<y.f?-1:1);

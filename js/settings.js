@@ -48,9 +48,11 @@ function rBkAl(){if(!loaded||!bkErr||bkSet.last>bkErr.at)return;const w=mk('div'
  b.onclick=async()=>{b.disabled=true;b.textContent='백업 중…';try{if(await makeBackup('manual'))toast('백업했어요.')}catch(e){toast('이번에도 저장하지 못했어요.')}};r.append(s,b);w.appendChild(r);$('#alerts').appendChild(w)}
 function loadMeta(){offs.push(META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkkeep').value=String(bkSet.keep);
  $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';if(bkErr)render();autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'}))}
+/* 11.89 알림 받을 기기·시각(zNtf)과 버전(zVer)은 옛 백업으로 되돌리면 알림이 끊기므로 지금 것을 그대로 둠(지금 없으면 백업 것) */
+const bkSkip=k=>(k==='zNtf'||k==='zVer')&&!!D[k];
 async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='정말 복원?';btn.style.color='var(--warn)';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='복원';btn.style.color=''},4000);return}
  delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
- try{$('#setm').textContent='복원 중…';const o=JSON.parse(await bkData(b));await makeBackup('pre');await bulk(Object.keys(o).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
+ try{$('#setm').textContent='복원 중…';const o=JSON.parse(await bkData(b));await makeBackup('pre');await bulk(Object.keys(o).filter(k=>!bkSkip(k)).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!bkSkip(k)&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
 function loadList(){offs.push(BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
  bkHeads={};s.docs.forEach(d=>{const b=bkHeads[d.id]=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
   sv.onclick=async()=>{try{dlFile(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{}))}
@@ -67,7 +69,7 @@ function bkCheck(o){const no={err:'우리집 관리 백업 파일이 아니에�
   bad=ks.filter(k=>{const v=o[k];return !v||typeof v!=='object'||Array.isArray(v)||!/^[etfmcgklzvp][\w-]*$/i.test(k)||!!(need[k[0]]&&!need[k[0]](v))});
  return bad.length*2>=ks.length?no:{err:'',bad}}
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col)return;
- try{const o=JSON.parse(await f.text()),c=bkCheck(o);if(c.err){$('#setm').textContent='불러오지 않았어요: '+c.err;return}const ks=Object.keys(o).filter(k=>!c.bad.includes(k));await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'+(c.bad.length?' 모양이 이상한 '+c.bad.length+'건은 뺐어요.':'');setTimeout(()=>makeBackup('manual').catch(()=>{}),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
+ try{const o=JSON.parse(await f.text()),c=bkCheck(o);if(c.err){$('#setm').textContent='불러오지 않았어요: '+c.err;return}const ks=Object.keys(o).filter(k=>!c.bad.includes(k)&&!bkSkip(k));await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'+(c.bad.length?' 모양이 이상한 '+c.bad.length+'건은 뺐어요.':'');setTimeout(()=>makeBackup('manual').catch(()=>{}),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
 /* automatic data migration (schema versions) */
 const SCHEMA=4;
 const SCH=()=>fdb.collection('households').doc('main').collection('meta').doc('schema');
@@ -175,6 +177,8 @@ const cfHand=c=>!!(c&&c.m&&!c.pt&&c.s==='직접 확인');
 /* 11.86 같은 날·같은 금액이 이미 확인됐어도 다른 결제인지(큰딸·작은딸 요금이 같을 때 두 번째가 빠지던 것): 시각이 5분 넘게 다르거나 누적금액이 딱 이번 금액만큼 차이 나면 다른 결제.
    시각이 5분 안으로 다르면 같은 금액의 아직 안 낸 고정비(sib)가 있을 때만. 모르면 예전처럼 같은 알림 */
 const cfOth=(c,r,sib)=>{const g=c.h&&r.time?Math.abs(twMin(c.h)-twMin(r.time)):0,u=c.u&&r.cum;if(u&&c.u===r.cum&&g<=5)return false;return g>5||!!u&&Math.abs(c.u-r.cum)===r.amt||g>0&&!!sib};
+// 결제 확인에 남기는 시각·누적(cfOth가 봄) — 자동 수신과 붙여넣기가 같이 씀
+const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{})});
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
@@ -307,7 +311,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
   const lp=LOCALPAY.test(m.text||''),pay={card:!lp&&!r.bk,...(lp?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})};
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,lp);if(h&&h.dup){await d.ref.delete();return}
-   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{}),...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{})};
+   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{}),...cfTm(r)};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});cfPut(o.id,ym,v);
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
@@ -366,7 +370,8 @@ function buildIcs(){const now=new Date().toISOString().replace(/[-:]/g,'').repla
   const last=e.type==='range'?(e.end||e.start):e.start,nd=prs(last);nd.setDate(nd.getDate()+1);const tm=e.tm&&e.tm.split(':').map(Number),at=(d,h=0)=>{const x=prs(d);x.setHours(tm[0]+h,tm[1]);return icsD(ymd(x))+'T'+P(x.getHours())+P(x.getMinutes())+'00'},TZ=';TZID=Asia/Seoul:';
   L.push('BEGIN:VEVENT','UID:'+id+'@home-app','DTSTAMP:'+now,'SUMMARY:'+icsEsc((e.key?'★ ':'')+e.title),...(tm?['DTSTART'+TZ+at(e.start),'DTEND'+TZ+at(e.start,1)]:['DTSTART;VALUE=DATE:'+icsD(e.start),'DTEND;VALUE=DATE:'+icsD(ymd(nd))]));
   if(e.type==='repeat'&&e.unit==='lyear'){const R=[];for(let k=1;k<40;k++){const x=stepE(e,k);if(!x)break;R.push(tm?at(x):icsD(x))}if(R.length)L.push('RDATE'+(tm?TZ:';VALUE=DATE:')+R.join(','))}
-  else if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1))}
+  else if(e.type==='repeat'){const fr={day:'DAILY',week:'WEEKLY',month:'MONTHLY',year:'YEARLY'}[e.unit];const dy=+e.start.slice(8),end=e.unit==='month'&&dy>28||e.unit==='year'&&e.start.slice(5)==='02-29';
+   /* 11.89 29~31일 반복: 그날이 없는 달을 건너뛰지 않고 앱(step)처럼 말일로 */L.push('RRULE:FREQ='+fr+';INTERVAL='+(e.n||1)+(end?(e.unit==='year'?';BYMONTH=2':'')+(dy===31||e.unit==='year'?';BYMONTHDAY=-1':';BYMONTHDAY='+[28,29,30].filter(d=>d<=dy).join(',')+';BYSETPOS=-1'):''))}
   const memo=[e.cat,e.memo].filter(Boolean).join(' · ');if(memo)L.push('DESCRIPTION:'+icsEsc(memo));
   if(e.key)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:-PT'+(tm?900+tm[0]*60+tm[1]+'M':'15H'),'END:VALARM');
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(e.title),'TRIGGER:'+(tm?'-PT1H':'PT9H'),'END:VALARM','END:VEVENT')});

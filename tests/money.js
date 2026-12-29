@@ -81,7 +81,7 @@ async function check(months) {
   const bad = [], ok = [];
   const one = async (name, msgs, want, more) => { // msgs를 차례로 넣은 뒤 사용금액이 want만큼 늘었는지
     reset(); if (more && more.before) more.before(); const u = use(), why = [];
-    for (const m of msgs) why.push(await send(m));
+    for (const m of msgs) why.push(typeof m === 'function' ? m() : await send(m)); // 함수 = 화면에서 직접 한 일(붙여넣기 등)
     const got = use() - u, extra = more && more.after ? more.after(why) : true;
     (got === want && extra ? ok : bad).push(name + (got === want ? extra ? '' : ' → 금액은 맞지만 다른 것이 틀림' : ` → ${won(want)} 늘어야 하는데 ${won(got)}`));
   };
@@ -107,6 +107,30 @@ async function check(months) {
     { before: () => { __S[P + 'fs1'].cf = { [YM]: { d: '2027-01-03', a: 17000, s: '직접 확인', m: 1 } }; sync(); }, after: () => cf('fs1').d === '2027-01-06' });
   await one('결제 뒤 취소', [kb(15000, 10, '10:00', '예시카페'), kb(15000, 11, '10:00', '예시카페', { cancel: 1 })], 0);
   await one('두 번 쓴 가게, 취소한 날과 같은 날 것을 지움', [kb(15000, 8, '10:00', '예시카페'), kb(15000, 11, '10:00', '예시카페'), kb(15000, 11, '12:00', '예시카페', { cancel: 1 })], 15000, { after: () => by('t').some(i => D[i].date === '2027-01-08') });
+  // 붙여넣기(11.89): 자동으로 받을 때와 결과가 같아야 함
+  const paste = (...L) => () => { openSheet('led'); $('#pt').value = L.map(m => m[1]).join('\n\n'); $('#prs').onclick(); if (L.length > 1) saveBatch(); };
+  const twin = { before: () => { ['fs2', 'fp2'].forEach(k => Object.assign(__S[P + k], { nm: '예시학원', kd: 'edu', kw: '예시학원', h: [{ f: '2026-12', d: 5, a: 99000 }] })); sync(); }, after: () => !!cf('fs2') && !!cf('fp2') };
+  const fee = [kb(99000, 5, '10:00', '예시학원', { cum: 1000000 }), kb(99000, 5, '10:05', '예시학원', { cum: 1099000 })], meal = kb(12900, 23, '19:20', '김밥나라');
+  await one('같은 날 같은 금액 학원비 2건: 자동', fee, 0, twin);
+  await one('같은 날 같은 금액 학원비 2건: 한 건씩 붙여넣기', [paste(fee[0]), paste(fee[1])], 0, twin);
+  await one('같은 날 같은 금액 학원비 2건: 한꺼번에 붙여넣기', [paste(...fee)], 0, twin);
+  await one('붙여넣은 학원비 알림이 자동으로도 옴', [paste(fee[0]), fee[0], paste(fee[1]), fee[1]], 0, twin);
+  await one('같은 알림을 한 번에 두 번 붙여넣기', [paste(meal, meal)], 12900);
+  await one('시각이 다른 같은 금액 결제를 한꺼번에 붙여넣기', [paste(meal, kb(12900, 23, '20:40', '김밥나라'))], 25800);
+  await one('결제·결제·취소를 한꺼번에 붙여넣기', [paste(meal, meal, kb(12900, 23, '19:40', '김밥나라', { cancel: 1 }))], 0);
+  // 통장 출금에 맞는 보험이 둘이면 고르게 함
+  await one('보험 출금 붙여넣기: 어느 보험인지 고르기', [paste(['', '출금 55,000원\n김*수님 01/10 09:10 123456-**-**1234 롯데손보 FBS출금 55,000 잔액-1,000,000'])], 0, {
+    before: () => { [['fi1', 30000], ['fi2', 32000]].forEach(([i, a]) => { __S[P + i] = { nm: '실비' + i, kd: 'ins', g: 'ins', st: '2027-01', en: '', h: [{ f: '2027-01', d: 10, a }], ins: { r: '갱신', ry: 1 }, gs: 'g' + i }; __S[P + 'g' + i] = { nm: '실비' + i, cat: '보험', co: '롯데손보', amt: a, pd: 10, fx: i, ins: { r: '갱신', ry: 1 } }; }); sync(); },
+    after: () => { const e = $('#pbl select'); if (!e || e.options.length !== 4) return false; e.value = '1'; e.onchange(); return cf('fi2') ? cf('fi2').a === 55000 && !cf('fi1') : !!cf('fi1') && cf('fi1').a === 55000; } });
+  // 두 분류로 나눈 결제는 어느 쪽 이름으로 찾아도 나옴
+  await one('나눈 결제를 분류 이름으로 찾기', [], 0, { before: () => { __S[P + 'tz1'] = { type: 'out', amt: 10000, cat: '식비', date: '2027-01-10', shop: '예시마트', card: true, cn: 'kb', sp: { r: 7, c: ['식비', '생활·쇼핑'] } }; sync(); },
+    after: () => { view = 'led'; lvw = 'd'; lmo = prs('2027-01-01'); const n = q => { $('#dq').value = q; rDet(); return $('#dl').textContent.includes('예시마트'); }, r = n('식비') && n('생활·쇼핑') && !n('의료'); $('#dq').value = ''; return r; } });
+  // 옛 백업을 복원해도 알림 받을 기기는 지금 것 그대로
+  await one('백업 복원', [], 0, { before: () => { __S[P + 'zNtf'] = { on: true, tk: { a1: { t: '지금' } } }; sync(); } });
+  { const old = JSON.stringify({ ...D, zNtf: { on: false, tk: { a1: { t: '옛날' } } }, tz9: { type: 'out', amt: 1000, cat: '식비', date: '2027-01-10', shop: '예시가게', card: true } }), b = document.createElement('button'); b.dataset.arm = '1';
+    await restoreSnap(b, { t: Date.now(), d: old, data: old }); (__S[P + 'zNtf'].tk.a1.t === '지금' && __S[P + 'zNtf'].on && __S[P + 'tz9'] ? ok : bad).push('백업 복원: 자료는 되돌리고 알림 기기는 그대로'); }
+  // 명절: 날짜표가 끝나던 2031년 뒤에도
+  (['2032-02-01', '2040-02-10', '2050-01-20', '2050-09-20'].every(holiNear) && !['2032-03-01', '2050-02-10', '2050-10-10'].some(holiNear) ? ok : bad).push('설·추석 가까운 날(2050년까지)');
   // 현대백화점카드(11.70): 현대카드와 다른 회사. '일시(본인)' 다음에 지점·매장이 한 줄씩 오고 금액이 맨 아래
   const dept = (a, d, t, end = '일시불 승인') => ['sms', `현대백화점\n[Web발신]\n[현대백화점카드]\n01/${P2(d)} ${t}(본인)\n예시점\n예시패션\n${won(a)} ${end}`];
   const last = (shop, cn) => by('t').some(i => D[i].shop === shop && (D[i].cn || '') === cn);
