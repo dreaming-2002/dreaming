@@ -99,10 +99,10 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
   const a=mode==='use'?useOf(it,v,ym):cd?payOf(it,v,ym):cfAmt(it,v,ym)+ptAmt(it.id,ym),bd=cd&&mode==='pay'?cDay(it,ym,v.d):v,bl=cd&&mode==='pay'&&billOf(it,ym);if(a>0||bl)add(bd.d,{nm:it.nm+(cd&&mode==='pay'?' 출금':''),a,ty:'fx',id:it.id,tg:(cd?'카드 · '+mmOf(prevYm(ym))+'월 사용분'+(bl?' · 청구액('+bl.src+') '+won(bl.a):'')+(bd.wd&&bd.d!==v.d?' · 문자에 적힌 출금일':''):(ptAll(cfV(it.id,ym))?'포인트 결제 · ':pcAt(it,ym)?(ptAmt(it.id,ym)?'포인트 '+won(ptAmt(it.id,ym))+' + ':'')+'카드 · '+D[pcAt(it,ym)].nm+' · ':'')+(v.es?'예상 금액 · ':'')+'고정비')+(bdTx(bd)?' · '+bdTx(bd):''),fx:!cd,es:v.es})});
  if(mode==='pay'){const pm=prevYm(ym);fxList(pm).forEach(({it,v})=>{const ci=pcAt(it,pm);if(!ci||!(cfAmt(it,v,pm)>0))return;const c=D[ci],cv=cAct(c,ym);
   if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:cfAmt(it,v,pm),ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분',fx:true})})}
- vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:x.au==='lp'?'청주페이':'별도 관리'})});
- lpTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'청주페이 · '+(x.cat||'미분류')})});/* 11.24 청주페이는 결제=사용, 쓴 날에 */
- cashTx(ym).filter(i=>!D[i].card||(mode==='pay'&&!cLater(i,ym))).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'그 밖의 지출 · '+(x.cat||'미분류')})});/* 11.28 카드 칸에 안 잡힌 지출도 쓴 날에 */
- if(mode==='use')/* 11.67 이 달에 카드 항목이 없어도 빠뜨리지 않음 */cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||x.cat,a:x.amt||0,ty:'led',id:i,tg:'카드 · '+x.cat+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
+ vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:x.au==='lp'?LPN:'별도 관리'})});
+ lpTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:LPN+' · '+catNm(x.cat||'미분류')})});/* 11.24 청주페이는 결제=사용, 쓴 날에 */
+ cashTx(ym).filter(i=>!D[i].card||(mode==='pay'&&!cLater(i,ym))).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:'그 밖의 지출 · '+catNm(x.cat||'미분류')})});/* 11.28 카드 칸에 안 잡힌 지출도 쓴 날에 */
+ if(mode==='use')/* 11.67 이 달에 카드 항목이 없어도 빠뜨리지 않음 */cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:'카드 · '+catX(x)+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
 /* v10.69 결제/사용 합계를 누르면 그 달 전체 목록: 금액순·날짜순, 고정비 빼기 (설정은 이 기기에 기억) */
 let evo=false;/* 11.54 일정 보기: 달력 위 '오늘의 일정' 칸을 눌러 목록을 펼쳤는지(다른 날을 누르면 접힘) */
@@ -116,7 +116,7 @@ function rCalAll(ym,M){const Dl=$('#dlist');Dl.innerHTML='';const all=[];Object.
  if(calnf&&fxs)Dl.appendChild(mk('div','bnote','고정비 '+won(fxs)+'을 뺐어요.'+(calv==='pay'?' 카드 결제는 한 줄로 보여요(카드별 내역은 사용금액에서).':'')));
  if(!L.length)Dl.appendChild(mk('div','empty','이 달에는 '+(calnf?'고정비 말고 ':'')+(calv==='pay'?'빠져나가는 돈이 없어요.':'쓴 돈이 없어요.')));
  L.forEach(x=>{const r=mk('div','item uic'),w=mk('div','it');w.appendChild(mk('b','',x.nm));w.appendChild(mk('div','tag',(x.d?mmOf(ym)+'/'+x.d:x.adj?'월 합계에서만 계산':'날짜 없음')+(x.tg?' · '+x.tg:'')));w.onclick=()=>{if(x.ty!=='led')lmo=prs(ym+'-01');openSheet(x.ty,x.id)};r.append(icS(x.adj?'🏷️':calIc(x)),w,mk('div','amt',won(x.a)));Dl.appendChild(r)})}
-function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(!hhIn(x)||!x.date||!x.date.startsWith(ym)||(incv==='w'&&inKind(x)!=='wage'))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||x.cat||'입금',c:x.cat||''});tot+=x.amt||0});return{R,tot}}
+function incDays(ym){const R={};let tot=0;by('t').forEach(id=>{const x=D[id];if(!hhIn(x)||!x.date||!x.date.startsWith(ym)||(incv==='w'&&inKind(x)!=='wage'))return;const d=+x.date.slice(8,10);(R[d]=R[d]||[]).push({id,a:x.amt||0,nm:x.shop||catX(x)||'입금',c:catX(x)});tot+=x.amt||0});return{R,tot}}
 const moS=(c,t)=>mk('span',c+(t.length>5?' lg':''),t);/* 11.57 달력 금액: 글자가 길면(+1200만) 조금 작게 */
 function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym=y+'-'+P(m+1),mv=calv!=='ev';$('#ttl').textContent=y+'년 '+(m+1)+'월';
  $$('#cv button').forEach(b=>b.classList.toggle('on',b.dataset.c===calv));$('#add').textContent=mv?'+ 사용내역 추가':'+ 일정 추가';

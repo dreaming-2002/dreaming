@@ -187,7 +187,7 @@ function saveBatch(){const on=pbRows.filter(r=>r.on),ok=on.filter(r=>r.k!=='in'|
  C.forEach(r=>{if(cxDo(r))cx++;else{r.f=null;r.on=false;left.push(r)}});
  toast([n?n+'건을 저장했어요.':'',fx?'고정비 결제 확인 '+fx+'건.':'',cx?'취소 '+cx+'건 반영.':'',miss?'분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''].filter(Boolean).join(' '));
  if(left.length)renderBatch(left);else{$('#pbl').innerHTML='';closeSheet()}}
-$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);closeSheet();return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)toast('비슷한 고정비가 여러 개예요. 그 고정비를 열어 \'낸 것으로 표시\'를 눌러 주세요.');else{bkSave(k,k.o||k.ask[0],bd);closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);$('#c').value=r?r.c:'급여';toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
+$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);closeSheet();return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)toast('비슷한 고정비가 여러 개예요. 그 고정비를 열어 \'낸 것으로 표시\'를 눌러 주세요.');else{bkSave(k,k.o||k.ask[0],bd);closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);setC(r?r.c:'급여');if(r&&r.to){ttoDraw(r.to);if(!hhT)hhSet(hhDef());hhVis()}toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
  if(segs.length>1){readBatch(segs);return}
  $('#pbl').innerHTML='';const r=parseCard(t),lp=LOCALPAY.test(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
  /* 11.76 고정비의 결제 알림이면 자동 입력처럼 새 지출 대신 그 고정비에 결제 확인 */
@@ -532,14 +532,14 @@ function catDonut(rows,tot){const V=rows.filter(r=>r[2]>0),all=V.reduce((a,r)=>a
 const spOf=x=>{const s=x&&x.type!=='in'&&x.sp;if(!s||!Array.isArray(s.c)||s.c.length!==2||!(s.r>=1&&s.r<=9))return null;const t=x.amt||0,a=Math.round(t*s.r/100)*10;return[{c:s.c[0],a,r:s.r},{c:s.c[1],a:t-a,r:10-s.r}]};
 const catEach=(x,f)=>{const P=spOf(x);if(P)P.forEach(p=>f(p.c,p.a));else f(x.cat||'미분류',x.amt||0)};
 const spRows=L=>L.flatMap(x=>{const P=spOf(x);return P?P.map(p=>({...x,cat:p.c,amt:p.a,spx:p.r+'/10'})):[x]});
-const spTx=x=>{const P=spOf(x);return P?P.map(p=>p.c+' '+fm(p.a)).join(' · '):''};
+const spTx=x=>{const P=spOf(x);return P?P.map(p=>catNm(p.c)+' '+fm(p.a)).join(' · '):''};
 const spCat=s=>s.r>=5?s.c[0]:s.c[1];
 /* 나누는 칸(입력창·분류 확인 창 같이 씀): 비율 9:1~5:5 + 앞뒤 바꾸기 ⇄ + 두 분류·금액. st={r,c}를 바로 고치고 onCh()로 다시 그림 */
 function spBox(st,amt,onCh){const W=mk('div','spb'),C=LC.out.filter(c=>c!=='미분류'&&(LCV.out.includes(c)||st.c.includes(c))),pr=mk('div','spr');
  [1,2,3,4,5].forEach(k=>{const on=Math.min(st.r,10-st.r)===k,b=mk('button',on?'on':'',st.r>=5?(10-k)+':'+k:k+':'+(10-k));b.type='button';b.onclick=()=>{st.r=st.r>=5?10-k:k;onCh()};pr.appendChild(b)});
  const sw=mk('button','spx','⇄');sw.type='button';sw.setAttribute('aria-label','앞뒤 바꾸기');sw.onclick=()=>{st.r=10-st.r;onCh()};pr.appendChild(sw);
  const bar=mk('div','spbar'),bi=mk('i');bi.style.width=st.r*10+'%';bar.appendChild(bi);W.append(pr,bar);const P=spOf({type:'out',amt,sp:st});
- [0,1].forEach(j=>{const r=mk('div','spl'),sl=document.createElement('select');sl.setAttribute('aria-label',(j?'뒤':'앞')+' 분류');C.forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});sl.value=st.c[j];sl.onchange=()=>{st.c[j]=sl.value;onCh()};
+ [0,1].forEach(j=>{const r=mk('div','spl'),sl=document.createElement('select');sl.setAttribute('aria-label',(j?'뒤':'앞')+' 분류');C.forEach(c=>sl.appendChild(optC(c,'out')));sl.value=st.c[j];sl.onchange=()=>{st.c[j]=sl.value;onCh()};
   r.append(mk('i','spd'+j),sl,mk('small','',(j?10-st.r:st.r)+'/10'),mk('b','',won(P?P[j].a:0)));W.appendChild(r)});
  if(st.c[0]===st.c[1])W.appendChild(mk('div','tag','두 분류가 같아요. 다른 분류를 골라 주세요.'));return W}
 const spNew=c0=>{const V=['식비','생활·쇼핑',...LCV.out].filter(c=>c!=='미분류'&&catOn(c)),a=LC.out.includes(c0)&&c0!=='미분류'?c0:V[0];return{r:7,c:[a,a==='생활·쇼핑'?V.find(c=>c!==a)||a:V.includes('생활·쇼핑')?'생활·쇼핑':V.find(c=>c!==a)||a]}};
@@ -655,10 +655,10 @@ function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
   L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
    inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')+(x.hb?' · '+x.hb.n+'개월 할부 (총 '+won(x.hb.t)+')':'')));
    const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
-   LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
+   LCV.out.filter(c=>c!=='미분류').forEach(c=>sl.appendChild(optC(c,'out')));
    sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=askShop(x.shop)?'':(x.shop||'');
     by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)||(x.hb&&d.hb&&d.hb.g===x.hb.g)))persist(k,{...d,cat:c})});
-    toast((x.shop||'내역')+' → '+c+' 저장했어요.');drawUncat()};
+    toast((x.shop||'내역')+' → '+catNm(c)+' 저장했어요.');drawUncat()};
    row.append(inf,sl);bx.appendChild(row);
    /* 11.81 섞인 결제: '✂ 두 가지로 나누기' → 그 줄만 펼침, '나눠서 저장'을 눌러야 저장(그 결제·할부 묶음만, 같은 가게 다른 결제는 안 바꿈) */
    const st=ucSp[x.id];if(!st){const b=mk('button','slnk ucs','✂ 두 가지로 나누기');b.type='button';b.onclick=()=>{ucSp[x.id]=spNew('');drawUncat()};bx.appendChild(b)}

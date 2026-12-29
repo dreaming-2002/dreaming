@@ -9,6 +9,8 @@
 
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
+        <!-- 알림을 보낸 앱의 이름을 알기 위해(읽을 은행 앱 고르기, 웹 11.88) -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
     </queries>
 
     <!-- 보통 문자(http) 주소로는 아무것도 보내지 않음 -->

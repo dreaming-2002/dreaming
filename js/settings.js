@@ -147,8 +147,6 @@ function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.
 const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
 // 10.64: 받을 종류는 폰마다 휴대폰 앱에서 고름 → 웹 쪽 켜짐/꺼짐은 없애고 모두 받음(예전 on2 값은 그대로 둠, 꺼져서 보류됐던 문자도 이어서 처리)
 const ALLON={sms:true,kakao:true,push:true,bank:true};
-// 10.65: 청주페이 같은 지역화폐는 카드 청구에 안 들어가게(현금처럼) — 카드 결제금액 계산에서 빠짐
-const LOCALPAY=/청주페이|지역화폐|지역사랑상품권/;
 const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&!!inbCfg.on[m.src];
 let inbLock=false;
 // v10.91 같은 결제가 두 번 들어오는 것 막기: 같은 날·금액·사용처면 문서 id가 같게(서버 트랜잭션이 '이미 있음'을 확인) → 두 폰(가족카드)·문자+카톡이 거의 동시에 와도 1건
@@ -168,7 +166,7 @@ function nmHit(x,shop,vx){const s=kwN(shop);if(s.length<2)return false;if(kwOf(x
 /* 11.68 금액만 같다고 '낸 것'으로 치지 않기(치킨 55,000원이 휴대폰 요금 55,000원으로 들어가 지출에서 빠지던 것). 이름이 안 맞는 항목은
    ① 가게 업종이 항목 분류와 다르면(식비 ↔ 통신) 다른 결제 ② 납부 방법이 같고 업종도 같은 교육·통신·보험·대출이면 그 항목 ③ 나머지는 ask → 새 지출로 넣고 위쪽 알림(rFxOvAl)에서 물어봄 */
 const FXSURE=['교육','주거·통신','보험','대출'];
-const fxKin=(o,shop,local)=>{const a=guessCat(shop),b=fxCat(D[o.id]||o.x);if(local&&['보험','대출','주거·통신'].includes(b)&&(o.vx||!lpOf(o.x,o.ym)))return'n';/* 청주페이로 낼 수 없는 것 */return!a||a==='기타'||b==='기타'?'':a!==b?'n':FXSURE.includes(a)?'y':''};
+const fxKin=(o,shop,local)=>{const a=guessCat(shop,true),b=fxCat(D[o.id]||o.x,true);if(local&&['보험','대출','주거·통신'].includes(b)&&(o.vx||!lpOf(o.x,o.ym)))return'n';/* 청주페이로 낼 수 없는 것 */return!a||a==='기타'||b==='기타'?'':a!==b?'n':FXSURE.includes(a)?'y':''};
 // 사용자가 '같은 결제'·'맞아요'로 확인한 적 있는 가게(이니시스·네이버처럼 이름을 배울 수 없는 곳도 다음 달부터 알아서)
 const fxKnew=(id,shop,ym)=>Object.keys((D[id]||{}).cf||{}).some(m=>{const c=D[id].cf[m];return m!==ym&&!!c&&!!c.ck&&!!c.s&&kwN(c.s)===kwN(shop)});
 const amtNear=(a,b)=>Math.abs(a-b)<=Math.max(a,b)*.3;
@@ -230,7 +228,7 @@ async function cxApply(id,r,shop,text,refs){const ks=hbOf(id).length?hbOf(id).so
   if(cx.includes(key))out='dup';else if(S.every(s=>s.exists)){const X=S.map(s=>s.data()),x0=X[0],left=(x0.hb?x0.hb.t:x0.amt)-r.amt;
    if(left>=0){out='ok';const n=X.length,e=Math.floor(left/n);X.forEach((x,i)=>{const f=ITEMS().doc(ks[i]);if(!left)tx.delete(f);else tx.set(f,{...x,amt:e+(i?0:left-e*n),...(x.hb?{hb:{...x.hb,t:left}}:{}),rf:[...(x.rf||[]),{a:r.amt,d:r.date||TD(),r:String(text||'').slice(0,300)}]})});tx.set(z,{cx:[...cx,key,...(left?[]:okOf(x0))].slice(-CXN)},{merge:true})}}
   if(out!=='no')refs.forEach(f=>tx.delete(f))});return out}
-const cxMsg=(x,a)=>'취소 문자를 반영했어요 · '+(x.shop||x.cat)+' '+won(x.hb?x.hb.t:x.amt)+' → '+won((x.hb?x.hb.t:x.amt)-a);
+const cxMsg=(x,a)=>'취소 문자를 반영했어요 · '+(x.shop||catX(x))+' '+won(x.hb?x.hb.t:x.amt)+' → '+won((x.hb?x.hb.t:x.amt)-a);
 // 전체 취소·결제 확인 취소도 반영했다는 표시를 남김(두 번째 폰 문자가 '짝 없음' 알림으로 뜨지 않게)
 const cxMark=(tx,...ks)=>{const c=[...((D['zCfg']||{}).cx||[]).filter(k=>!ks.includes(k)),...ks].slice(-CXN);if(D['zCfg'])D['zCfg']={...D['zCfg'],cx:c};tx.set(ITEMS().doc('zCfg'),{cx:c},{merge:true})};
 let revDocs=[];
@@ -258,7 +256,7 @@ function rCxAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const
  const L=Object.values(G);if(!L.length)return;const w=mk('div','alert');w.appendChild(mk('b','','↩️ 카드 취소 문자 '+L.length+'건 · 어느 결제인지 골라 주세요'));
  L.forEach(({m,r,refs})=>{const row=mk('div','arow'),s=mk('span','',r?(r.shop||'(사용처 미확인)')+' '+won(r.amt)+' 취소':String(m.text||'').replace(/\s+/g,' ').slice(0,60));if(r)s.appendChild(mk('small','',(r.date||TD()).slice(5).replace('-','/')+(r.time?' '+r.time:'')));
   const sel=mk('select');sel.style.width='auto';sel.style.maxWidth='55%';const op=(v,t)=>{const o=mk('option','',t);o.value=v;sel.appendChild(o)};op('','결제 고르기');
-  if(r)cxCand(r,m.text).all.slice(0,15).forEach(k=>{const x=D[k];op(k,(x.hb?x.hb.d:x.date).slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.hb?x.hb.t:x.amt))});op('-','반영 안 함 (문자 지우기)');
+  if(r)cxCand(r,m.text).all.slice(0,15).forEach(k=>{const x=D[k];op(k,(x.hb?x.hb.d:x.date).slice(5).replace('-','/')+' '+(x.shop||catX(x))+' '+won(x.hb?x.hb.t:x.amt))});op('-','반영 안 함 (문자 지우기)');
   sel.onchange=async()=>{const v=sel.value;if(!v)return;sel.disabled=true;try{if(v==='-'){await Promise.all(refs.map(f=>f.delete()));toast('취소 문자를 지웠어요.');return}
    const t=cxMsg(D[v],r.amt),o=await cxApply(v,r,r.shop,m.text,refs);toast(o==='ok'?t:o==='dup'?'이미 반영한 취소예요.':'그 결제가 바뀌었어요. 다시 골라 주세요.');if(o==='no')render()}catch(e){toast('저장 실패: '+(e.code||e.message));render()}};
   row.append(s,sel);w.appendChild(row)});$('#alerts').appendChild(w)}
@@ -281,7 +279,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
     await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});insUpd(w,date,h).forEach(u=>cfPut(...u));toast(insWMsg(w,h));return}
    const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    dp.date=dp.date||day;const r=incPick(dp,m.text),date=dp.date;if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
-   const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+ic+')'));return}
+   const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask,r.to));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+catNm(ic,'in')+')'));return}
   if(adHard(m.text)){await d.ref.delete();return}
   {const q=noPay(m.text);if(q==='x'){await d.ref.delete();toast(NPMSG);return}if(q)return hold(q)}
   {const q=tossOf(m.text);if(q&&!q.bk){await d.ref.delete();toast('토스로 낸 카드 결제는 카드사 알림으로 넣어요. 토스 알림은 넣지 않았어요.');return}}
@@ -302,7 +300,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    const hit=cxOne(by('t').filter(k=>{const x=D[k];return x.type==='out'&&x.amt===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.date,date))<=10}),k=>D[k].date,date,m.text);if(hit==='?')return hold(CXWHY);
    if(hit){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hit));cxMark(tx,key,...okOf(D[hit]));tx.delete(d.ref)});toast('취소 문자를 반영해서 '+shop+' '+won(r.amt)+' 내역을 지웠어요.');return}
    {const hm=by('m').find(k=>{const x=D[k];return x.au==='lp'&&x.a===r.amt&&(x.shop||'')===shop&&Math.abs(dd(x.ym+'-'+P(x.d),date))<=10});
-    if(hm){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hm));cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 청주페이 '+shop+' '+won(r.amt)+'을 지웠어요.');return}}
+    if(hm){await fdb.runTransaction(async tx=>{tx.delete(ITEMS().doc(hm));cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+LPN+' '+shop+' '+won(r.amt)+'을 지웠어요.');return}}
    {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
    return hold(CXWHY)}
   if(r.time){const z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(okKey(date,r.amt,shop,r.time))){await d.ref.delete();return}}
@@ -317,12 +315,12 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
   const dup=by('t').some(k=>{const x=D[k];return!x.hb&&oAmt(x)===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
   {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
-   if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':cat));return}}
+   if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':catNm(cat)));return}}
   let added=false;
   let nid='',nd=null;await fdb.runTransaction(async tx=>{let id=tid;const ex=await tx.get(ITEMS().doc(id));added=!dup;if(added&&ex.exists){if(twSame(ex.data(),m.text))added=false;else{id=tid+'_'+(r.time||'').replace(':','')+'_'+(r.cum||0);added=!(await tx.get(ITEMS().doc(id))).exists}}
    nid=id;if(added)tx.set(ITEMS().doc(id),nd={type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay});tx.delete(d.ref)});
   if(added&&!D[nid])D[nid]=nd;/* 11.48 서버에서 돌아오기 전에 다음 문자가 비교할 수 있게 */
-  if(added)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':cat))}
+  if(added)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':catNm(cat)))}
  catch(e){if(netErr(e)){inbRetry(d.ref);return}hold(ERRWHY+': '+e.message)}
  finally{const w=inbWait.get(d.id);if(w&&w.busy)inbWait.delete(d.id)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));

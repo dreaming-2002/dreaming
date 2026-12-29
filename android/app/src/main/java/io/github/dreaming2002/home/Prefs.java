@@ -87,6 +87,8 @@ final class Prefs {
     static String smsWords(Context c) { return sp(c).getString("w_sms", DEF_SMS); }
     static String kakaoWords(Context c) { return sp(c).getString("w_kakao", DEF_KAKAO); }
     static String pushWords(Context c) { return sp(c).getString("w_push", DEF_PUSH); }
+    /** 웹 11.88: KB스타뱅킹 말고 입금·출금 알림을 읽을 은행 앱 이름(쉼표, 폰에 보이는 앱 이름 일부) */
+    static String bankApps(Context c) { return sp(c).getString("w_bank", ""); }
     static String skipWords(Context c) { return sp(c).getString("w_skip", ""); }
 
     /** 쉼표·줄바꿈으로 나눈 글자 목록 */

@@ -31,7 +31,7 @@ main{max-width:1480px;padding:22px 32px 60px}
 #set.on{display:grid;grid-template-columns:minmax(260px,1fr) 2.3fr;gap:12px;align-items:stretch}
 #set.on>*{grid-column:1/-1;margin-bottom:0}
 #set.on>.card:first-child{grid-column:1}
-#set.on>.stg{grid-column:2;grid-template-columns:repeat(3,1fr);margin:0}
+#set.on>.stg{grid-column:2;grid-template-columns:repeat(4,1fr);margin:0}
 }
 @media(min-width:1500px){#ovl{grid-template-columns:repeat(3,minmax(0,1fr))}}
 

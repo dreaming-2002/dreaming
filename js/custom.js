@@ -39,7 +39,7 @@ cfgVar('CATI',()=>Object.fromEntries(CATS.out.map(x=>[x.k,x.ic])));
 cfgVar('WAGE',()=>CATS.in.filter(x=>x.w).map(x=>x.k));
 const catNm=(k,t)=>{const x=CATS[t==='in'?'in':'out'].find(y=>y.k===k);return x?x.nm:k||''};
 const catX=x=>catNm(x.cat,x.type);
-const catOn=k=>LCV.out.includes(k)?k:'';// 저절로 고른 분류가 숨긴 것이면 '' → 미분류
+const catOn=k=>CATS.out.some(x=>x.k===k&&x.h)?'':k;// 저절로 고른 분류가 숨긴 것이면 '' → 미분류
 /* 분류 고르는 칸 채우기. 숨겼거나 지운 분류로 저장된 옛 내역을 열어도 값이 안 바뀌게 setC가 그 줄만 더함 */
 const optC=(k,t)=>{const o=mk('option','',catNm(k,t));o.value=k;return o};
 const fillC=(S,t,skip)=>S.replaceChildren(...LCV[t].filter(k=>!skip||!skip.includes(k)).map(k=>optC(k,t)));
@@ -49,10 +49,13 @@ function setC(v,S,t){S=S||$('#c');if(v&&![...S.options].some(o=>o.value===v))S.a
 cfgVar('RULES',z=>cfgArr(z.sr).filter(r=>r.w&&r.c).map(r=>({...r,q:kwN(r.w)})).filter(r=>r.q).sort((a,b)=>(b.x?1:0)-(a.x?1:0)||b.q.length-a.q.length));
 const shopRule=shop=>{if(!RULES.length)return'';const s=kwN(unInv(shop)),r=RULES.find(r=>r.x?s===r.q:s.includes(r.q));return r?catOn(r.c):''};
 
-/* ── 알아보는 이름 더하기: zCfg.nmx={card:[{w,k,nm,d}],ins:[{w,to}],lp:[글자],lpn:화면 이름} ── */
-cfgVar('NMX',z=>{const n=z.nmx||{};return{card:cfgArr(n.card).filter(x=>x.w&&x.k),ins:cfgArr(n.ins).filter(x=>x.w),lp:(Array.isArray(n.lp)?n.lp:[]).filter(x=>typeof x==='string'&&x.trim()),lpn:String(n.lpn||'')}});
+/* ── 알아보는 이름 더하기: zCfg.nmx={card:[{w,k,nm,d}],ins:[{w,to}],lp:[글자],lpn:화면 이름,bk:[KB 말고 쓰는 은행 이름]} ── */
+const strs=a=>(Array.isArray(a)?a:[]).filter(x=>typeof x==='string'&&x.trim());
+cfgVar('NMX',z=>{const n=z.nmx||{};return{card:cfgArr(n.card).filter(x=>x.w&&x.k),ins:cfgArr(n.ins).filter(x=>x.w),lp:strs(n.lp),bk:strs(n.bk),lpn:String(n.lpn||'')}});
 cfgVar('LPS',()=>['청주페이','지역화폐','지역사랑상품권',...NMX.lp.map(reE)].join('|'));
 cfgVar('LOCALPAY',()=>new RegExp(LPS));// 10.65 청주페이 같은 지역화폐는 카드 청구에 안 들어가게(현금처럼)
+/* 입금 알림에서 은행 이름을 보낸 사람으로 읽지 않게 지울 글자(KB는 parseDep에 이미 있음) */
+cfgVar('BKRE',()=>NMX.bk.length?new RegExp('(?:'+NMX.bk.map(reE).join('|')+')(?:\\s*(?:은행|뱅크|뱅킹|알림))*','gi'):null);
 cfgVar('LPN',()=>NMX.lpn||'청주페이');
 
 /* ── 월급·수당 나누는 기준: 금액은 zCfg.ir(js/cards.js IR), 날짜·달은 zCfg.iw ── */
@@ -121,11 +124,13 @@ function rNames(){const W=$('#nmxl');if(!W)return;W.innerHTML='';
  const sec=(t,L,lb,del)=>{W.appendChild(mk('div','nth',t));const p=mk('div','pre');L.forEach((x,i)=>p.appendChild(cuBt(lb(x)+' ✕',()=>del(i))));if(L.length)W.appendChild(p)};
  const row=(...a)=>{const d=mk('div','carw cadd');d.append(...a);W.appendChild(d)};
  {const L=NMX.card;sec('카드사',L,x=>x.w+'카드'+(x.nm?'':' = '+coNm(x.k)),i=>{const x=L[i];if(x.nm&&(L.some((y,j)=>j!==i&&y.k===x.k)||anyD('tf',d=>d.cn===x.k||d.co===x.k))){toast('이 카드로 쓴 내역이 있어서 뺄 수 없어요.');return}nmxSave({card:L.filter((_,j)=>j!==i)},'뺐어요.')});
-  const n=cuIn('','카드 이름 (예: 예시카드)',14),s=cuSel([['','새 카드사'],...CARDCO.map(c=>[c.k,'= '+c.nm])],'');row(n,s,cuBt('추가',()=>{const w=n.value.trim().replace(/\s*(체크)?\s*카드$/,'').trim();if(kwN(w).length<2){n.focus();toast('두 글자 이상 적어 주세요.');return}
+  const n=cuIn('','카드 이름',14),s=cuSel([['','새 카드사'],...CARDCO.map(c=>[c.k,'= '+c.nm])],'');row(n,s,cuBt('추가',()=>{const w=n.value.trim().replace(/\s*(체크)?\s*카드$/,'').trim();if(kwN(w).length<2){n.focus();toast('두 글자 이상 적어 주세요.');return}
    if(new RegExp('^(?:'+CNM+')$','i').test(w)){toast('이미 알아보는 카드사예요.');return}nmxSave({card:[...L,s.value?{w,k:s.value}:{w,k:'x'+Date.now().toString(36),nm:w+'카드',d:14}]},w+'카드를 알아봐요.'+(s.value?'':' 결제일은 카드 결제일에서 정해요.'))}))}
  {const L=NMX.ins;sec('보험사 (통장 출금·고정비 짝 찾기)',L,x=>x.w+(x.to?' = '+x.to:''),i=>nmxSave({ins:L.filter((_,j)=>j!==i)},'뺐어요.'));
-  const n=cuIn('','출금 알림에 찍히는 이름',14),s=cuSel([['','새 보험사'],...INSCO.filter(([k])=>!L.some(x=>x.w===k)).map(([k])=>[k,'= '+k])],'');row(n,s,cuBt('추가',()=>{const w=n.value.trim();if(kwN(w).length<2||/^[\d\s]+$/.test(w)){n.focus();toast('숫자 말고 두 글자 이상 적어 주세요.');return}
+  const n=cuIn('','찍히는 이름',14),s=cuSel([['','새 보험사'],...INSCO.filter(([k])=>!L.some(x=>x.w===k)).map(([k])=>[k,'= '+k])],'');row(n,s,cuBt('추가',()=>{const w=n.value.trim();if(kwN(w).length<2||/^[\d\s]+$/.test(w)){n.focus();toast('숫자 말고 두 글자 이상 적어 주세요.');return}
    if(insCos(w).length){toast('이미 알아보는 이름이에요.');return}nmxSave({ins:[...L,s.value?{w,to:s.value}:{w}]},w+'을(를) 보험사로 알아봐요.')}))}
+ {const L=NMX.bk;sec('KB 말고 입금을 읽을 은행',L,x=>x,i=>nmxSave({bk:L.filter((_,j)=>j!==i)},'뺐어요.'));
+  const n=cuIn('','은행 이름 (예: 예시은행)',14);row(n,cuBt('추가',()=>{const w=n.value.trim().replace(/\s*은행$/,'');if(kwN(w).length<2||L.includes(w)){n.focus();toast(L.includes(w)?'이미 있어요.':'두 글자 이상 적어 주세요.');return}nmxSave({bk:[...L,w]},w+' 입금 글도 읽어요. 휴대폰 앱의 \'읽을 은행 앱\'에도 적어 주세요.')}))}
  {const L=NMX.lp;sec('지역화폐',L,x=>x,i=>nmxSave({lp:L.filter((_,j)=>j!==i)},'뺐어요.'));
   const n=cuIn('','알림에 나오는 이름 (예: 예시페이)',14);row(n,cuBt('추가',()=>{const w=n.value.trim();if(kwN(w).length<3){n.focus();toast('세 글자 이상 적어 주세요.');return}if(LOCALPAY.test(w)){toast('이미 알아보는 이름이에요.');return}nmxSave({lp:[...L,w]},w+'은(는) 카드가 아니라 지역화폐로 넣어요.')}));
   const m=cuIn(LPN,'화면에 보일 이름',10);row(m,cuBt('화면 이름 저장',()=>{const v=m.value.trim();nmxSave({lpn:v==='청주페이'?'':v},'앱에서 '+(v||'청주페이')+'(으)로 보여요.')}))}}

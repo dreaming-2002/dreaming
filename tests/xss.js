@@ -34,7 +34,9 @@ function seed() {
   put('gx2', { nm: X('구독 이름'), cat: '구독', co: X('구독 업체'), amt: 120000, pd: 3, cy: 'y', pm: 1, st: '2024-01', en: '', memo: '' });
   put('lx1', { nm: X('대출 이름'), k: 'loan', amt: 10000000, bal: 5000000, rate: 4, pay: 200000, pd: 15, s: '2024-01-01', e: '2030-01-01', memo: X('대출 메모'), co: X('은행') });
   put('kx1', { nm: X('자동결제 카드'), co: X('자동결제 카드사'), exp: '2027-05', items: [X('자동결제 항목')], memo: X('자동결제 메모') });
-  put('zCfg', { cars: [{ k: 'n1', nm: X('차 이름'), s: X('차 그림') }], ask: [X('매번 확인 사용처')], items: [{ n: X('정비 주기 이름'), km: 1000, mo: 6 }], hid: [], bnum: { kb: X('KB 글자') } });
+  put('zCfg', { cars: [{ k: 'n1', nm: X('차 이름'), s: X('차 그림') }], ask: [X('매번 확인 사용처')], items: [{ n: X('정비 주기 이름'), km: 1000, mo: 6 }], hid: [], bnum: { kb: X('KB 글자') },
+    fam: [{ k: '아빠', nm: X('가족 이름'), r: 'a' }, { k: X('새 가족'), nm: X('새 가족 이름'), r: 'c' }], cats: { out: [{ k: '식비', nm: X('지출 분류 이름'), ic: X('분류 그림') }, { k: X('새 분류'), nm: X('새 분류 이름'), ic: '🏷️' }], in: [{ k: '용돈', nm: X('수입 분류 이름') }] },
+    sr: [{ w: X('규칙 가게'), c: '식비' }], nmx: { card: [{ w: X('카드 글자'), k: 'x1', nm: X('카드 이름') }], ins: [{ w: X('보험사 글자') }], lp: [X('지역화폐 글자')], lpn: X('지역화폐 이름'), bk: [X('은행 이름')] }, inc: [{ w: X('보낸 사람 등록'), c: '용돈', to: '아빠' }] });
   S['households/main/inbox/ix1'] = { text: X('확인 필요 문자'), st: 'review', src: 'sms', at: Date.now() };
 }
 
