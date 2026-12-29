@@ -90,6 +90,8 @@ function tossOf(t){const s=unInv(t).replace(/\r/g,''),m=s.match(/(?:^|\n|\/|완�
  return{bk,shop:m[2].replace(/\s*\(\s*토스\s*\).*$/,'').replace(/\s*보너스\s*포인트.*$/,'').trim()}}
 const isBk=x=>{const q=x&&x.raw&&tossOf(x.raw);return!!q&&q.bk};
 const C_PART=/(?:승인\s*)?(?:부분|일부)\s*(?:승인\s*|매출\s*)?취소/;
+/* 알림의 월·일 → 날짜: 올해로 보고 하루 넘게 앞이면 지난해. 11.91 없는 날짜(13/45)는 비워 두고(받은 날로 넣음) 2/29는 가장 가까운 지난 윤년 */
+const mdDt=(m,d)=>{m=+m;d=+d;const ok=y=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d};if(!ok(2024))return'';const now=new Date();let y=now.getFullYear();if(new Date(y,m-1,d)-now>864e5)y--;while(!ok(y))y--;return y+'-'+P(m)+'-'+P(d)};
 function parseCard(t){const s0=cnorm(unInv(t).replace(/\r/g,'').trim());if(!s0)return null;const part=C_PART.test(s0),s=part?s0.replace(new RegExp(C_PART.source,'g'),' 취소 ').replace(/[ \t]*이용\s*건(?![가-힣])/g,' '):s0;
  const am=cardAmt(s);if(!am)return null;
  const inst=(s.match(/(일시불|\d+\s*개월)/)||[])[1]||'';
@@ -98,7 +100,7 @@ function parseCard(t){const s0=cnorm(unInv(t).replace(/\r/g,'').trim());if(!s0)r
  const cum=(s.match(/누적\s*([\d,]+)\s*원/)||[])[1];
  const ts=tossOf(t);let shop=ts&&ts.shop||cardShop(s,am);
  shop=shop.replace(/[\s\-(]*(자동납부|정기결제)\)?$/,'').trim()||shop;
- let date='';{const t2=tm||s.match(/(?:^|[\s(])(\d{1,2})\/(\d{1,2})(?![\d\/])/);if(t2&&!tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+t2[1]-1,+t2[2])-now>864e5)y--;date=y+'-'+P(+t2[1])+'-'+P(+t2[2])}}if(tm){const now=new Date();let y=now.getFullYear();if(new Date(y,+tm[1]-1,+tm[2])-now>864e5)y--;date=y+'-'+P(+tm[1])+'-'+P(+tm[2])}
+ let date='';{const t2=tm||s.match(/(?:^|[\s(])(\d{1,2})\/(\d{1,2})(?![\d\/])/);if(t2)date=mdDt(t2[1],t2[2])}
  shop=shopClean(shop);return{amt:Math.round(+am[1].replace(/,/g,'')),inst,date,time:tm?P(+tm[3])+':'+tm[4]:tm2?P(+tm2[1])+':'+tm2[2]:'',shop,card:cd&&!(ts&&ts.bk)?cd[1]+'카드'+(cd[2]?' '+cd[2]:''):'',...(ts&&ts.bk?{bk:true}:{}),cum:cum?Math.round(+cum.replace(/,/g,'')):0,cancel:/취소/.test(s),part}}
 /* 11.59 해외결제(외화) 문자: 원화 금액이 없으면 {frn:'USD 12.99', shop, date, time, card, cancel} — 환율을 모르니 금액은 직접 넣게 함. 원화 금액이 같이 있으면 null(예전처럼 자동 입력) */
 const CURN={'US$':'USD','$':'USD','달러':'USD','¥':'JPY','엔':'JPY','€':'EUR','유로':'EUR','£':'GBP','위안':'CNY','RMB':'CNY','HK$':'HKD'};
@@ -427,7 +429,7 @@ const pcRaw=(it,ym)=>{if(!it)return'';if(ym&&Array.isArray(it.ph)&&it.ph.length)
 const pcOf=(it,ym)=>{const p=pcRaw(it,ym);return it.g!=='card'&&p&&D[p]&&D[p].g==='card'?p:''};
 /* 11.23 납부 방법 '청주페이'(f.pc='lp', 사용자 2026-12-20: 계좌이체·카드·청주페이만 정하면 알아서 결제 확인). 카드가 아니라서 pcOf는 ''. 예전 항목은 비고에 '청주페이'가 있으면 청주페이로 봄(저장 안 함) */
 const lpOf=(it,ym)=>{if(!it||pcOf(it,ym))return false;const p=pcRaw(it,ym);return p==='lp'||(!p&&!(it.ph||[]).length&&(/지역사랑/.test(it.nt||'')||LOCALPAY.test(it.nt||'')))};
-function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (그 달에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','',LPN+' (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (그 달에 바로 나감)');o.value='';S.appendChild(o);{const l=mk('option','',LPN+' (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
  cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
  {const p=pcRaw(e,ym);S.value=p&&D[p]?p:lpOf(e,ym)?'lp':''}}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
@@ -585,6 +587,7 @@ const spOf=x=>{const s=x&&x.type!=='in'&&x.sp;if(!s||!Array.isArray(s.c)||s.c.le
 const catEach=(x,f)=>{const P=spOf(x);if(P)P.forEach(p=>f(p.c,p.a));else f(x.cat||'미분류',x.amt||0)};
 const spRows=L=>L.flatMap(x=>{const P=spOf(x);return P?P.map(p=>({...x,cat:p.c,amt:p.a,spx:p.r+'/10'})):[x]});
 const spTx=x=>{const P=spOf(x);return P?P.map(p=>catNm(p.c)+' '+fm(p.a)).join(' · '):''};
+const hbTx=x=>x.hb&&!/회 할부/.test(x.memo||'')?x.hb.i+'/'+x.hb.n+'개월':'';// 11.91 메모에 '2/6회 할부'가 있으면 같은 말을 또 적지 않음
 const spCat=s=>s.r>=5?s.c[0]:s.c[1];
 /* 나누는 칸(입력창·분류 확인 창 같이 씀): 비율 9:1~5:5 + 앞뒤 바꾸기 ⇄ + 두 분류·금액. st={r,c}를 바로 고치고 onCh()로 다시 그림 */
 function spBox(st,amt,onCh){const W=mk('div','spb'),C=LC.out.filter(c=>c!=='미분류'&&(LCV.out.includes(c)||st.c.includes(c))),pr=mk('div','spr');
@@ -636,8 +639,8 @@ function rDetDays(ym,yr,P1){const pf=x=>perOk(x,ym,yr);
   hl.append(mk('b','',(+d.slice(5,7))+'월 '+(+d.slice(8))+'일'),mk('span','ddw'+(dt.getDay()===0?' sun':dt.getDay()===6?' sat':''),WK[dt.getDay()]+'요일'));if(d===TD())hl.appendChild(mk('span','ddt','오늘'));
   const hr=mk('div','dds');if(out)hr.appendChild(mk('span','','−'+won(out)));if(inc)hr.appendChild(mk('span','in','+'+won(inc)));hh.append(hl,hr);box.appendChild(hh);
   L.forEach(x=>{const r=mk('div','ddi uic'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(inn?(fromOf(x)||catX(x)):(x.shop||catX(x)))));
-   const tg=mk('div','tag');if(!inn)tg.appendChild(mk('span','ddc',catX(x)));else tg.appendChild(mk('span','ddc in','수입'));
-   const nt=[inn?catX(x):'',spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
+   const tg=mk('div','tag'),sp=spTx(x);if(inn)tg.appendChild(mk('span','ddc in','수입'));else if(!sp)tg.appendChild(mk('span','ddc',catX(x)));/* 11.91 나눈 결제는 두 분류를 뒤에 금액과 같이 적으니 앞 분류를 또 안 적음 */
+   const nt=[inn?catX(x):'',sp,x.memo,hbTx(x),rfTx(x)].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
    r.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));box.appendChild(r)});
   to.appendChild(box)};
  /* 11.71 이번 달은 오늘부터 아래로. 아직 안 나간 돈(고정비 등)은 맨 위 한 줄로 접고, 누르면 가까운 날부터 펼침 */
@@ -665,7 +668,7 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출 · 큰 금액부터'));hd.appendChild(hl);Dl.appendChild(hd);
  if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));return}
  R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi uic'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.shop||catX(x))));
-  const tg=mk('div','tag');tg.append(mk('span','ddc',catX(x)),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ')));w.appendChild(tg);
+  const tg=mk('div','tag');tg.append(...(spTx(x)?[]:[mk('span','ddc',catX(x))]),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),spTx(x),x.memo,hbTx(x),rfTx(x)].filter(Boolean).join(' · ')));w.appendChild(tg);
   w.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt',won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
 /* v10.69 '월별 비교' 보기(10.70 이름 바꿈, 10.81 '자금 흐름' — 보고서 버튼도 여기로): 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */

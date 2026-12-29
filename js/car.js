@@ -45,7 +45,7 @@ function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),a
   const ku=mk('span','tgu','km'),mu=mk('span','tgu','개월');r.append(nm,k,ku,m,mu,b);L.appendChild(r)});
  const pr=mk('div','pre');pr.style.marginTop='10px';TPRE.filter(p=>!TAGS.includes(p.n)).forEach(p=>{const b=mk('button','','+ '+p.n);b.onclick=()=>{const cc=cfgGet();cc.items.push({n:p.n,km:p.km,mo:p.mo,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc)};pr.appendChild(b)});
  if(pr.children.length){L.appendChild(mk('div','tag','추천 항목 (누르면 바로 추가)'));L.appendChild(pr)}
- const ad=mk('div','tgrow'),n=mk('input'),k=mk('input'),m=mk('input'),b=mk('button','','추가');n.placeholder='새 항목 이름';n.maxLength=20;k.type='text';k.inputMode='numeric';k.placeholder='km';m.type='text';m.inputMode='numeric';m.placeholder='개월';
+ const ad=mk('div','tgrow'),n=mk('input'),k=mk('input'),m=mk('input'),b=mk('button','','추가');n.placeholder='새 항목';n.maxLength=20;k.type='text';k.inputMode='numeric';k.placeholder='km';m.type='text';m.inputMode='numeric';m.placeholder='개월';
  b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
  n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};

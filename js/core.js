@@ -1,6 +1,6 @@
 /* 공통 도우미($, mk, persist, render, toast, 날짜 계산, 금액 입력칸) */
 /* 금액 입력칸: 쓰는 동안 1,000 처럼 자동으로 쉼표가 들어가요. 읽을 때는 숫자만 나와요. */
-(function(){const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),fm=v=>{v=String(v==null?'':v).replace(/[^\d]/g,'');return v===''?'':v.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+(function(){const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),fm=v=>{v=String(v==null?'':v).replace(/(\d)\.\d{1,2}(?=\D*$)/,'$1')/* 11.91 '35,000.00'을 붙여넣으면 100배가 되던 것 */.replace(/[^\d]/g,'');return v===''?'':v.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
  window.initMoney=()=>document.querySelectorAll('input[data-money]').forEach(el=>{if(el._mn)return;el._mn=1;
   Object.defineProperty(el,'value',{get(){return d.get.call(el).replace(/[^\d]/g,'')},set(v){d.set.call(el,fm(v))},configurable:true});
   el.addEventListener('input',()=>{const cur=d.get.call(el),pos=el.selectionStart==null?cur.length:el.selectionStart,digits=cur.slice(0,pos).replace(/[^\d]/g,'').length,out=fm(cur);d.set.call(el,out);let p=0,c=0;while(p<out.length&&c<digits){if(/\d/.test(out[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(e){}})})})();
@@ -79,7 +79,11 @@ function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains
  if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
 function render(){memoRun(draw)}
-function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rWdrAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm();rCustom()}tapAll()}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rWdrAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm();rCustom()}tapAll();hbFit()}
+/* 11.91 위쪽 파란 카드의 세 칸: 1,000만 원이 넘으면 숫자가 칸 밖으로 나갔음 → 넘치는 숫자만 글씨를 조금 줄여 맞춤 */
+function hbFit(){const L=[...$$('.hb3 .hb b,.cvs:not(.ev) .cvb b')].filter(b=>b.offsetParent);L.forEach(b=>{b.style.fontSize=''});
+ L.map(b=>{const c=b.closest('.hb,.cvb'),s=getComputedStyle(c),w=c.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+(getComputedStyle(b).overflowX==='visible'?2:-1),r=document.createRange();r.selectNodeContents(b);const n=r.getBoundingClientRect().width;return n>w?[b,parseFloat(getComputedStyle(b).fontSize)*w/n-.1]:null}).forEach(x=>{if(x)x[0].style.fontSize=x[1].toFixed(1)+'px'})}
+window.addEventListener('resize',hbFit);
 /* 11.84 누를 수 있는 줄·그림(div)도 키보드(탭·엔터·스페이스)와 화면 읽어 주기로 쓸 수 있게 */
 const TAPS='.tli,.ovr,#cimg,.kdy,.kdr,.unr';
 function tapAll(){$$(TAPS).forEach(e=>{if(!e.onclick||e.tabIndex>=0)return;e.tabIndex=0;if(!e.querySelector('button,select,input'))e.setAttribute('role','button')})}

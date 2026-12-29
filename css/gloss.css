@@ -274,7 +274,7 @@ button.kdwr.go:not(:disabled)::after{content:'';flex:none;width:6px;height:6px;m
 .spsw{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;color:var(--ink)}.spsw input{width:18px;height:18px;padding:0;flex:none}.spsw small{color:var(--sub);font-size:12px;margin-left:4px}
 .spb{display:flex;flex-direction:column;gap:8px;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .spr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.spr button{height:38px;padding:0;border-radius:9px;font-size:13px;font-weight:700}
-.spr button.on{color:#fff;border-color:transparent;background:var(--acc)}.spr .spx{font-size:16px;color:var(--acc)}
+.spr button.on{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--b2),var(--b3))}.spr .spx{font-size:16px;color:var(--acc)}
 .spbar{height:8px;border-radius:999px;background:var(--accbg);overflow:hidden}.spbar i{display:block;height:100%;background:var(--acc)}
 .spl{display:flex;align-items:center;gap:8px}.spl select{flex:1;min-width:0;height:40px}.spl small{color:var(--sub);font-size:12px}.spl b{min-width:84px;text-align:right;font-size:15px;color:var(--ink)}
 .spl i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--acc)}.spl i.spd1{background:#9DB1F0}
@@ -289,3 +289,17 @@ button.kdwr.go:not(:disabled)::after{content:'';flex:none;width:6px;height:6px;m
 #stp-inb .sinp select{flex:1;min-width:0;height:42px}
 /* 가족이 많으면 두 줄로 */
 #kdc.many,#tto.many{flex-wrap:wrap}#kdc.many button,#tto.many button{flex:1 1 22%}
+/* ===== 11.91 작은 화면·안내 글 다듬기 ===== */
+a.slnk{display:inline-block;margin-top:8px}#catl .cadd input:nth-child(2){flex:1}.tgrow input{padding-left:4px;padding-right:4px}.lkp,.sdt>summary{word-break:keep-all}
+/* 공휴일 세 글자 이름은 칸 끝을 1~2px 넘으므로 자르지 않음 */
+.cal:not(.money) .day.h3{overflow:visible;min-width:0}
+/* 좁은 휴대폰에서 하루 1,000만 원이 넘는 날 '만' 끝이 1~2px 잘리던 것(칸 안쪽 여백에 보임) */
+.cal.money .day .mo{overflow:visible}
+/* 어두운 화면에서 날짜·시간 칸의 달력 그림이 안 보이던 것 */
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(input[type=date],input[type=time]){color-scheme:dark}}:root[data-theme="dark"] :is(input[type=date],input[type=time]){color-scheme:dark}
+/* 카드 이름이 길면 결제일 줄이 화면 밖으로 나가던 것 */
+.cco label small{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* 휴대폰 '화면 크게'(폭 320px): 달력 제목 두 줄·임금 스위치·달력 금액·가족 이름 칸 */
+@media(max-width:340px){.carw{flex-wrap:wrap}.carw input:not(.cuic){min-width:90px}#sch .nav #prev,#sch .nav #next{min-width:38px}#sch .nav #tdy{padding:0 9px;white-space:nowrap}#ttlb{padding:6px 2px}.nav #ttl{white-space:nowrap;font-size:16.5px}
+.hero small.inct,.cvs small.inct{font-size:10.5px;gap:1px;letter-spacing:-1.2px}.hero small.inct .k,.cvs small.inct .k{width:24px}.hero small.inct .k.r::after,.cvs small.inct .k.r::after{transform:translateX(7px)}.cal.money .day .mo{font-size:10.5px;letter-spacing:-.9px}}
+@media(max-width:379px){.carw{gap:4px}.carw button{padding:0 8px}.carw .cup{width:32px}.carw input:not(.cuic){padding-left:7px;padding-right:7px}.tgrow input{flex:1.6}.lkp{letter-spacing:-.45px;padding:2px 7px}.tile.row .rr{max-width:53%}.tile.row :is(.rl,.rr) small{word-break:keep-all;text-wrap:balance}}

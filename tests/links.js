@@ -1,0 +1,105 @@
+// 이어진 항목·저장 점검(11.91): 고정비 ↔ 가입현황 ↔ 대출·적금 ↔ 일정, 할부, 카드값처럼 서로 이어진 것을 화면의 입력창으로 저장해 보고 엉뚱한 곳이 바뀌지 않는지.
+// 실제 Firebase에는 접속하지 않습니다(stub.js). 이름·금액은 모두 지어낸 것입니다. 실행: node tests/links.js
+const path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Seoul', locale: 'ko-KR' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => { if (!/hasPendingWrites|docChanges/.test(e.message)) errors.push(e.message); });
+  page.on('dialog', d => d.accept());
+  await page.clock.setFixedTime(new Date('2027-01-12T10:00:00+09:00'));
+  await page.route(/^https?:/, r => r.fulfill({ status: 200, contentType: 'application/javascript', body: '' }));
+  await page.addInitScript({ path: path.join(ROOT, 'stub.js') });
+  await page.goto('file://' + path.join(ROOT, 'index.html'));
+  await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded, null, { timeout: 15000 });
+  const { ok, bad } = await page.evaluate(async () => {
+    const ok = [], bad = [], is = (name, a, b) => JSON.stringify(a) === JSON.stringify(b) ? ok.push(name) : bad.push(`${name}\n      기대: ${JSON.stringify(b)}\n      실제: ${JSON.stringify(a)}`);
+    // 시계는 멈춰 있어도 새 항목 id는 서로 다르게
+    const RD = Date, b0 = RD.now(); let tk = 0; window.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(b0); } static now() { return b0 + (++tk) * 37; } };
+    // 입력창: 칸에 적기, 스위치, 저장(물어보면 한 번 더)
+    const el = q => { const e = $(q); if (!e) throw new Error('칸 없음 ' + q); return e; };
+    const put = (q, v) => { const e = el(q); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); };
+    const sw = (q, v) => { const e = el(q); if (e.checked !== v) { e.checked = v; e.dispatchEvent(new Event('change', { bubbles: true })); } };
+    const save = (n = 3) => { for (let i = 1; i <= n; i++) { el('#sv').click(); if (!$('#sheet').classList.contains('open')) return i; } closeSheet(); return 0; };
+    const all = p => by(p).map(i => D[i]), id = (p, nm) => by(p).find(i => (D[i].nm || D[i].title) === nm), one = (p, nm) => D[id(p, nm)] || {};
+    const fresh = o => { Object.keys(D).forEach(k => persist(k, null)); Object.entries(o || {}).forEach(([k, v]) => persist(k, v)); lmo = prs('2027-01-01'); };
+    const fix = (nm, d, a, o) => ({ nm, g: 'ins', st: '2026-12', en: '', h: [{ f: '2026-12', d, a }], ...o });
+    const vis = q => getComputedStyle(el(q).closest('label') || el(q)).display !== 'none' && !el(q).closest('.hide');
+
+    // 은행 이름만 같은 대출·적금·예금은 서로 다른 것
+    fresh(); setView('led');
+    openSheet('fx'); put('#fkd', 'ln'); put('#fn', '예시은행 대출'); put('#fd', 25); put('#a', 610000); put('#fba', 12000000); put('#fz', '2028-06'); save();
+    openSheet('fx'); put('#fkd', 'sv'); put('#fn', '예시은행 적금'); put('#fd', 10); put('#a', 300000); put('#fz', '2027-11'); is('같은 은행 적금을 넣을 때 안 물어봄', save(), 1);
+    is('같은 은행 대출·적금은 따로', all('l').map(l => [l.k, l.nm, D[l.fx].nm]).sort(), [['loan', '예시은행 대출', '예시은행 대출'], ['save', '예시은행 적금', '예시은행 적금']]);
+    is('대출 월 상환액은 그대로', curV(one('f', '예시은행 대출'), '2027-01').a, 610000);
+    openSheet('ln'); el('#lnk [data-k=dep]').click(); put('#lnn', '예시은행 예금'); put('#lnp', 1000000); is('같은 은행 예금도 따로', [save(), all('l').length], [1, 3]);
+    is('이름이 비슷하면 여전히 같은 것', [lnMatch('예시은행 대출 상환', 'ln') === id('l', '예시은행 대출'), lnMatch('예시은행 적금 납입', 'sv') === id('l', '예시은행 적금')], [true, true]);
+
+    // 대출: 자동 계산이던 월 상환액이 저장만으로 굳지 않음, 원금균등은 지금 달 금액
+    fresh({ l1: { k: 'loan', nm: '예시주택대출', b: 100000000, bd: '2027-01-05', r: 4, mt: '원리금균등', s: '2026-12-05', e: '2046-12-05', p: 100000000, d: 5, fx: 'f1' }, f1: fix('예시주택대출 상환', 5, 605980, { ls: 'l1', kd: 'ln' }) });
+    openSheet('fx', 'f1'); save(); is('고정비를 저장만 하면 월 상환액은 자동 그대로', D.l1.pay || 0, 0);
+    openSheet('fx', 'f1'); put('#a', 700000); save(); is('금액을 고치면 대출에도 반영', D.l1.pay, 700000);
+    { const c = lnCalc({ k: 'loan', nm: '가', p: 60000000, b: 31000000, bd: '2027-01-05', r: 4.2, mt: '원금균등', s: '2022-01-05', e: '2032-01-05', d: 5 }, '2027-01-12'); is('원금균등 = 원금 + 지금 잔액의 이자', [Math.abs(c.pay - c.prin - c.intr) <= 1, c.prin, c.pay < 710000], [true, 500000, true]); }
+    fresh({ l2: { k: 'save', nm: '예시적금', pay: 100000, s: '2026-12-01', e: '2027-12-01', tx: 'g', d: 1 } }); sgv = 'ln'; setView('sub');
+    is('이율을 안 적은 적금엔 이자·비과세 글 없음', /이자|비과세/.test($('#lnl').textContent), false);
+
+    // 일정: 오늘 것을 완료한 반복 일정은 다음 차례, 짧은 달의 갱신일, 말도 안 되는 주기
+    fresh(); is('반복 일정 완료 → 다음 차례', [nextOcc({ type: 'repeat', start: '2026-10-12', unit: 'month', n: 1, done: {} }, '2027-01-12'), nextOcc({ type: 'repeat', start: '2026-10-12', unit: 'month', n: 1, done: { '2027-01-12': true } }, '2027-01-12')], ['2027-01-12', '2027-02-12']);
+    { const i = subRv({ nm: '예시실비', cat: '보험', st: '2020-01-31', ins: { r: '갱신', ry: 1, rm: '2027-02' }, amt: 1000, pd: 5 }, ''); is('갱신일이 짧은 달이면 말일', D[i] && D[i].start, '2028-02-29'); }
+    is('갱신 주기가 터무니없으면 일정 안 만듦', !!rvWant({ nm: '가', cat: '보험', st: '2020-01-31', ins: { r: '갱신', ry: 99999999 } }), false);
+
+    // 일정에서 지운 만기 일정은 대출을 다시 저장해도 안 되살아남
+    fresh({ l3: { k: 'loan', nm: '예시신용대출', b: 5000000, r: 5, s: '2026-12-01', e: '2027-12-01', d: 1, mt: '만기일시상환' } });
+    openSheet('ln', 'l3'); sw('#lnev', true); save(); { const e = D.l3.ev; openSheet('sch', e); is('이어진 일정엔 "가입현황에도 등록"이 안 보임', vis('#sk'), false); el('#del').click(); if ($('#sheet').classList.contains('open')) el('#del').click(); is('일정을 지우면 대출의 연결도 비움', [!!D[e], !!D.l3.ev], [false, false]); }
+    openSheet('ln', 'l3'); is('일정 연동은 꺼진 채', $('#lnev').checked, false); save(); is('다시 저장해도 일정이 안 생김', by('e').length, 0);
+    { const o = {}; ['loan', 'save', 'dep', 'asset'].forEach(k => { openSheet('ln'); el(`#lnk [data-k=${k}]`).click(); o[k] = ['#lnev', '#lnfx'].map(vis); closeSheet(); }); is('예금·기타 자산엔 안 쓰는 스위치가 안 보임', o, { loan: [true, true], save: [true, true], dep: [true, false], asset: [false, false] }); }
+
+    // 거래: '카드가 맞아요' 표시, 할부 한 건에서 바꾼 카드·사용처
+    const hb = i => ({ type: 'out', amt: 10000, date: `2027-0${i}-03`, shop: '예시가전', cat: '가전·가구', card: true, cn: 'kb', hb: { g: 'tq', i, n: 3, t: 30000, d: '2027-01-03' } });
+    const card = (nm, co) => ({ nm, g: 'card', co, st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }] });
+    fresh({ f3: card('KB국민카드', 'kb'), f4: card('삼성카드', 'ss'), t9: { type: 'out', amt: 5000, date: '2027-01-10', shop: '예시마트', cat: '식비', card: true, cn: 'kb', bkNo: 1 }, tqh1: hb(1), tqh2: hb(2), tqh3: hb(3) });
+    openSheet('led', 't9'); put('#m', '메모'); save(); is('고쳐 저장해도 "카드가 맞아요" 유지', D.t9.bkNo, 1);
+    openSheet('led', 'tqh2'); put('#tcn', 'ss'); put('#sp', '예시전자'); save(); is('할부는 묶음 모두 같은 카드·사용처', [1, 2, 3].map(i => [D['tqh' + i].cn, D['tqh' + i].shop, D['tqh' + i].date]), [1, 2, 3].map(i => ['ss', '예시전자', `2027-0${i}-03`]));
+    openSheet('led', 'tqh2'); sw('#cdk', false); sw('#lpk', true); save(); is('할부 결제 수단도 묶음 모두', [1, 2, 3].map(i => [D['tqh' + i].card, !!D['tqh' + i].lp]), [1, 2, 3].map(() => [false, true]));
+
+    // 고정비: 시작월을 앞당기기, 연간 구독에 직접 넣은 종료월
+    fresh({ f5: fix('예시모임', 5, 20000, { st: '2027-01', h: [{ f: '2027-01', d: 5, a: 20000 }], kd: 'etc' }) });
+    openSheet('fx', 'f5'); put('#fe', '2026-12'); save(); is('적용 시작월을 앞당기면 시작도 앞당김', [D.f5.st, (curV(D.f5, '2026-12') || {}).a], ['2026-12', 20000]);
+    fresh({ g6: { nm: '예시연간', cat: '구독', cy: 'y', pm: 3, amt: 120000, pd: 5, st: '2026-03-01', fx: 'f6', memo: '' }, f6: fix('예시연간', 5, 120000, { gs: 'g6', kd: 'sub', cy: 'y', pm: 3 }) });
+    openSheet('fx', 'f6'); put('#fz', '2028-03'); save(); openSheet('sub', 'g6'); put('#m', '메모만'); save(); is('연간 구독의 종료월 유지', D.f6.en, '2028-03');
+
+    // 설정: 이미 쓰는 카드의 체크를 빼면 그 카드 입력창을 엶
+    fresh({ f7: card('KB국민카드', 'kb') }); setView('set'); { const b = $('#stg [data-p="stp-cco"]'); if ($('#stp-cco').classList.contains('hide')) b.click(); }
+    { const c = [...$$('#stp-cco input[type=checkbox]')].filter(x => x.checked); c.forEach(x => { x.checked = false; x.dispatchEvent(new Event('change', { bubbles: true })); }); el('#ccosv').click(); is('체크를 빼면 카드 입력창이 열림', [c.length, $('#sheet').classList.contains('open'), $('#fn').value, D.f7.en], [1, true, 'KB국민카드', '']); closeSheet(); }
+
+    // 날짜: 없는 날짜로 저장하지 않음, 연도는 네 자리
+    is('없는 날짜', [mdDt('02', '28'), mdDt('02', '29'), mdDt('13', '01'), mdDt('02', '30')], ['2026-02-28', '2024-02-29', '', '']);
+    // 큰 금액이 파란 카드 칸을 넘치지 않게, 소수점까지 붙여넣은 금액
+    fresh({ f8: fix('예시큰돈', 5, 23456789, { kd: 'etc' }) }); lvw = 's'; setView('led');
+    is('1,000만 원이 넘어도 칸 안에', [...$$('#lhb .hb b')].filter(b => { const c = b.closest('.hb'), s = getComputedStyle(c), r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 3; }).map(b => b.textContent), []);
+    openSheet('led'); put('#a', '35,000.00'); is('소수점까지 붙여넣은 금액', el('#a').value, '35000'); closeSheet();
+    // 중계 설정을 서버에서 받기 전(인터넷 끊김)에는 수신 키를 새로 만들거나 주소를 지우지 않음
+    { const P = 'households/main/meta/inbox', at = JSON.stringify(__S[P] || null); inbLd = false; el('#inkey').click(); el('#inurl').value = ''; el('#insv').click(); await new Promise(r => setTimeout(r, 30)); is('연결 전엔 수신 키·중계 주소 그대로', JSON.stringify(__S[P] || null), at); inbLd = true; }
+    is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
+    return { ok, bad };
+  });
+
+  // 뒤로 기록: 창을 닫고 1.5초쯤 뒤 다른 창을 닫아도 한 번씩만 뒤로(예전엔 두 번 → 앱 밖으로). 느린 폰처럼 뒤로가 0.15초 뒤에 끝나게 함
+  const back = await page.evaluate(async () => {
+    const w = ms => new Promise(r => setTimeout(r, ms)), g = history.go.bind(history); let n = 0; history.go = k => { n -= k; setTimeout(() => g(k), 150); };
+    persist('e1', { title: '예시', type: 'once', start: '2027-01-15', cat: '기타', done: {}, memo: '' });
+    for (const gap of [1350, 1350, 300]) { openSheet('sch', 'e1'); await w(60); closeSheet(); await w(gap); }
+    await w(300); return JSON.stringify([n, (history.state || {}).ly || 0, lyNow().length]);
+  });
+  (back === '[3,0,0]' ? ok : bad).push('창을 세 번 닫으면 뒤로도 세 번' + (back === '[3,0,0]' ? '' : ' → ' + back));
+
+  await browser.close();
+  ok.forEach(x => console.log('✓ ' + x));
+  if (errors.length) bad.push('JS 오류: ' + errors.join(' / '));
+  if (bad.length) { console.error('\n✗ 틀린 것:\n  ' + bad.join('\n  ')); process.exit(1); }
+  console.log('\n✓ 이어진 항목 점검 통과');
+})();

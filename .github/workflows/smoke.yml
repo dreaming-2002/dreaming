@@ -19,3 +19,4 @@ jobs:
       - run: node tests/xss.js
       - run: node tests/sync.js
       - run: node tests/settings.js
+      - run: node tests/links.js
