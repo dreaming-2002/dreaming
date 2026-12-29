@@ -281,14 +281,20 @@ function insHitW(w,date){if(!w||!(w.amt>0)||!w.co.length)return null;const ym0=d
  const K=C.filter(o=>fxCoK(o.x).some(k=>w.co.includes(k))),U=C.filter(o=>!fxCoK(o.x).length);// 보험사를 모르는 항목은 금액이 같을 때만
  const dup=[...K,...U].find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.mt||c.a)===w.amt&&wdSame({b:c.bl,h:c.h},w)});if(dup)return{dup:true,o:dup};/* 11.86 잔액·시각이 다르면 같은 금액의 다른 보험 */
  const free=o=>!cfV(o.id,o.ym),sn=o=>w.lb&&insLastN(o.id)===w.lb?0:1,ex=[...K,...U].filter(o=>free(o)&&o.a===w.amt).sort((a,b)=>sn(a)-sn(b)||(U.includes(a)-U.includes(b))||a.gap-b.gap)[0];if(ex)return{o:ex,ym:ex.ym};
+ /* 11.87 거래 이름으로 기억(사용자 2026-12-29: 실비는 갱신 때 크게 오를 수 있음): 지난달에 확인한 이름(cf.n, '123우'·'OO통합001')이나 '결제 알림 사용처'에 적은 이름이 이 보험 하나와만 맞으면 금액이 크게 달라도(3배까지) 그 보험.
+    이름이 다른 보험 것으로 알려져 있으면(oth) 금액이 비슷해도 바로 넣지 않고 물어봄 */
+ const lbOf=o=>!!w.lb&&(insLastN(o.id)===w.lb||kwOf({id:o.id,...o.x},false).includes(kwN(w.lb))),LB=new Set(K.filter(lbOf).map(o=>o.id)),lo=LB.size===1?K.filter(o=>LB.has(o.id)&&free(o)&&o.a>0&&w.amt<=o.a*3&&w.amt>=o.a/3).sort((a,b)=>a.gap-b.gap)[0]:null;if(lo)return{o:lo,ym:lo.ym,q:true};
+ const oth=o=>/우$/.test(w.lb||'')&&/우$/.test(insLastN(o.id))&&!lbOf(o);
  // 11.85 보험사가 같고 1,000원 이하로 다르면(갱신형·비갱신형 모두) 그 보험으로 넣고 한 번 물어봄(갱신으로 보지는 않음)
  const sm=K.filter(o=>free(o)&&o.a>0&&Math.abs(w.amt-o.a)<=Math.min(INSSM,o.a*0.1)).sort((a,b)=>sn(a)-sn(b)||Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap)[0];if(sm)return{o:sm,ym:sm.ym,q:true};
- const fz=K.filter(o=>free(o)&&fxRen(o.x)&&o.a>0&&Math.abs(w.amt-o.a)<=o.a*(renIs(o.x,o.ym)?0.3:0.1)).sort((a,b)=>Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap)[0];
+ const fz=K.filter(o=>free(o)&&!oth(o)&&fxRen(o.x)&&o.a>0&&Math.abs(w.amt-o.a)<=o.a*(renIs(o.x,o.ym)?0.3:0.1)).sort((a,b)=>Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap)[0];
  if(fz)return{o:fz,ym:fz.ym,q:true};
  // 11.21 합산 출금(여러 건 통합·'보험 0 0 N건'): 같은 보험사 몇 건의 합계와 같으면 모두 확인
  const F=K.filter(free).slice(0,12),sub=[];for(let m=1;m<(1<<F.length);m++){const S=F.filter((o,i)=>m>>i&1);if(S.length>1&&new Set(S.map(o=>o.ym)).size===1){const x=Math.abs(S.reduce((t,o)=>t+o.a,0)-w.amt);if(!x)return{o:S[0],ym:S[0].ym,multi:S};if(x<=INSSM)sub.push([x,S])}}
  if(sub.length){sub.sort((a,b)=>a[0]-b[0]);if(sub.length===1||sub[0][0]<sub[1][0]){const S=sub[0][1];return{o:S[0],ym:S[0].ym,multi:S,dx:w.amt-S.reduce((t,o)=>t+o.a,0)}}}// 11.85 합계가 1,000원 이하로 다르면(가장 가까운 묶음이 하나일 때만)
- return{none:true,n:K.length}}
+ // 11.87 갱신으로 크게 올랐을 수 있는 것: '못 찾았어요' 대신 같은 보험사 중 어느 보험인지 물어봄(갱신형 5배까지, 비갱신형은 뺌)
+ const A=K.filter(o=>free(o)&&fxRen(o.x)&&o.a>0&&w.amt<=o.a*5&&w.amt>=o.a/3).sort((a,b)=>oth(a)-oth(b)||Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap),A1=A.filter((o,i)=>A.findIndex(p=>p.id===o.id)===i);
+ return{none:true,n:K.length,...(A1.length?{ask:A1}:{})}}
 // 저장할 결제 확인 목록 [[고정비 id, 달, 값]]
 const insUpd=(w,date,h)=>(h.multi||[h.o]).map(o=>[o.id,o.ym,insCfV(h.multi?{...w,amt:o.a,mt:w.amt}:w,date,h,!!h.multi)]);
 const INSSM=1000,cfBH=w=>({...(w.b!=null?{bl:w.b}:{}),...(w.h?{h:w.h}:{}),...(w.mt?{mt:w.mt}:{})});
@@ -314,13 +320,15 @@ function bkHit(t,date){const w=parseWdr(t);if(!w||/체크|승인|취소|예정|�
 const bkCf=(h,o,date,ck)=>({d:date,a:h.w.amt,s:h.w.nm||'통장 출금',b:1,...(bkKey(h.w.nm).length>=2?{n:h.w.nm}:{}),...cfBH(h.w),...(o.a!==h.w.amt&&!o.x.ls?{q:1}:{}),...(ck?{ck:1}:{})});
 const bkMsg=(h,o)=>'✓ '+fxNm(o.id)+' '+won(h.w.amt)+' 통장 출금 확인'+(o.a!==h.w.amt?' · 정해 둔 '+won(o.a)+'과 달라요':'');
 const cfPut=(id,ym,v)=>{const o=D[id];if(o)D[id]={...o,cf:{...(o.cf||{}),[ym]:v}}};// 서버에서 돌아오기 전에 다음 알림이 비교할 수 있게(같은 금액 2건이 이어서 올 때)
-function bkSave(h,o,date){const x=D[o.id],key=bkKey(h.w.nm),y={...x,cf:{...(x.cf||{}),[o.ym]:bkCf(h,o,date,1)}};if((x.kx||[]).includes(key))y.kx=x.kx.filter(k=>k!==key);persist(o.id,y);toast(bkMsg(h,o)+(key.length>=2?' · 다음 달부터 알아서 확인해요':''))}
+// 보류한 출금 다시 보기: 보험사가 있으면 보험부터
+function wdLook(t,date){const w=parseWdr(t);if(w&&w.co.length){const i=insHitW(w,date),iw={...w,nm:w.lb||w.to};if(i&&i.dup)return{dup:true,w:iw};const A=i&&(i.ask||(i.o&&!i.multi?[i.o]:null));if(A)return{ask:A,w:iw,ins:true}}return bkHit(t,date)}
+function bkSave(h,o,date){if(h.ins){const x=D[o.id];persist(o.id,{...x,cf:{...(x.cf||{}),[o.ym]:{...insCfV(h.w,date,{q:o.a!==h.w.amt}),ck:1}}});toast(bkMsg(h,o)+(h.w.lb?' · 거래 이름을 기억했어요':''));return}const x=D[o.id],key=bkKey(h.w.nm),y={...x,cf:{...(x.cf||{}),[o.ym]:bkCf(h,o,date,1)}};if((x.kx||[]).includes(key))y.kx=x.kx.filter(k=>k!==key);persist(o.id,y);toast(bkMsg(h,o)+(key.length>=2?' · 다음 달부터 알아서 확인해요':''))}
 // 위쪽 알림: 어느 고정비인지 모르는 출금. '아니에요'면 그 이름은 다시 묻지 않음(f.kx)
 function rWdrAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const G={};revDocs.forEach(d=>{const m=d.data();if(m.why!==WDASK)return;const k=kwN(m.text);(G[k]=G[k]||{m,refs:[]}).refs.push(d.ref)});const L=Object.values(G);if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','🏦 통장에서 빠진 돈이 고정비인지 봐 주세요 '+L.length+'건'));
- L.forEach(({m,refs})=>{const p=parseWdr(m.text)||{},date=p.date||inbDay(m),h=bkHit(m.text,date),A=h&&!h.dup?h.ask||[h.o]:[],nm=h?h.w.nm:wdNm(m.text,p.amt),r=mk('div','arow'),s=mk('span','',date.slice(5).replace('-','/')+' '+(nm||'통장 출금')+' '+won(p.amt||0)),del=()=>refs.forEach(f=>f.delete().catch(e=>toast('지우지 못했어요: '+(e.code||e.message))));
+ L.forEach(({m,refs})=>{const p=parseWdr(m.text)||{},date=p.date||inbDay(m),h=wdLook(m.text,date),A=h&&!h.dup?h.ask||[h.o]:[],nm=h?h.w.nm:wdNm(m.text,p.amt),r=mk('div','arow'),s=mk('span','',date.slice(5).replace('-','/')+' '+(nm||'통장 출금')+' '+won(p.amt||0)),del=()=>refs.forEach(f=>f.delete().catch(e=>toast('지우지 못했어요: '+(e.code||e.message))));
   s.appendChild(mk('small','',A.length===1?fxNm(A[0].id)+' '+won(A[0].a)+' 결제인가요?':A.length?'어느 고정비인가요?':'이미 확인했거나 맞는 고정비가 없어요'));r.appendChild(s);
-  const btn=(t,f)=>{const b=mk('button','',t);b.onclick=f;r.appendChild(b)},no=()=>{const k=bkKey(nm);if(k.length>=2)new Set(A.map(o=>o.id)).forEach(i=>persist(i,{...D[i],kx:[...(D[i].kx||[]).filter(v=>v!==k),k].slice(-10)}));del();toast('고정비가 아닌 출금으로 두고 지웠어요.')},yes=o=>{bkSave(h,o,date);del()};
+  const btn=(t,f)=>{const b=mk('button','',t);b.onclick=f;r.appendChild(b)},no=()=>{const k=bkKey(nm);if(!h.ins&&k.length>=2)new Set(A.map(o=>o.id)).forEach(i=>persist(i,{...D[i],kx:[...(D[i].kx||[]).filter(v=>v!==k),k].slice(-10)}));del();toast('고정비가 아닌 출금으로 두고 지웠어요.')},yes=o=>{bkSave(h,o,date);del()};
   if(!A.length)btn('지우기',del);else if(A.length===1){btn('맞아요',()=>yes(A[0]));btn('아니에요',no)}
   else{const e=mk('select');e.style.width='auto';e.style.maxWidth='55%';[['','고정비 고르기'],...A.map((o,i)=>[String(i),fxNm(o.id)+' '+won(o.a)]),['-','고정비 아님']].forEach(([v,t])=>{const o=mk('option','',t);o.value=v;e.appendChild(o)});e.onchange=()=>{if(e.value==='-')no();else if(e.value)yes(A[+e.value])};r.appendChild(e)}
   w.appendChild(r)});$('#alerts').appendChild(w)}
