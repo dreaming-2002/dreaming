@@ -277,7 +277,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    if(isWdr(m.text)){const cw=parseCdW(m.text,day);if(cw){const o=applyWd(cw);if(o.why)return hold(o.why);await d.ref.delete();if(!o.dup)toast(wdMsg(o));return}}
    if(isWdr(m.text)){const w=parseWdr(m.text),bk=async()=>{const dt=(w&&w.date)||day,h=w&&bkHit(m.text,dt);if(!h)return false;if(h.ask){await hold(WDASK);return true}if(!h.dup){const v=bkCf(h,h.o,dt);await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(h.o.id),{['cf.'+h.ym]:v});tx.delete(d.ref)});cfPut(h.o.id,h.ym,v);toast(bkMsg(h,h.o))}else await d.ref.delete();return true};/* 11.86 보험이 아니면 고정비 전체에서 찾음 */
     if(!w||!w.co.length){if(await bk())return;if(w&&/보험|생명|라이프|화재|손해|손보|해상|공제/.test(wN(m.text)))return hold('보험료 출금 같은데 어느 보험사인지 못 읽었어요');await d.ref.delete();return}/* 11.85 보험 글자가 있으면 버리지 않고 보여 줌 */const date=w.date||day,h=insHitW(w,date);
-    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return await bk()||hold('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
+    if(h&&h.dup){await d.ref.delete();return}if(!h||h.none)return await bk()||hold(h&&h.ask?WDASK:'보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요');
     await fdb.runTransaction(async tx=>{insUpd(w,date,h).forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});insUpd(w,date,h).forEach(u=>cfPut(...u));toast(insWMsg(w,h));return}
    const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    dp.date=dp.date||day;const r=incPick(dp,m.text),date=dp.date;if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}

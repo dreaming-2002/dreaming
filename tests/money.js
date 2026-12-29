@@ -211,7 +211,23 @@ async function check(months) {
     r = await run(() => {}, [wd(12000, '예시손해보험')]);
     same('보험사를 모르는 보험 출금은 버리지 않고 보여 줌', js([/보험사인지 못 읽었어요/.test(r.why[0]), r.inc]), '[true,false]');
     r = await run(() => ins('fiw', 'giw', '우체국', '예시 암보험', 33330, '갱신', 10), [wd(9150, '현대해12065')]);
-    same('맞는 보험이 없는 출금도 수입으로 들어가지 않음', js([/못 찾았어요/.test(r.why[0]), r.inc]), '[true,false]'); }
+    same('맞는 보험이 없는 출금도 수입으로 들어가지 않음', js([/못 찾았어요/.test(r.why[0]), r.inc]), '[true,false]');
+    // 11.87 갱신으로 크게 오른 실비
+    const two = (n, kw) => () => { ins('fi1', 'gi1', '우체국', '예시 실비보험', 40000, '갱신', 5); ins('fi2', 'gi2', '우체국', '예시 암보험', 28000, '갱신', 10); if (n) { __S[P + 'fi1'].cf = { '2026-12': { d: '2026-12-28', a: 40000, b: 1, n: '123우' } }; __S[P + 'fi2'].cf = { '2026-12': { d: '2026-12-28', a: 28000, b: 1, n: '456우' } }; } if (kw) __S[P + 'fi1'].kw = '123우'; };
+    const v = id => { const c = cf(id); return c ? c.a + (c.q ? 'q' : '') + (c.n || '') : 0; };
+    r = await run(two(1), [wd(72000, '１２３우０１'), wd(28000, '456우01')]);
+    same('실비가 80% 올라도 거래 이름으로 알아보고 갱신인지 물어봄', js([v('fi1'), v('fi2'), /갱신/.test(al()), r.why.join('')]), '["72000q123우","28000456우",true,""]');
+    r = await run(two(1), [wd(29000, '123우01')]);
+    same('이름이 실비면 금액이 암보험과 비슷해도 실비로', js([v('fi1'), v('fi2')]), '["29000q123우",0]');
+    r = await run(two(0, 1), [wd(72000, '123우01')]);
+    same('\'결제 알림 사용처\'에 적은 이름으로도 알아봄', js([v('fi1'), v('fi2')]), '["72000q123우",0]');
+    r = await run(two(1), [wd(72000, '789우01'), wd(28000, '777우01')]);
+    same('앞 번호가 달라져도: 금액이 맞으면 확인, 크게 다르면 물어봄', js([v('fi1'), v('fi2'), r.why]), js([0, '28000777우', [WDASK, '']]));
+    const big = wd(72000, '123우01'); r = await run(two(0), [big, wd(28000, '456우01')]);
+    revDocs = [{ data: () => ({ src: 'bank', text: big[1], why: WDASK }), ref: { delete: async () => {} } }];
+    const b0 = $('#alerts'); b0.innerHTML = ''; rWdrAl(); const q0 = b0.textContent; [...b0.querySelectorAll('button')].find(b => b.textContent === '맞아요').click(); revDocs = [];
+    const w2 = parseWdr(wd(73000, '123우02')[1].replace('01/25', '02/25')), h2 = insHitW(w2, '2027-02-25');
+    same('이름을 처음 보는 큰 인상은 물어보고 이름을 기억', js([r.why[0] === WDASK, /실비보험/.test(q0), v('fi1'), h2.o && h2.o.id]), '[true,true,"72000q123우","fi1"]'); }
 
   // 통장 출금 → 고정비 전체(11.86): 추가·삭제하면 저절로, 값이 올라도, 같은 금액 2건, 애매하면 물어봄, 상관없는 이체는 버림
   { const fx = (id, nm, kd, d, a, o = {}) => __S[P + id] = { nm, kd, g: '', st: '2026-12', en: '', h: [{ f: '2026-12', d, a }], ...o };
