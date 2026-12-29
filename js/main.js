@@ -13,13 +13,12 @@ $('#ln').onclick=()=>{lmo=new Date(lmo.getFullYear(),lmo.getMonth()+(lvw==='y'?1
 $$('#nv [data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $$('#lv button').forEach(b=>b.onclick=()=>{lvw=b.dataset.lv;render()});
 $$('#dsv button').forEach(b=>b.onclick=()=>setDsv(b.dataset.v));
-$$('#kdc button').forEach(b=>b.onclick=()=>setKdc(b.dataset.k));
 $('#trel').onchange=spVis;
 $('#dq').oninput=()=>rDet();
 /* v10.56 검색칸은 🔍를 눌렀을 때만 펼침. 다시 누르면 검색어를 지우고 접음 */
 $('#dqb').onclick=()=>{const w=$('#dqw'),op=w.classList.contains('hide');if(!op){dqClear();return}w.classList.remove('hide');$('#dqb').classList.add('on');$('#dq').focus()};
 $('#dqs').onchange=rDet;$('#dr1').onchange=dqRng;$('#dr2').onchange=dqRng;$('#drx').onclick=()=>{$('#dr1').value='';$('#dr2').value='';if(dper==='r')dper='m';rDet()};
-$('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()==='청주페이'&&!$('#fd').value)$('#fd').value=31};
+$('#fn').onchange=()=>{if(mod!=='vx'||edId)return;const p=by('m').map(i=>D[i]).filter(x=>x.nm===$('#fn').value.trim()).sort((a,b)=>a.ym<b.ym?-1:1).pop();if(p){if($('#a').value==='')$('#a').value=p.a;if(!$('#fd').value)$('#fd').value=p.d}else if($('#fn').value.trim()===LPN&&!$('#fd').value)$('#fd').value=31};
 $('#ecat').onchange=()=>{if(!edId)$('#sk').checked=['통신','보험'].includes($('#ecat').value);skVis()};
 $('#fkd').onchange=()=>fkPick($('#fkd').value);$('#fd').addEventListener('input',fdHint);$('#fpc').addEventListener('change',fdHint);$('#fmr').onclick=()=>{fkM=!fkM;fkVis()};
 $('#sc').onchange=()=>{if(mod==='sub'&&!edId&&!lkxT)$('#lkx').checked=$('#sc').value==='보험';insVis()};
@@ -44,7 +43,7 @@ $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.datase
 $$('#lhb .hb[data-b]').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});$('#hbib').onclick=hbInc;$('#lbd').onclick=lhdT;
 $('#cimg').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist(photoId(cvh),{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
-$('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&m.type!==lt)setLt(m.type);if(lt==='out')catAuto();else if(m){$('#c').value=m.cat;hhVis()}};
+$('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&m.type!==lt)setLt(m.type);if(lt==='out')catAuto();else if(m){setC(m.cat);hhVis()}};
 $('#sp').addEventListener('input',()=>{clearTimeout(spW);spW=setTimeout(catAuto,300)});
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});

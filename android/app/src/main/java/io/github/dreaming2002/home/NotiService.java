@@ -29,6 +29,9 @@ public class NotiService extends NotificationListenerService {
     /** 광고 문자(11.1): (광고)·수신거부·080 번호가 있으면 보내지 않음 */
     static final java.util.regex.Pattern AD = java.util.regex.Pattern.compile("[(\\[]\\s*광고\\s*[)\\]]|^\\s*광고|수신\\s*거부|무료\\s*거부|080[\\s-]?\\d{3,4}[\\s-]?\\d{4}", java.util.regex.Pattern.MULTILINE);
 
+    /** 은행 앱이 보낸 체크카드 결제 글(통장 입출금이 아님) → 카드 알림으로 */
+    static final java.util.regex.Pattern CARDPAY = java.util.regex.Pattern.compile("승인|체크\\s*카드|결제\\s*(완료|취소|되었)");
+
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 60; }
@@ -118,8 +121,10 @@ public class NotiService extends NotificationListenerService {
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
         if (dropTwin(sbn)) return; // 우리집 알림은 결제 알림으로 다시 읽지 않음
         String pkg = sbn.getPackageName();
-        boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), bank = pkg.startsWith("com.kbstar.");
-        boolean other = !msg && !kakao && !bank && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.");
+        boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), kb = pkg.startsWith("com.kbstar.");
+        // 웹 11.88: KB 말고도 설정 화면 '읽을 은행 앱'에 적은 이름의 앱(카드 결제 알림도 보내는 앱이 많아 other도 같이 true)
+        boolean bank = kb || !msg && !kakao && !Prefs.bankApps(this).trim().isEmpty() && Prefs.hasAny(appName(pkg), Prefs.bankApps(this));
+        boolean other = !msg && !kakao && !kb && !pkg.equals(getPackageName()) && !pkg.startsWith("com.android.");
         if (!Prefs.linked(this)) return;
 
         Bundle ex = n.extras;
@@ -149,7 +154,7 @@ public class NotiService extends NotificationListenerService {
         if (msg && Prefs.on(this, "sms") && pay && (any || Prefs.hasAny(all, Prefs.smsWords(this)))) src = "sms";
         // 카톡은 보낸 곳(알림 제목)이 카드사일 때만 — 친구 대화에 카드 이름이 나와도 안 넣음
         else if (kakao && Prefs.on(this, "kakao") && pay && Prefs.hasAny(title, Prefs.kakaoWords(this))) src = "kakao";
-        else if (bank && Prefs.on(this, "bank") && (all.contains("입금") || Notify.out("bank", all) && Notify.won(all) && !AD.matcher(all).find())) src = "bank";
+        else if (bank && Prefs.on(this, "bank") && !(other && CARDPAY.matcher(all).find()) && (all.contains("입금") || Notify.out("bank", all) && Notify.won(all) && !AD.matcher(all).find())) src = "bank";
         // 카드사 앱 푸시(현대·농협 등): 앱 이름은 따지지 않고, 적어 둔 카드 이름 + 결제 글일 때만
         else if (other && Prefs.on(this, "push") && pay && (any || Prefs.hasAny(all, Prefs.pushWords(this)))) src = "push";
         if (src == null) {

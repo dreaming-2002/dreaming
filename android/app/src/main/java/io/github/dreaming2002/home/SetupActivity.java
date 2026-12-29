@@ -220,25 +220,29 @@ public class SetupActivity extends Activity {
         c3.addView(sPush);
         final EditText ePush = edit(Prefs.pushWords(this), "예: 현대카드, 신한카드, 청주페이");
         c3.addView(ePush);
-        final Switch sBank = sw("KB스타뱅킹 입금·출금 알림 (고정비 확인)", Prefs.on(this, "bank"));
+        final Switch sBank = sw("은행 앱 입금·출금 알림 (KB스타뱅킹 · 고정비 확인)", Prefs.on(this, "bank"));
         c3.addView(sBank);
+        c3.addView(text("KB 말고 읽을 은행 앱 이름 (폰에 보이는 앱 이름, 쉼표로 여러 개)", 13, GRAY));
+        final EditText eBank = edit(Prefs.bankApps(this), "예: 신한, 하나원큐");
+        c3.addView(eBank);
         c3.addView(text("이 폰에서 뺄 카드 (가족카드처럼 두 폰에 다 오는 문자는 한 폰에서만 읽게)", 13, GRAY));
         final EditText eSkip = edit(Prefs.skipWords(this), "예: 가족, 1234");
         c3.addView(eSkip);
         track("on_sms", sSms); track("on_kakao", sKakao); track("on_push", sPush); track("on_bank", sBank);
-        track("w_sms", eSms); track("w_kakao", eKakao); track("w_push", ePush); track("w_skip", eSkip);
+        track("w_sms", eSms); track("w_kakao", eKakao); track("w_push", ePush); track("w_skip", eSkip); track("w_bank", eBank);
         c3.addView(button("저장", v -> {
             Prefs.sp(this).edit()
                     .putBoolean("on_sms", sSms.isChecked())
                     .putBoolean("on_kakao", sKakao.isChecked())
                     .putBoolean("on_bank", sBank.isChecked())
                     .putBoolean("on_push", sPush.isChecked())
+                    .putString("w_bank", Prefs.tidy(eBank.getText().toString()))
                     .putString("w_push", Prefs.tidy(ePush.getText().toString()))
                     .putString("w_sms", Prefs.tidy(eSms.getText().toString()))
                     .putString("w_kakao", Prefs.tidy(eKakao.getText().toString()))
                     .putString("w_skip", Prefs.tidy(eSkip.getText().toString()))
                     .apply();
-            ePush.setText(Prefs.pushWords(this)); eSms.setText(Prefs.smsWords(this));
+            eBank.setText(Prefs.bankApps(this)); ePush.setText(Prefs.pushWords(this)); eSms.setText(Prefs.smsWords(this));
             eKakao.setText(Prefs.kakaoWords(this)); eSkip.setText(Prefs.skipWords(this));
             for (Map.Entry<String, View> e : inputs.entrySet()) saved.put(e.getKey(), val(e.getValue()));
             toast("저장했어요.");

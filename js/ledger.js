@@ -30,16 +30,17 @@ function shopClean(v){let s=String(v||'').replace(/^\s*(주식회사|\(주\)|㈜
    ① '날짜 시각' 바로 뒤 글자 → ② 금액 바로 뒤 글자 → ③ 머리말·카드 이름·승인·이름·금액·날짜 줄을 뺀 첫 줄 순서로 찾음 */
 const CSTOP=/\s*(고객명|승인시각|총\s*누적|누적|(?:충전|보유|사용\s*가능)\s*잔액|잔액|(?:보유|잔여|남은|충전|사용\s*가능|이용\s*가능)\s*금액|결제금액|한 달 동안|\d{1,2}\/\d{1,2}(?!\d))[\s\S]*$/;
 /* 국내 카드사 이름(11.1, 사용자: 가진 카드 말고 모든 카드사 공통) — 카드 이름 거르기·카드사 찾기·여러 문자 나누기에 같이 씀 */
-const CNM='(?:KB\\s*)?국민|신한|삼성|현대백화점|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|시티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|BNK\\s*경남|BNK\\s*부산|BNK|경남|부산|iM|DGB|대구|SC\\s*제일|우체국|MG|새마을|신협|KDB|산업';
+const CNMB='(?:KB\\s*)?국민|신한|삼성|현대백화점|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|시티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|수협|광주|전북|제주|BNK\\s*경남|BNK\\s*부산|BNK|경남|부산|iM|DGB|대구|SC\\s*제일|우체국|MG|새마을|신협|KDB|산업';
 // 이름만 한 줄로 와도 카드사로 볼 것(우체국·제주처럼 가게 이름일 수 있는 건 뒤에 체크·카드·뱅크가 붙어야)
+cfgVar('CNM',()=>[...NMX.card.map(x=>reE(x.w)),CNMB].join('|'));// 11.88 설정에서 더한 카드사까지
 const CNM1='KB\\s*국민|KB|국민|신한|삼성|현대|롯데|하나|우리|NH\\s*농협|농협|NH|BC|비씨|씨티|IBK\\s*기업|IBK|카카오뱅크|토스뱅크|케이뱅크|BNK\\s*경남|BNK\\s*부산|BNK|DGB|SC\\s*제일';
-const CCO='(?:KB|NH|IBK|BNK)?\\s*(?:'+CNM+')(?:\\s*체크)?';
-const CNOISE=new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM1+')\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM+')\\s*(체크카드|체크|뱅크|카드)\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소|결제|사용|결제완료|승인완료|결제\\s*취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\[?\\s*(청주페이|지역화폐|지역사랑상품권)\\s*\\]?$','(완료|처리|승인|결제)\\s*(되었|됐|하셨)(습니다|어요)','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^\\(\\s*(본인|가족)[^)]*\\)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|'));
+cfgVar('CCO',()=>'(?:KB|NH|IBK|BNK)?\\s*(?:'+CNM+')(?:\\s*체크)?');
+cfgVar('CNOISE',()=>new RegExp(['발신\\]','^\\[?\\s*(Web|국외|해외)\\s*발신\\s*\\]?$','카드.*(승인|취소)','(승인|취소).*카드','^\\[[^\\]]*\\]$','^\\[?\\s*'+CCO+'?\\s*카드\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM1+')\\s*[\\d*()]*\\s*\\]?$','^\\[?\\s*(?:'+CNM+')\\s*(체크카드|체크|뱅크|카드)\\s*[\\d*()]*\\s*\\]?$','^'+CCO+'\\s*[\\d*()]+\\s*(승인|취소)','^(승인|취소|승인취소|결제|사용|결제완료|승인완료|결제\\s*취소)(\\s*[\\d*()]{3,6})?$','\\d\\s*원','고객명|승인시각|누적|잔액|한 달','^\\[?\\s*('+LPS+')\\s*\\]?$','(완료|처리|승인|결제)\\s*(되었|됐|하셨)(습니다|어요)','^\\d{1,2}\\/\\d{1,2}','^[\\d\\-\\s*()]{4,}$','^(자동납부|정기결제|일시불|\\d+\\s*개월)$','^\\(\\s*(본인|가족)[^)]*\\)$','^[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(님|회원님)?(\\s*(승인|취소))?$'].join('|')));
 const CSHOPLB=/(?:^|\n)[ \t\-·•*▶■□○●>]*(?:이용|사용)?\s*(?:가맹점\s*명?|사용처|이용처|상호\s*명?)\s*[:：]\s*([^\n]+)/;
 const DPC=/현대백화점\s*카드/;
 const CLBL=/^[\s\-·•*▶■□○●>]*[가-힣A-Za-z ]{1,10}\s*[:：]/;// '- 승인일시: 12/21 14:23'처럼 항목 이름이 붙은 줄
 // 11.42 사용처 앞뒤에 붙은 승인·일시불·이름(홍*동님)·카드 이름·금액·날짜 글자를 떼어 냄(순서가 바뀐 문자용)
-const C_TOK=new RegExp('^(?:\\[|\\]|승인취소|승인완료|결제완료|승인|취소|결제|사용|완료|일시불|\\(?\\s*\\d+\\s*개월\\s*\\)?|\\(\\s*일시불\\s*\\)|[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(?:님|회원님)?|[가-힣]{2,4}님|(?:KB\\s*)?(?:'+CNM+')\\s*(?:체크)?\\s*카드\\s*\\(?[\\d*]{0,4}\\)?|[\\d,]+\\s*원|\\([\\d*]{3,6}\\)|\\d{1,2}\\/\\d{1,2}|\\d{1,2}:\\d{2})(?=\\s|$|\\[|\\(|\\]|승인|취소)');
+cfgVar('C_TOK',()=>new RegExp('^(?:\\[|\\]|승인취소|승인완료|결제완료|승인|취소|결제|사용|완료|일시불|\\(?\\s*\\d+\\s*개월\\s*\\)?|\\(\\s*일시불\\s*\\)|[가-힣A-Za-z]{1,2}\\*[가-힣A-Za-z*]{0,3}\\s*(?:님|회원님)?|[가-힣]{2,4}님|(?:KB\\s*)?(?:'+CNM+')\\s*(?:체크)?\\s*카드\\s*\\(?[\\d*]{0,4}\\)?|[\\d,]+\\s*원|\\([\\d*]{3,6}\\)|\\d{1,2}\\/\\d{1,2}|\\d{1,2}:\\d{2})(?=\\s|$|\\[|\\(|\\]|승인|취소)'));
 function cTrim(v){let s=String(v||'').trim(),o;do{o=s;s=s.replace(C_TOK,'').replace(/^[\s:·,\-|]+/,'').trim()}while(s&&s!==o);
  do{o=s;s=s.replace(/\s+(?:승인|취소|일시불|[\d,]+\s*원|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2})$/,'').trim()}while(s&&s!==o);return s}
 function cardShop(s,am){
@@ -55,7 +56,7 @@ function cardShop(s,am){
  {const m=t.match(/\d{1,2}\/\d{1,2}[ \t]+\d{1,2}:\d{2}[ \t]+([^\n]+)/);if(m){const c=fix(m[1]);if(ok(c))return c}}
  {const i=t.indexOf(am[0]);if(i>=0){const c=fix(t.slice(i+am[0].length).split('\n')[0].replace(/^\s*\(?\s*(일시불|\d+\s*개월)\s*\)?/,'').replace(/^\s*(자동납부|정기결제)/,'').replace(/^\s*\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/,''));if(ok(c))return c}}
  /* 11.68 청주페이 '[결제] 가게 23,000원 (캐시백…)'처럼 금액이 뒤에 오면 금액 바로 앞 글자 */
- if(LOCALPAY.test(t)){const i=t.indexOf(am[0]),c=i>0?fix(t.slice(t.lastIndexOf('\n',i-1)+1,i).replace(/\[[^\]]*\]/g,' ')):'';if(ok(c)&&!/금액|완료|결제|청주페이|지역화폐|지역사랑/.test(c))return c}
+ if(LOCALPAY.test(t)){const i=t.indexOf(am[0]),c=i>0?fix(t.slice(t.lastIndexOf('\n',i-1)+1,i).replace(/\[[^\]]*\]/g,' ')):'';if(ok(c)&&!/금액|완료|결제|지역사랑/.test(c)&&!LOCALPAY.test(c))return c}
  /* 제목 줄('네이버 현대카드 승인'·'체크승인'·'결제금액 …')은 다른 줄에 사용처가 없을 때만 */
  const L0=t.split('\n').map(x=>(LOCALPAY.test(t)?x.replace(/\[[^\]]*\]/g,' '):x).trim()).filter(Boolean),ttl=x=>/카드|체크|뱅크/.test(x)&&/승인|취소|결제/.test(x)||/^(?:결제|승인|이용|사용)\s*금액/.test(x),L=[...L0.filter(x=>!ttl(x)),...L0.filter(ttl)];for(const x0 of L){const x=cTrim(x0);if(ok(x)){const c=x.replace(/\s*[|·]\s*[^|·]*(카드|체크)\s*$/,'').trim();return ok(c)?c:x}}
  return t.replace(/[가-힣A-Za-z]*카드(?:\s*\d{3,4}(?![\d\/]))?(?![가-힣])/g,'').replace(/(결제|승인)\s*완료/g,'').replace(/승인취소|승인|취소/g,'').replace(/[가-힣*]{2,4}님/g,'').replace(/[가-힣A-Za-z]{1,2}\*[가-힣A-Za-z*]{0,3}/g,'').replace(/[\d,]+\s*원/g,'').replace(/\(?\s*(일시불|\d+\s*개월)\s*\)?/g,'').replace(/\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2})?/g,'').replace(/자동납부|정기결제|총?누적|고객명|승인시각/g,'').replace(/\[\s*\]/g,'').replace(/\s+/g,' ').trim()}
@@ -109,7 +110,7 @@ function frnOf(t){const s=unInv(t).replace(/\r/g,'');if(!/승인|결제|사용|�
  const c=(a?m[1]:m[2]).trim(),n=(a?m[2]:m[1]).replace(/,/g,'');if(!(+n>0))return null;
  const r=parseCard((s.slice(0,m.index)+' 777원 '+s.slice(m.index+m[0].length).replace(/^\s*\([A-Z]{2,3}\)/,'')).replace(/해외\s*(?=승인|결제|사용|이용|취소)/g,''));if(!r)return null;
  return{frn:(CURN[c]||c)+' '+n,shop:r.shop&&!CARDNM.test(r.shop)?r.shop:'(사용처 미확인)',date:r.date,time:r.time,card:r.card,cancel:r.cancel}}
-function frnFill(q){setLt('out');$('#cdk').checked=true;$('#a').value='';$('#sp').value=q.shop;if(q.date)$('#s').value=q.date;const c=guessCat(q.shop);if(c)$('#c').value=c;$('#m').value='해외결제 '+q.frn;setHb(1);{const k=coKey(q.card);if(k)tcnFill(k)}
+function frnFill(q){setLt('out');$('#cdk').checked=true;$('#a').value='';$('#sp').value=q.shop;if(q.date)$('#s').value=q.date;const c=guessCat(q.shop);if(c)setC(c);$('#m').value='해외결제 '+q.frn;setHb(1);{const k=coKey(q.card);if(k)tcnFill(k)}
  toast(q.cancel?'해외결제 취소 문자예요. 원래 내역을 찾아 지워 주세요.':'해외결제 '+q.frn+'이에요. 카드 앱에 나온 원화 금액을 넣고 저장하세요.');$('#a').focus()}
 /* v10.8 카드 할부: 총액을 n개월로 나눠 매달 같은 날짜로 1건씩(첫 달에 남는 원 단위). hb={g:묶음id,i,n,t:총액,d:원래 날짜} */
 const hbN=inst=>{const m=String(inst||'').match(/(\d+)\s*개월/),n=m?+m[1]:1;return n>=2&&n<=36?n:1};
@@ -137,8 +138,9 @@ function clearCat(shop){const n=String(shop||'').replace(PGNM,'');let r=null;for
  if(/주유소$/.test(n))return'교통·차량';if(/약국$/.test(n))return'의료';if(/(푸드코트|스타벅스)$/.test(n))return'식비';
  return am&&r&&r.i<am.index&&['식비','가전·가구','여가·여행'].includes(r.c)?r.c:''}
 const askShop=shop=>{const h=askHit(shop);return!!h&&(h.own||!clearCat(shop))};
-const CARDNM=new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$');// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
-const guessCat=shop=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||CLBL.test(shop)||askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out'&&mp.cat!=='미분류')c=mp.cat;return c||clearCat(shop)};
+cfgVar('CARDNM',()=>new RegExp('^\\s*(?:KB\\s*)?(?:'+CNM+')?\\s*(?:KB|BC|비씨)?\\s*(?:체크\\s*)?카드(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM+')\\s*(?:체크|뱅크)(?:\\s*\\d+)?\\s*$|^\\s*(?:'+CNM1+')(?:\\s*\\d+)?\\s*$'));// 카드사 이름만 있는 사용처(문자 앞부분만 들어온 경우)
+/* raw=숨긴 분류도 그대로(고정비와 업종 비교할 때) */
+const guessCat=(shop,raw)=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)||CLBL.test(shop))return'';const r=shopRule(shop);if(r)return r;if(askShop(shop))return'';let c='';const mp=shopMap()[shop];if(mp&&mp.type==='out'&&mp.cat!=='미분류')c=mp.cat;c=c||clearCat(shop);return raw?c:catOn(c)};
 /* 여러 건 붙여넣기. 11.76부터 자동 입력(handleInbox)과 같은 규칙: 카드사·할부·청주페이·원문을 남기고, 고정비 결제는 새 지출 대신 결제 확인, 취소 문자는 짝이 되는 결제에 반영
    줄: {amt,shop,date,cat,raw,r:읽은 결과,lp,n:할부 개월,k:'in' 새 지출 | 'fx' 고정비 확인 | 'cx' 취소} */
 let pbRows=[];
@@ -171,10 +173,10 @@ function readBatch(segs){const L=[],no={np:0,fr:0,bad:0};
 function renderBatch(rows,note){const B=$('#pbl');B.innerHTML='';pbRows=rows;if(note)B.appendChild(mk('div','sinf',note));
  rows.forEach(r=>{const el=mk('div','tx2'),ck=mk('input'),in0=r.k==='in',sh=mk(in0?'input':'span'),sc=mk('select');
   ck.type='checkbox';ck.checked=r.on;ck.onchange=()=>{r.on=ck.checked};
-  if(in0){sh.value=r.shop;sh.oninput=()=>{r.shop=sh.value};sc.innerHTML='<option value="">분류 선택</option>'+LC.out.map(c=>'<option>'+c+'</option>').join('');sc.value=r.cat||'';sc.onchange=()=>{r.cat=sc.value}}
+  if(in0){sh.value=r.shop;sh.oninput=()=>{r.shop=sh.value};{const o=mk('option','','분류 선택');o.value='';fillC(sc,'out');sc.prepend(o)}setC(r.cat,sc,'out');sc.onchange=()=>{r.cat=sc.value}}
   else{sh.textContent=(r.k==='cx'?'↩️ 취소 · ':'')+pbShop(r.shop);if(r.k==='cx'&&!r.f)ck.disabled=true}
   el.append(ck,sh);if(in0)el.appendChild(sc);
-  el.appendChild(mk('small','',[r.date.slice(5).replace('-','/'),(r.k==='cx'?'−':'')+won(r.amt),r.lp?'청주페이':r.r.bk?'통장 결제':coNm(coKey(r.r.card)),r.n>1?r.n+'개월 할부':'',r.k==='fx'?'📌 '+r.fx+' 결제 확인으로':'',r.k==='cx'?(r.f?r.f.tx:'짝이 되는 결제를 못 찾았어요. 가계부에서 직접 고쳐 주세요'):'',r.dup?r.dup+'이라 체크 해제됨':''].filter(Boolean).join(' · ')));B.appendChild(el)});
+  el.appendChild(mk('small','',[r.date.slice(5).replace('-','/'),(r.k==='cx'?'−':'')+won(r.amt),r.lp?LPN:r.r.bk?'통장 결제':coNm(coKey(r.r.card)),r.n>1?r.n+'개월 할부':'',r.k==='fx'?'📌 '+r.fx+' 결제 확인으로':'',r.k==='cx'?(r.f?r.f.tx:'짝이 되는 결제를 못 찾았어요. 가계부에서 직접 고쳐 주세요'):'',r.dup?r.dup+'이라 체크 해제됨':''].filter(Boolean).join(' · ')));B.appendChild(el)});
  const sv=mk('button','pri','선택한 내역 모두 저장');sv.style.marginTop='10px';sv.onclick=saveBatch;B.appendChild(sv)}
 function saveBatch(){const on=pbRows.filter(r=>r.on),ok=on.filter(r=>r.k!=='in'||r.cat),miss=on.length-ok.length;if(!ok.length){toast(miss?'분류를 고른 내역이 없어요.':'고른 내역이 없어요.');return}
  const C=ok.filter(r=>r.k==='cx');if(C.length)delBackup();let n=0,fx=0,cx=0,t=Date.now().toString(36);const left=pbRows.filter(r=>r.on&&!ok.includes(r));
@@ -185,22 +187,22 @@ function saveBatch(){const on=pbRows.filter(r=>r.on),ok=on.filter(r=>r.k!=='in'|
  C.forEach(r=>{if(cxDo(r))cx++;else{r.f=null;r.on=false;left.push(r)}});
  toast([n?n+'건을 저장했어요.':'',fx?'고정비 결제 확인 '+fx+'건.':'',cx?'취소 '+cx+'건 반영.':'',miss?'분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''].filter(Boolean).join(' '));
  if(left.length)renderBatch(left);else{$('#pbl').innerHTML='';closeSheet()}}
-$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);closeSheet();return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)toast('비슷한 고정비가 여러 개예요. 그 고정비를 열어 \'낸 것으로 표시\'를 눌러 주세요.');else{bkSave(k,k.o||k.ask[0],bd);closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);$('#c').value=r?r.c:'급여';toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
+$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);closeSheet();return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)toast('비슷한 고정비가 여러 개예요. 그 고정비를 열어 \'낸 것으로 표시\'를 눌러 주세요.');else{bkSave(k,k.o||k.ask[0],bd);closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);setC(r?r.c:'급여');if(r&&r.to){ttoDraw(r.to);if(!hhT)hhSet(hhDef());hhVis()}toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
  if(segs.length>1){readBatch(segs);return}
  $('#pbl').innerHTML='';const r=parseCard(t),lp=LOCALPAY.test(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
  /* 11.76 고정비의 결제 알림이면 자동 입력처럼 새 지출 대신 그 고정비에 결제 확인 */
  if(!r.cancel){const d=r.date||$('#s').value||TD(),h=fxHit(r,pbShop(r.shop),d,lp);if(h&&(h.dup||!h.ask)){toast(h.dup?'이미 결제 확인된 고정비예요. 새로 넣지 않았어요.':pbFx(h,r,d,t));inbDone();closeSheet();return}}
  if(r.part){const c=cxCand(r,t).same;if(c.length===1){const ms=cxMsg(D[c[0]],r.amt);cxApply(c[0],r,r.shop,t,[]).then(o=>{toast(o==='ok'?ms:o==='dup'?'이미 반영한 취소예요.':'그 결제가 바뀌었어요. 다시 해 주세요.');if(o!=='no')closeSheet()}).catch(e=>toast('저장 실패: '+(e.code||e.message)));return}}
- setLt('out');$('#cdk').checked=!r.cancel&&!lp&&!r.bk;$('#lpk').checked=!r.cancel&&lp;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)$('#c').value=cat;$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
- toast(r.cancel?r.part?'부분취소 문자예요. 원래 결제를 찾아 취소된 만큼 금액을 줄여 주세요.':'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+cat+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
+ setLt('out');$('#cdk').checked=!r.cancel&&!lp&&!r.bk;$('#lpk').checked=!r.cancel&&lp;$('#a').value=r.amt;$('#sp').value=r.shop;if(r.date)$('#s').value=r.date;const cat=guessCat(r.shop);if(cat)setC(cat);$('#m').value='';setHb(r.cancel?1:hbN(r.inst));{const k=coKey(r.card);if(k)tcnFill(k)}
+ toast(r.cancel?r.part?'부분취소 문자예요. 원래 결제를 찾아 취소된 만큼 금액을 줄여 주세요.':'취소 문자예요. 원래 승인 내역을 찾아 삭제해 주세요.':cat?'인식했어요. 분류: '+catNm(cat)+' · 확인 후 저장하세요.':askShop(r.shop)?'쇼핑몰 결제예요. 분류를 직접 골라 주세요.':'인식했어요. 분류를 직접 골라 주세요.')};
 /* fixed items */
 const vxList=ym=>memo('vx'+ym,()=>by('m').filter(i=>D[i].ym===ym&&!(D[i].mv&&D[D[i].mv])).map(i=>({id:i,...D[i],nm:fxNm(i)})).sort((a,b)=>a.d-b.d)).slice();// 11.50 고정비로 옮긴 관리비(mv=고정비 id)는 숨김(기록은 그대로, 그 고정비를 지우면 다시 보임)
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
 /* v10.30 보험 고정비에 피보험자 표시 → 10.94 사람 이름을 앞으로(사용자 2026-12-18: '아빠 · 실비보험'). 고정비·별도 항목 who(입력창 '누구 것') 우선, 없으면 연결된 보험의 피보험자 — 화면만 */
 function fxWho(i){const f=D[i]||{};if(f.who)return f.who;const g=D[f.gs||f.gs0];return g&&g.cat==='보험'?whoOf(g):''}
-function fxNm(i){const f=D[i]||{},n=f.nm||'',w=fxWho(i);return w&&!n.startsWith(w)?w+' · '+n:n}
+function fxNm(i){const f=D[i]||{},n=f.nm||'',w=fxWho(i);const m=whoNm(w);return w&&!n.startsWith(w)&&!n.startsWith(m)?m+' · '+n:n}
 let fwv='';/* 입력창 '누구 것' 고른 값 */
-function fwDraw(){const P=$('#fwp');P.innerHTML='';WHO.forEach(n=>{const b=mk('button',fwv===n?'on':'',n);b.type='button';b.onclick=()=>{fwv=fwv===n?'':n;fwDraw()};P.appendChild(b)})}
+function fwDraw(){const P=$('#fwp');P.innerHTML='';WHO.filter(n=>WHOV.includes(n)||n===fwv).forEach(n=>{const b=mk('button',fwv===n?'on':'',whoNm(n));b.type='button';b.onclick=()=>{fwv=fwv===n?'':n;fwDraw()};P.appendChild(b)})}
 /* v10.31 '확정 고정비'와 '기타 고정 항목'을 '고정비' 하나로 — 카드 아닌 건 모두 같은 묶음(저장값 g는 그대로) */
 /* 10.92 '카드로 내는 고정비'(pcd): 납부 방법이 카드이거나 이번 달 카드 결제 알림으로 확인된 고정비 → 따로 묶어 보여 줌(금액 계산은 그대로) */
 /* 11.24 청주페이로 내는 고정비(학원비 등)도 같은 묶음 '카드·청주페이로 내는 고정비'(사용자 2026-12-20) */
@@ -318,15 +320,15 @@ const cashTx=ym=>{const got=new Set();fxList(ym).forEach(({it})=>{if(it.g==='car
 // 11.67 그중 카드 항목이 다음 달부터 시작하는 카드 지출은 다음 달 카드 결제에 들어가므로 이 달 '결제'에선 뺌(그 전엔 두 달에 두 번 셈)
 const cLater=(i,ym)=>{const x=D[i];if(!x.card||x.type!=='out')return false;const c=txItem(x,cardsIn(ym));return !!c&&cPayS(D[c],ymAdd(ym,1))};
 const cashSum=ym=>cashTx(ym).reduce((s,i)=>s+(D[i].amt||0),0);
-function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:'청주페이',a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'그 밖의 지출',a:ca,pl:cashTx(ym).filter(i=>cLater(i,ym)).reduce((s,i)=>s+(D[i].amt||0),0),d:dim(y,m-1)});return L}
+function vxView(ym){const L=vxList(ym).filter(x=>x.au!=='lp'),a=lpSum(ym),ca=cashSum(ym),[y,m]=ym.split('-').map(Number);if(a)L.push({id:'lp:'+ym,lp:true,nm:LPN,a,d:dim(y,m-1)});if(ca)L.push({id:'cash:'+ym,cash:true,nm:'그 밖의 지출',a:ca,pl:cashTx(ym).filter(i=>cLater(i,ym)).reduce((s,i)=>s+(D[i].amt||0),0),d:dim(y,m-1)});return L}
 const cashO=new Set();
 function cashRow(ls,ym,x){const ids=cashTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),op=cashO.has(ym),r=mk('div','tli');
  r.append(mk('span','','그 밖의 지출 · '+ids.length+'건 '+(op?'▴':'▾')),mk('span','',lbasis!=='use'&&x.pl===x.a?mmOf(ymAdd(ym,1))+'월 결제':won(x.a-(lbasis!=='use'?x.pl:0))));r.onclick=()=>{op?cashO.delete(ym):cashO.add(ym);render()};ls.appendChild(r);if(!op)return;
  const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+(t.card?(coNm(txCo(t))||'카드')+(cLater(i,ym)?' ('+mmOf(ymAdd(ym,1))+'월 결제)':' (이 달 카드 항목 없음)'):isBk(t)?'통장 결제':'카드 체크 꺼짐')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});ls.appendChild(W)}
 const lpO=new Set();
 function lpRow(ls,ym,x){const ids=lpTx(ym).sort((a,b)=>D[a].date<D[b].date?-1:1),au=vxList(ym).filter(o=>o.au==='lp'),n=ids.length+au.length,op=lpO.has(ym),r=mk('div','tli');
- r.append(mk('span','','청주페이 합계 · '+n+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?lpO.delete(ym):lpO.add(ym);render()};ls.appendChild(r);if(!op)return;
- const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+(t.cat||'미분류')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});
+ r.append(mk('span','',LPN+' 합계 · '+n+'건 '+(op?'▴':'▾')),mk('span','',won(x.a)));r.onclick=()=>{op?lpO.delete(ym):lpO.add(ym);render()};ls.appendChild(r);if(!op)return;
+ const W=mk('div','unk');ids.forEach(i=>{const t=D[i],q=mk('div','unr');q.append(mk('span','',t.date.slice(5).replace('-','/')+' '+(t.shop||'')+' · '+catNm(t.cat||'미분류')),mk('span','',won(t.amt||0)));q.onclick=()=>openSheet('led',i);W.appendChild(q)});
  au.forEach(o=>{const q=mk('div','unr');q.append(mk('span','',mmOf(ym)+'/'+o.d+' '+(o.shop||o.nm)),mk('span','',won(o.a)));q.onclick=()=>openSheet('vx',o.id);W.appendChild(q)});ls.appendChild(W)}
 /* 11.36 2026-12까지는 오늘 전 날짜면 확인된 것처럼 진하게(사용자: 지난 건 시험 못 함, 화면만 — 저장 안 함) */
 const tstPast=(ym,d)=>ym<'2027-01'&&fxDay(ym,d)<TD();
@@ -334,14 +336,14 @@ const tstPast=(ym,d)=>ym<'2027-01'&&fxDay(ym,d)<TD();
 let czOn=false;
 const cardIdle=({it,v},ym)=>{const f=D[it.id]||it;return !payOf(it,v,ym)&&!useOf(it,v,ym)&&!['p','u','bl','wd','cl'].some(k=>(f[k]||{})[ym])&&!(itCo(it)?cardTx(ym).some(i=>txItem(D[i],cardsIn(ym))===it.id):false)};
 function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt');
- [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['pcd','카드·청주페이로 내는 고정비','#0891B2'],['ins','고정비','#D97706']].forEach(([g,nm,col])=>{const L0=c.L.filter(x=>fxGk(x.it,ym)===g&&!(g==='card'&&lbasis==='use'&&!cActS(x.it,ym))),Z=g==='card'?L0.filter(x=>cardIdle(x,ym)):[],L=Z.length&&!czOn?L0.filter(x=>!Z.includes(x)):L0,EX=g==='pcd'&&lbasis!=='use'?(c.EX||[]):[];if(!L0.length&&!EX.length)return;
+ [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['pcd','카드·'+LPN+'로 내는 고정비','#0891B2'],['ins','고정비','#D97706']].forEach(([g,nm,col])=>{const L0=c.L.filter(x=>fxGk(x.it,ym)===g&&!(g==='card'&&lbasis==='use'&&!cActS(x.it,ym))),Z=g==='card'?L0.filter(x=>cardIdle(x,ym)):[],L=Z.length&&!czOn?L0.filter(x=>!Z.includes(x)):L0,EX=g==='pcd'&&lbasis!=='use'?(c.EX||[]):[];if(!L0.length&&!EX.length)return;
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0)+EX.reduce((s,x)=>s+x.a,0))));
   // 11.9 카드 칸 설명 줄은 빼고 간단히(사용자: 지저분함). 고정비 칸만 건수
   if(g!=='card')t.appendChild(mk('small','',(L.length+EX.length)+'건'));
-  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름':it.nm)+(g==='pcd'&&!ptAll(cfV(it.id,ym))?' · '+(pcAt(it,ym)?(D[pcAt(it,ym)].nm||'카드'):'청주페이'):'')+(it.cy==='y'?' · 연간':'')+(ptAmt(it.id,ym)?' · '+(ptAll(cfV(it.id,ym))?'포인트':'포인트 '+won(ptAmt(it.id,ym))+' + 카드 '+won(cfV(it.id,ym).a)):''));r.append(nmS,mk('span','',g==='pcd'&&lbasis!=='use'&&!amtOf(it,v,ym)&&pcNow(it,ym)?mmOf(ymAdd(ym,1))+'월 결제':won(amtOf(it,v,ym))));/* 11.35 ✓ 대신 글씨 색(사용자: 체크 표시가 지저분) — 확인 전 연한 글씨, 확인되면 진하게 */if(!(g==='card'&&lbasis==='use')&&(v.es||!(cfOf(it.id,ym)||(g==='card'&&(D[it.id].wd||{})[ym])||tstPast(ym,v.d))))r.classList.add('wait');r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r);if(g==='card')unkList(r,ls,it,ym)});EX.forEach(({it,v,a})=>{const r=mk('div','tli');r.append(mk('span','',mmOf(prevYm(ym))+'월분 '+it.nm+' · '+(D[pcAt(it,prevYm(ym))]||{}).nm),mk('span','',won(a)));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});
+  const ls=mk('div','tls');L.forEach(({it,v})=>{const r=mk('div','tli');const nmS=mk('span','',(v.d>=31?'말일':v.d+'일')+' '+(g==='card'&&!itCo(it)?'카드사 모름':it.nm)+(g==='pcd'&&!ptAll(cfV(it.id,ym))?' · '+(pcAt(it,ym)?(D[pcAt(it,ym)].nm||'카드'):LPN):'')+(it.cy==='y'?' · 연간':'')+(ptAmt(it.id,ym)?' · '+(ptAll(cfV(it.id,ym))?'포인트':'포인트 '+won(ptAmt(it.id,ym))+' + 카드 '+won(cfV(it.id,ym).a)):''));r.append(nmS,mk('span','',g==='pcd'&&lbasis!=='use'&&!amtOf(it,v,ym)&&pcNow(it,ym)?mmOf(ymAdd(ym,1))+'월 결제':won(amtOf(it,v,ym))));/* 11.35 ✓ 대신 글씨 색(사용자: 체크 표시가 지저분) — 확인 전 연한 글씨, 확인되면 진하게 */if(!(g==='card'&&lbasis==='use')&&(v.es||!(cfOf(it.id,ym)||(g==='card'&&(D[it.id].wd||{})[ym])||tstPast(ym,v.d))))r.classList.add('wait');r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r);if(g==='card')unkList(r,ls,it,ym)});EX.forEach(({it,v,a})=>{const r=mk('div','tli');r.append(mk('span','',mmOf(prevYm(ym))+'월분 '+it.nm+' · '+(D[pcAt(it,prevYm(ym))]||{}).nm),mk('span','',won(a)));r.onclick=()=>openSheet('fx',it.id);ls.appendChild(r)});
   if(Z.length){const r=mk('div','tli wait');r.append(mk('span','','아직 안 쓴 카드 '+Z.length+'장 '+(czOn?'▴':'▾')),mk('span','',czOn?'접기':'보기'));r.setAttribute('aria-expanded',czOn);r.onclick=()=>{czOn=!czOn;render()};ls.appendChild(r)}
   t.appendChild(ls);grid.appendChild(t)});
- const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','현금 · 청주페이 (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt-(lbasis==='use'?0:c.pl))));
+ const t2=tile('#7C3AED');t2.classList.add('big');t2.appendChild(mk('div','tl','현금 · '+LPN+' (별도 관리)'));t2.appendChild(mk('div','tbig',won(c.vt-(lbasis==='use'?0:c.pl))));
  const ls2=mk('div','tls');c.VL.forEach(x=>{if(x.lp){lpRow(ls2,ym,x);return}if(x.cash){cashRow(ls2,ym,x);return}const r=mk('div','tli');r.append(mk('span','',(x.d>=31?'말일':x.d+'일')+' '+x.nm),mk('span','',won(x.a)));/* 별도 관리(관리비·현금·청주페이)는 이미 나간 돈 → 늘 진하게(사용자) */r.onclick=()=>openSheet('vx',x.id);ls2.appendChild(r)});
  const ab=mk('button','','+ 추가');ab.onclick=()=>openSheet('vx');t2.append(ls2,ab);grid.appendChild(t2);
  {const L=inList(ym),t3=tile('#16A34A');t3.classList.add('big');t3.appendChild(mk('div','tl','들어온 돈 (수입)'));{const o=inSum(ym);t3.appendChild(mk('div','tbig','+'+won(o.tot)));t3.appendChild(mk('small','',inBrk(o)+(o.own?' · 별도 '+won(o.own):'')))}
@@ -372,8 +374,8 @@ const cAct=(c,m)=>cPayS(c,m)&&curV(c,m);
 const pcRaw=(it,ym)=>{if(!it)return'';if(ym&&Array.isArray(it.ph)&&it.ph.length){let p=null;it.ph.forEach(x=>{if(x.f<=ym)p=x});return p?p.pc||'':it.ph[0].pc||''}return it.pc||''};
 const pcOf=(it,ym)=>{const p=pcRaw(it,ym);return it.g!=='card'&&p&&D[p]&&D[p].g==='card'?p:''};
 /* 11.23 납부 방법 '청주페이'(f.pc='lp', 사용자 2026-12-20: 계좌이체·카드·청주페이만 정하면 알아서 결제 확인). 카드가 아니라서 pcOf는 ''. 예전 항목은 비고에 '청주페이'가 있으면 청주페이로 봄(저장 안 함) */
-const lpOf=(it,ym)=>{if(!it||pcOf(it,ym))return false;const p=pcRaw(it,ym);return p==='lp'||(!p&&!(it.ph||[]).length&&/청주페이|지역화폐|지역사랑/.test(it.nt||''))};
-function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (그 달에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','','청주페이 (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
+const lpOf=(it,ym)=>{if(!it||pcOf(it,ym))return false;const p=pcRaw(it,ym);return p==='lp'||(!p&&!(it.ph||[]).length&&(/지역사랑/.test(it.nt||'')||LOCALPAY.test(it.nt||'')))};
+function pcFill(e,ym){const S=$('#fpc');S.innerHTML='';const o=mk('option','','계좌이체·통장 (그 달에 바로 빠져나감)');o.value='';S.appendChild(o);{const l=mk('option','',LPN+' (지역화폐, 결제 알림으로 확인)');l.value='lp';S.appendChild(l)}
  cardFx().forEach(i=>{const c=D[i],v=curV(c,ym)||(c.h||[])[0],x=mk('option','','카드 · '+c.nm+(v?' ('+(v.d>=31?'말일':v.d+'일')+' 결제)':''));x.value=i;S.appendChild(x)});
  {const p=pcRaw(e,ym);S.value=p&&D[p]?p:lpOf(e,ym)?'lp':''}}
 const amtOf=(it,v,ym)=>lbasis==='use'?useOf(it,v,ym):payOf(it,v,ym);
@@ -392,7 +394,6 @@ const whoTo=x=>x.to||(x.src==='bank'?'아빠':'');
 // v10.67 집 살림 수입: 아이들(큰딸·작은딸)이 받은 돈은 자녀통장 몫이라 수입·지출 비교(달력·연간 보고서)에서 뺌
 // v10.69 수입 세 가지: 임금(월급통장 · 급여·수당 등) / 기타수입(생활비로 들어온 돈) / 개인수입(자녀·배우자가 받은 용돈·선물 — 수입 합계에서 뺌)
 // t.hh = true(생활비로 씀 → 기타수입) / false(개인) / 없음 → 받은 사람이 엄마·큰딸·작은딸이면 개인, 아니면 기타수입
-const WAGE=['급여','초과근무수당','출장비','명절보너스','평가급','소급분','복지포인트'],OWN_TO=['엄마','큰딸','작은딸'];
 const inKind=x=>{const w=whoTo(x);if(KIDS.includes(w))return x.hh===true?'etc':'own';if(WAGE.includes(x.cat))return 'wage';return x.hh===true?'etc':x.hh===false?'own':OWN_TO.includes(w)?'own':'etc'};
 const INK={wage:'임금',etc:'기타수입',own:'별도수입'};
 const hhIn=x=>!!x&&x.type==='in'&&inKind(x)!=='own';
@@ -403,40 +404,40 @@ let incv=(()=>{try{return localStorage.getItem('incv')==='w'?'w':'a'}catch(e){re
 const incT=o=>incv==='w'?o.wage:o.tot,incN=()=>incv==='w'?'임금':'수입';
 function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}incMv=true;render();incMv=false}
 const relEtc=r=>/ 기타$/.test(r||''),fromOf=x=>relEtc(x.rel)?(x.shop?x.rel.replace(/ 기타$/,'')+' '+x.shop:x.rel):[x.rel,x.shop].filter(Boolean).join(' ');
-const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?w+' ← ':'')+(f||x.cat)};
-const inAdd=()=>{openSheet('led');setLt('in');$('#c').value='용돈'};
+const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?whoNm(w)+' ← ':'')+(f||catX(x))};
+const inAdd=()=>{openSheet('led');setLt('in');setC('용돈')};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 /* 11.74 '가족통장'(옛 '자녀통장', 이름·사람 순서는 사용자 2026-12-25): 임금을 뺀 기타·별도수입을 사람마다. 큰딸·작은딸을 고르면 예전 자녀통장 그대로(누적·붙여넣기), 나머지는 '구분' 칸에 기타/별도.
    위 세 칸(전체·기타·별도)을 누르면 그것만 봄(kdf). 어른은 준 사람별 합계가 맨 위, 줄을 누르면 그 사람이 준 내역이 펼쳐짐 */
 /* v10.54 자녀통장: 수입 중 받은 사람이 큰딸·작은딸인 내역을 모아 연월·준 사람·준 이유·금액·누적으로 보여 줌(따로 저장 안 함 → 쓰기 0건, 가계부와 항상 같음) */
-const KIDS=['큰딸','작은딸'],WHY_DEF=['세뱃돈','생일','어린이날','명절','용돈','입학','졸업','크리스마스','상·칭찬'];
+const WHY_DEF=['세뱃돈','생일','어린이날','명절','용돈','입학','졸업','크리스마스','상·칭찬'];
 let kdc=(()=>{try{return localStorage.getItem('kdc')||'전체'}catch(e){return'전체'}})(),kdf='a';
 const kidList=k=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&whoTo(x)===k).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const gotList=k=>k==='전체'?by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&inKind(x)!=='wage').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0):kidList(k).filter(x=>inKind(x)!=='wage');
 function whyFill(){const S=new Set(WHY_DEF);by('t').forEach(i=>{const w=D[i].why;if(w)S.add(w)});$('#whyl').replaceChildren(...[...S].map(w=>{const o=document.createElement('option');o.value=w;return o}))}
-function kidAdd(){openSheet('led');setLt('in');setTo(kdc==='전체'?'가족':kdc);if(kdf!=='a')hhT=true;hhSet(kdf==='etc'?'1':kdf==='own'?'0':hhDef());/* 11.68 분류를 경조사 등으로 바꿔도 우리 집 수입에 안 더해지게 */$('#c').value='용돈';hhVis();$('#s').value=TD()}
+function kidAdd(){openSheet('led');setLt('in');setTo(kdc==='전체'?'가족':kdc);if(kdf!=='a')hhT=true;hhSet(kdf==='etc'?'1':kdf==='own'?'0':hhDef());/* 11.68 분류를 경조사 등으로 바꿔도 우리 집 수입에 안 더해지게 */setC('용돈');hhVis();$('#s').value=TD()}
 function setKdc(k){kdc=k;try{localStorage.setItem('kdc',k)}catch(e){}render()}
-function rKid(){const kid=KIDS.includes(kdc),all=kdc==='전체',sm=A=>A.reduce((a,x)=>a+(x.amt||0),0),y=TD().slice(0,4);
- $$('#kdc button').forEach(b=>b.classList.toggle('on',b.dataset.k===kdc));$('#add').textContent=all?'+ 받은 돈 추가':'+ '+kdc+' 입금 추가';$('#lp').classList.add('hide');$('#ln').classList.add('hide');
+function rKid(){if(!['전체','가족',...WHO].includes(kdc))kdc='전체';const kid=KIDS.includes(kdc),all=kdc==='전체',sm=A=>A.reduce((a,x)=>a+(x.amt||0),0),y=TD().slice(0,4);
+ {const K=['전체','가족',...WHO.filter(k=>WHOV.includes(k)||k===kdc)];const B=$('#kdc');B.classList.toggle('many',K.length>6);B.replaceChildren(...K.map(k=>{const b=mk('button',k===kdc?'on':'',whoNm(k));b.dataset.k=k;b.onclick=()=>setKdc(k);return b}))}const kn=whoNm(kdc);$('#add').textContent=all?'+ 받은 돈 추가':'+ '+kn+' 입금 추가';$('#lp').classList.add('hide');$('#ln').classList.add('hide');
  const L0=gotList(kdc),of=k=>k==='a'?L0:L0.filter(x=>inKind(x)===k),L=of(kdf);
- $('#lm').replaceChildren(mk('small','','가족통장'),mk('b','',all?'기타 · 별도수입':kdc+' 누적'));
+ $('#lm').replaceChildren(mk('small','','가족통장'),mk('b','',all?'기타 · 별도수입':kn+' 누적'));
  hbGen([['a','전체'],['etc','기타수입'],['own','별도수입']].map(([k,l])=>({l,v:sm(of(k)),on:kdf===k,go:()=>{kdf=k;render()}})),y+'년 받은 돈 '+won(sm(L.filter(x=>x.date.startsWith(y))))+' · 모두 '+L.length+'건');
  if(sm(L0)>=1e7)$$('#lhg3 b').forEach(b=>b.style.fontSize='13px');/* 천만 원이 넘어도 칸 안에 */
- const fn=kdf==='a'?'':' · '+INK[kdf]+'만';$('#kdt').textContent=(all?'모두가 받은 돈':kdc==='가족'?'가족이 같이 받은 돈':kdc+' 통장')+fn;
- $('#kdn').textContent=kid?'받은 사람을 '+kdc+'로 적으면 여기에 저절로 들어와요.':'월급은 빼고 보여요. 별도수입은 생활비 합계에 안 들어가요.';
+ const fn=kdf==='a'?'':' · '+INK[kdf]+'만';$('#kdt').textContent=(all?'모두가 받은 돈':kdc==='가족'?'가족이 같이 받은 돈':kn+' 통장')+fn;
+ $('#kdn').textContent=kid?'받은 사람을 '+kn+'로 적으면 여기에 저절로 들어와요.':'월급은 빼고 보여요. 별도수입은 생활비 합계에 안 들어가요.';
  $('#kpd').classList.toggle('hide',!kid);if(kid)kpDraw();const T=$('#kdl');T.innerHTML='';
- if(!L.length){T.appendChild(mk('div','empty',(all?'':kdc+(kid||kdc==='가족'?'이 ':'가 '))+'받은 '+(kdf==='a'?'돈이':INK[kdf]+'이')+' 아직 없어요. 아래 ‘'+$('#add').textContent+'’로 넣을 수 있어요.'));return}
+ if(!L.length){T.appendChild(mk('div','empty',(all?'':kn+jsI(kn)+' ')+'받은 '+(kdf==='a'?'돈이':INK[kdf]+'이')+' 아직 없어요. 아래 ‘'+$('#add').textContent+'’로 넣을 수 있어요.'));return}
  /* 접히는 상자 하나: 제목·건수·합계 줄을 누르면 접기/펴기 */
  const box=(key,ti,n,a,fold,cls)=>{const op=KDO.has(key)===fold,g=mk('div','kdg'+(cls||'')+(op?'':' fold')),hd=mk('div','kdy'),b=mk('div','kdb');hd.append(mk('b','',ti),mk('span','kdn',n),mk('span','amt in',won(a)),mk('span','kdv','▾'));hd.onclick=()=>{KDO.has(key)?KDO.delete(key):KDO.add(key);g.classList.toggle('fold')};g.append(hd,b);T.appendChild(g);return b};
  const sum=()=>{
   /* 전체: 받은 사람별 합계(누르면 그 사람 화면으로) */
   if(all){const W=new Map();L.forEach(x=>{const k=whoTo(x)||'(안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});const b=box('to','🎁 받은 사람별 합계',L.length+'건',sm(L),false,' kdw');
-   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':k.slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',k),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if([...$$('#kdc [data-k]')].some(x=>x.dataset.k===k))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
+   [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':whoNm(k).slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',whoNm(k)),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if(k==='가족'||WHO.includes(k))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
   /* v10.85 준 사람별 합계(처음부터 전체): 누가 모두 얼마 줬는지 큰 금액 순. 11.74 줄을 누르면 그 사람이 준 내역 */
   const W=new Map();L.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)';if(!W.has(k))W.set(k,[]);W.get(k).push(x)});const b=box('who','👪 준 사람별 합계','전체 '+L.length+'건',sm(L),false,' kdw');
   [...W].sort((p,q)=>sm(q[1])-sm(p[1])).forEach(([k,A])=>{const r=mk('button','kdwr go'),u=mk('div','kdwl'+(KDP.has(k)?'':' hide'));r.setAttribute('aria-expanded',KDP.has(k));r.append(mk('i','av',k.startsWith('(')?'?':k.slice(0,1)),mk('span','',k),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))));
    r.onclick=()=>{KDP.has(k)?KDP.delete(k):KDP.add(k);r.setAttribute('aria-expanded',KDP.has(k));u.classList.toggle('hide')};
-   [...A].reverse().forEach(x=>{const l=mk('button','kdwi');l.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[all?whoTo(x):'',x.why||x.cat].filter(Boolean).join(' · ')),mk('span','amt in',won(x.amt)));l.onclick=()=>detOpen(x);u.appendChild(l)});b.append(r,u)})};
+   [...A].reverse().forEach(x=>{const l=mk('button','kdwi');l.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[all?whoNm(whoTo(x)):'',x.why||catX(x)].filter(Boolean).join(' · ')),mk('span','amt in',won(x.amt)));l.onclick=()=>detOpen(x);u.appendChild(l)});b.append(r,u)})};
  if(!kid)sum();
  /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 자녀통장의 누적은 처음부터 날짜순으로 계산 */
  let c=0;const cu=new Map();L.forEach(x=>{c+=x.amt||0;cu.set(x.id,c)});
@@ -445,7 +446,7 @@ function rKid(){const kid=KIDS.includes(kdc),all=kdc==='전체',sm=A=>A.reduce((
  Y.forEach((M,yy)=>{const A=[...M.values()].flat(),b=box(yy,yy+'년',A.length+'건',sm(A),yy!==y0,kid?'':' kda');
   const h=mk('div','kdr kdh');['날짜',all?'받은 ← 준 사람':'준 사람','준 이유','금액',kid?'누적':'구분'].forEach(t=>h.appendChild(mk('span','',t)));b.appendChild(h);
   M.forEach((R,mm)=>{const mh=mk('div','kdmo');mh.append(mk('span','',+mm+'월'),mk('span','',R.length>1?R.length+'건 · '+won(sm(R)):''));b.appendChild(mh);
-   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x);r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',(all?(whoTo(x)||'?')+' ← ':'')+(fromOf(x)||'–')),mk('span','',(x.why||x.cat||'–')+(kid&&k==='etc'?' · 기타수입':'')),mk('span','amt in',won(x.amt)),kid?mk('span','kdu',won(cu.get(x.id))):mk('span','kdk'+(k==='own'?' own':''),k==='own'?'별도':'기타'));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);b.appendChild(r)})})});
+   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x);r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',(all?(whoNm(whoTo(x))||'?')+' ← ':'')+(fromOf(x)||'–')),mk('span','',(x.why||catX(x)||'–')+(kid&&k==='etc'?' · 기타수입':'')),mk('span','amt in',won(x.amt)),kid?mk('span','kdu',won(cu.get(x.id))):mk('span','kdk'+(k==='own'?' own':''),k==='own'?'별도':'기타'));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);b.appendChild(r)})})});
  if(kid)sum()}
 const KDP=new Set();
 const KDO=new Set();
@@ -456,7 +457,7 @@ function kpRel(t){t=t.replace(/\s+/g,' ').trim();if(!t||t==='-')return{};const R
  const e=t.match(/^(친가|외가) (.+)$/);if(e)return{rel:e[1]+' 기타',shop:e[2].slice(0,40)};
  const r=R.find(r=>t.startsWith(r+' '));return r?{rel:r,shop:t.slice(r.length+1,r.length+41)}:{shop:t.slice(0,40)}}
 function kpParse(txt){let to=kdc;const ok=[],bad=[],C={},key=x=>[x.to,x.date,x.amt,fromOf(x)].join('|');KIDS.forEach(k=>kidList(k).forEach(x=>{const q=key({...x,to:k});C[q]=(C[q]||0)+1}));
- txt.split('\n').forEach(l=>{l=l.trim();if(!l||/^`+/.test(l))return;const h=l.match(/^\[?\s*(큰딸|작은딸)\s*\]?$/);if(h){to=h[1];return}
+ txt.split('\n').forEach(l=>{l=l.trim();if(!l||/^`+/.test(l))return;const h=KIDS.find(k=>[k,whoNm(k)].includes(l.replace(/^\[\s*|\s*\]$/g,'')));if(h){to=h;return}
   const c=l.split(/\||\t/).map(x=>x.trim()),no=w=>bad.push({l,w});if(c.length<3)return no('칸이 모자라요');
   const d=c[0].match(/^(\d{4}|\d{2})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})\s*[.일]?$/);if(!d)return no('날짜를 못 읽었어요');
   const date=(d[1].length===2?'20':'')+d[1]+'-'+d[2].padStart(2,'0')+'-'+d[3].padStart(2,'0');if(ymd(prs(date))!==date)return no('없는 날짜예요');if(date>TD())return no('아직 안 온 날짜예요');
@@ -465,7 +466,7 @@ function kpParse(txt){let to=kdc;const ok=[],bad=[],C={},key=x=>[x.to,x.date,x.a
   const q=key(x);if(C[q]>0){C[q]--;x.dup=true}ok.push(x)});return{ok,bad}}
 function kpDraw(){const B=$('#kpl');B.replaceChildren();const{ok,bad}=kpParse($('#kpt').value),N=ok.filter(x=>!x.dup),b=$('#kpb');b.disabled=!N.length;b.textContent=N.length?N.length+'건 넣기':'넣기';$('#kpu').classList.toggle('hide',!kpLast.length);$('#kpu').textContent='방금 넣은 '+kpLast.length+'건 되돌리기';
  bad.forEach(x=>B.appendChild(mk('div','tag kpe','⚠ '+x.w+' — '+x.l)));
- KIDS.forEach(k=>{const A=ok.filter(x=>x.to===k),n=A.filter(x=>!x.dup);if(!A.length)return;B.appendChild(mk('div','kph',k+' '+n.length+'건 · '+won(n.reduce((a,x)=>a+x.amt,0))+(A.length>n.length?' (이미 있는 '+(A.length-n.length)+'건은 뺌)':'')));
+ KIDS.forEach(k=>{const A=ok.filter(x=>x.to===k),n=A.filter(x=>!x.dup);if(!A.length)return;B.appendChild(mk('div','kph',whoNm(k)+' '+n.length+'건 · '+won(n.reduce((a,x)=>a+x.amt,0))+(A.length>n.length?' (이미 있는 '+(A.length-n.length)+'건은 뺌)':'')));
   A.forEach(x=>{const r=mk('div','kpr'+(x.dup?' dup':''));r.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[fromOf(x)||'–',x.why].filter(Boolean).join(' · ')),mk('span','amt',won(x.amt)));B.appendChild(r)})})}
 function kpSave(sets,dels){sets.forEach(([k,v])=>D[k]=v);dels.forEach(k=>delete D[k]);if(col)bulk(sets,dels).catch(()=>toast('저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'));else try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render()}
 $('#kpt').oninput=kpDraw;
@@ -475,9 +476,11 @@ $('#kpu').onclick=()=>{const L=kpLast.filter(i=>D[i]);kpLast=[];kpSave([],L);toa
 const shN=x=>x.shop||'(사용처 미입력)';
 /* v10.97 세부내역에 고정비·별도 항목도 넣음(사용자 2026-12-18: 현금·청주페이·학원비 등 그 달 나간 돈 모두). 저장하지 않는 화면용 줄(fx:'fx'|'vx'), 카드 항목(g:'card')은 빼고(그 내용은 카드 내역 t), 금액은 확인된 실제 금액(cfAmt). 카드 합계·결제예정 비교(payOf)는 그대로 */
 const FXCAT=[[/보험|실비|암|종신/,'보험'],[/대출|적금|상환|이자/,'대출'],[/학원|교육|과외|학습|학교|유치원|어린이집|방과후|급식|교재/,'교육'],[/통신|휴대폰|핸드폰|인터넷|SK|KT|LG|U\+|관리비|월세|전기|가스|수도|난방|아파트/i,'주거·통신'],[/병원|약|치과|의료/,'의료'],[/주유|자동차|차량|주차|하이패스|교통/,'교통·차량'],[/구독|넷플|유튜브|멜론|티빙|웨이브|쿠팡플레이|디즈니|헬스|운동|레슨/,'여가·여행'],[/용돈|회비|경조/,'경조사']];
-function fxCat(it){if(it.cat&&LC.out.includes(it.cat))return it.cat;if(it.gs&&D[it.gs]&&D[it.gs].cat==='보험')return '보험';if(it.ls)return '대출';if(FKCAT[it.kd])return FKCAT[it.kd];const n=String(it.nm||'')+' '+String(it.kw||'');const r=FXCAT.find(([re])=>re.test(n));return r?r[1]:'기타'}
+/* 숨긴 분류로 짐작되면 '기타'(직접 고른 것은 그대로) */
+function fxCat(it,raw){if(it.cat&&LC.out.includes(it.cat))return it.cat;const c=fxCatA(it);return raw||catOn(c)?c:'기타'}
+function fxCatA(it){if(it.gs&&D[it.gs]&&D[it.gs].cat==='보험')return '보험';if(it.ls)return '대출';if(FKCAT[it.kd])return FKCAT[it.kd];const n=String(it.nm||'')+' '+String(it.kw||'');const r=FXCAT.find(([re])=>re.test(n));return r?r[1]:'기타'}
 /* v10.98 고정비·별도 입력창 '분류'(#fcat): 빈 값=자동(이름으로 추측, 괄호에 추측값) */
-function fcatFill(e){const S=$('#fcat'),g=fxCat({...(e||{}),nm:$('#fn').value,cat:''});S.innerHTML='';[['','자동 ('+g+')'],...LC.out.filter(c=>c!=='미분류').map(c=>[c,c])].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;S.appendChild(o)});S.value=e&&e.cat&&LC.out.includes(e.cat)?e.cat:''}
+function fcatFill(e){const S=$('#fcat'),g=fxCat({...(e||{}),nm:$('#fn').value,cat:''});S.innerHTML='';[['','자동 ('+catNm(g)+')'],...LC.out.filter(c=>c!=='미분류'&&(LCV.out.includes(c)||e&&c===e.cat)).map(c=>[c,catNm(c)])].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;S.appendChild(o)});S.value=e&&e.cat&&LC.out.includes(e.cat)?e.cat:''}
 const fxDay=(ym,d)=>{const L=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return ym+'-'+String(Math.min(L,Math.max(1,d||1))).padStart(2,'0')};
 function fxTx(ym){const R=[];
  fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const j=clAdj(it,ym);if(j)R.push({id:'cl:'+it.id+':'+ym,fx:'cl',fid:it.id,type:'out',amt:j,cat:clNm(it,ym,j),shop:it.nm+' '+clNm(it,ym,j),date:fxDay(ym,dim(+ym.slice(0,4),+ym.slice(5,7)-1)),memo:'🏷️ 결제 마감 · '+mmOf(ymAdd(ym,1))+'월 실제 결제금액과 차이'});return}const a=useOf(it,v,ym);if(!a)return;const c=cfV(it.id,ym);R.push({id:'fx:'+it.id+':'+ym,fx:'fx',fid:it.id,type:'out',amt:a,cat:fxCat(D[it.id]||it),shop:it.nm,date:fxDay(ym,v.d),od:v.d0||v.d,memo:'📌 고정비'+(c?' ✓':v.es?' · 예상 금액':'')+(c&&c.pt?' · '+(c.a?'포인트 '+won(c.pt)+' + 카드 '+won(c.a):'포인트 결제'):'')+(it.nt||it.memo?' · '+(it.nt||it.memo):'')})});
@@ -498,7 +501,7 @@ function dqRng(){const a=$('#dr1'),b=$('#dr2');if(!a.value)a.value=b.value;if(!b
 function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=(calnf?'✓ ':'')+'고정비 빼기'}{const p=$('#dpb');p.textContent=dper==='r'?'기간 ✓':($('#dqpw').classList.contains('hide')?'기간 ▾':'기간 ▴');p.classList.toggle('on',dper==='r')}
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in').concat(...detFx(ym));
- const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+x.cat+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
+ const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+catX(x)+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
  const P0=A.filter(x=>perOk(x,ym,yr)&&match(x)),P1=spRows(P0);/* 11.81 나눈 결제는 분류별에선 두 줄, 일자별·금액순은 한 건(P0) */
  const pym=prevYm(ym),PL=dper==='m'&&pym>=DCMP0?spRows(A.filter(x=>x.date.startsWith(pym)&&match(x))):[],PS=catSum(PL),dn=ym===TD().slice(0,7)?+TD().slice(8):0;
  /* 11.71 이번 달은 '지난달 이맘때'와도 비교: 오늘까지 나간 돈 ↔ 지난달 같은 날까지. 말일엔 지난달 전체와 같으니 안 나눔 */const CM=PL.length&&dn&&dn<dim(+ym.slice(0,4),+ym.slice(5)-1)?{n:catSum(P1,dn),p:catSum(PL,dn)}:null;
@@ -507,13 +510,11 @@ function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=
  $$('#dsv button').forEach(b=>b.classList.toggle('on',b.dataset.v===dsv));const srt=!$('#dqw').classList.contains('hide')&&$('#dqs').value!=='n';$('#dsv').classList.toggle('hide',!!q||srt);$('#dt').classList.toggle('hide',!(q||srt));// v10.99 평소엔 제목 숨김(달은 위 파란 카드에)
  if(q||srt)rDetFind(ym,yr,match);// v10.96 🔍을 펼치고 정렬을 바꾸면 검색어 없이도 그 기간 내역을 정렬해 보여 줌
 else if(dsv==='d')rDetDays(ym,yr,P0);else if(dsv==='a')rDetAmt(ym,yr,P0);else rDetTiles(ym,rows,tot,PS,sm,perNm(ym,yr),CM);
- $('#dh2').textContent=(dsel?dsel+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=(dsel==='미분류'||dper==='m')?'none':''}
+ $('#dh2').textContent=(dsel?catNm(dsel)+' ':'')+'월별 지출 추이 (최근 6개월)';{const h=$('#dh2');const bx=h&&(h.closest('.card')||h.parentElement);if(bx)bx.style.display=(dsel==='미분류'||dper==='m')?'none':''}
  if(dper==='m')return;
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(spRows(A.filter(x=>x.date.startsWith(m))).filter(mt))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
-const CATC={'식비':'#F97316','생활·쇼핑':'#DB2777','가전·가구':'#0D9488','교통·차량':'#2563EB','주거·통신':'#6366F1','보험':'#D97706','대출':'#64748B','의료':'#E11D48','교육':'#4F46E5','여가·여행':'#16A34A','경조사':'#C026D3','기타':'#78716C','미분류':'#9CA3AF'};
-const CATI={'식비':'🍚','생활·쇼핑':'🛒','가전·가구':'🛋️','교통·차량':'🚗','주거·통신':'🏠','보험':'🛡️','대출':'🏦','의료':'💊','교육':'📚','여가·여행':'✈️','경조사':'💌','기타':'📦','미분류':'❔'};
 const txIc=x=>x.type==='in'?'💰':CATI[x.cat]||'📦';
 const catC=k=>CATC[k]||'#78716C';
 /* v11.29 세부내역 '분류별': 월간 보고서 '분야별 지출'처럼 한 목록(색 점 + 이름 · 금액 · 비중 막대), 누르면 그 줄 아래에 사용처별 내역 */
@@ -531,17 +532,17 @@ function catDonut(rows,tot){const V=rows.filter(r=>r[2]>0),all=V.reduce((a,r)=>a
 const spOf=x=>{const s=x&&x.type!=='in'&&x.sp;if(!s||!Array.isArray(s.c)||s.c.length!==2||!(s.r>=1&&s.r<=9))return null;const t=x.amt||0,a=Math.round(t*s.r/100)*10;return[{c:s.c[0],a,r:s.r},{c:s.c[1],a:t-a,r:10-s.r}]};
 const catEach=(x,f)=>{const P=spOf(x);if(P)P.forEach(p=>f(p.c,p.a));else f(x.cat||'미분류',x.amt||0)};
 const spRows=L=>L.flatMap(x=>{const P=spOf(x);return P?P.map(p=>({...x,cat:p.c,amt:p.a,spx:p.r+'/10'})):[x]});
-const spTx=x=>{const P=spOf(x);return P?P.map(p=>p.c+' '+fm(p.a)).join(' · '):''};
+const spTx=x=>{const P=spOf(x);return P?P.map(p=>catNm(p.c)+' '+fm(p.a)).join(' · '):''};
 const spCat=s=>s.r>=5?s.c[0]:s.c[1];
 /* 나누는 칸(입력창·분류 확인 창 같이 씀): 비율 9:1~5:5 + 앞뒤 바꾸기 ⇄ + 두 분류·금액. st={r,c}를 바로 고치고 onCh()로 다시 그림 */
-function spBox(st,amt,onCh){const W=mk('div','spb'),C=LC.out.filter(c=>c!=='미분류'),pr=mk('div','spr');
+function spBox(st,amt,onCh){const W=mk('div','spb'),C=LC.out.filter(c=>c!=='미분류'&&(LCV.out.includes(c)||st.c.includes(c))),pr=mk('div','spr');
  [1,2,3,4,5].forEach(k=>{const on=Math.min(st.r,10-st.r)===k,b=mk('button',on?'on':'',st.r>=5?(10-k)+':'+k:k+':'+(10-k));b.type='button';b.onclick=()=>{st.r=st.r>=5?10-k:k;onCh()};pr.appendChild(b)});
  const sw=mk('button','spx','⇄');sw.type='button';sw.setAttribute('aria-label','앞뒤 바꾸기');sw.onclick=()=>{st.r=10-st.r;onCh()};pr.appendChild(sw);
  const bar=mk('div','spbar'),bi=mk('i');bi.style.width=st.r*10+'%';bar.appendChild(bi);W.append(pr,bar);const P=spOf({type:'out',amt,sp:st});
- [0,1].forEach(j=>{const r=mk('div','spl'),sl=document.createElement('select');sl.setAttribute('aria-label',(j?'뒤':'앞')+' 분류');C.forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});sl.value=st.c[j];sl.onchange=()=>{st.c[j]=sl.value;onCh()};
+ [0,1].forEach(j=>{const r=mk('div','spl'),sl=document.createElement('select');sl.setAttribute('aria-label',(j?'뒤':'앞')+' 분류');C.forEach(c=>sl.appendChild(optC(c,'out')));sl.value=st.c[j];sl.onchange=()=>{st.c[j]=sl.value;onCh()};
   r.append(mk('i','spd'+j),sl,mk('small','',(j?10-st.r:st.r)+'/10'),mk('b','',won(P?P[j].a:0)));W.appendChild(r)});
  if(st.c[0]===st.c[1])W.appendChild(mk('div','tag','두 분류가 같아요. 다른 분류를 골라 주세요.'));return W}
-const spNew=c0=>{const a=LC.out.includes(c0)&&c0!=='미분류'?c0:'식비';return{r:7,c:[a,a==='생활·쇼핑'?'식비':'생활·쇼핑']}};
+const spNew=c0=>{const V=['식비','생활·쇼핑',...LCV.out].filter(c=>c!=='미분류'&&catOn(c)),a=LC.out.includes(c0)&&c0!=='미분류'?c0:V[0];return{r:7,c:[a,a==='생활·쇼핑'?V.find(c=>c!==a)||a:V.includes('생활·쇼핑')?'생활·쇼핑':V.find(c=>c!==a)||a]}};
 /* 분류별 합계. n이 있으면 그 달 n일까지 나간 것만(고정비는 쉬는 날로 밀리기 전 납부일 기준이라 두 달을 똑같이 셈) */
 const catSum=(L,n)=>L.reduce((R,x)=>{if(!n||(x.od||+x.date.slice(8,10))<=n)R[x.cat]=(R[x.cat]||0)+x.amt;return R},{});
 /* 11.71 두 줄을 영화 끝 자막처럼 아래에서 위로 올리며 번갈아 보여 줌(사용자 2026-12-25, 움직임은 css의 .rol). 다시 그려도 처음으로 튀지 않게 시작 시각을 기억 */
@@ -555,7 +556,7 @@ function rDetTiles(ym,rows,tot,PS,sm,nm,CM){const Dl=$('#dl');Dl.innerHTML='';
  if(pt){const cmp=(lb,df)=>mk('span','ctd '+(df>0?'up':df<0?'dn':''),lb+'보다 '+(df?(df>0?'▲ ':'▼ ')+won(Math.abs(df)):'같음'));hd.appendChild(CM?rollUp(cmp('지난달 이맘때',ttl(CM.n)-ttl(CM.p)),cmp('지난달 전체',tot-pt)):cmp('지난달',tot-pt))}Dl.appendChild(hd);
  const L=mk('div','dcl');
  rows.forEach(([k,v,sum])=>{const on=dsel===k,r=mk('button','dcr'+(on?' on':''));r.type='button';
-  const m=mk('div','dcm'),e=mk('div','dce');m.append(mk('b','dcn',k),mk('small','',v.length+'건 · '+Math.round(sum/tot*100)+'%'));e.appendChild(mk('b','dca',won(sum)));
+  const m=mk('div','dcm'),e=mk('div','dce');m.append(mk('b','dcn',catNm(k)),mk('small','',v.length+'건 · '+Math.round(sum/tot*100)+'%'));e.appendChild(mk('b','dca',won(sum)));
   if(pt){const df=CM?(CM.n[k]||0)-(CM.p[k]||0):sum-(PS[k]||0),no=PS[k]==null;e.appendChild(mk('span','ctd '+(no?'':df>0?'up':df<0?'dn':''),no?'지난달 없음':(CM?'이맘때 ':'지난달 ')+(df?(df>0?'+':'-')+manW(Math.abs(df)):'같음')))}
   r.append(mk('i','ici',CATI[k]||'📦'),m,e);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
   if(on){const box=mk('div','dcx'),u=mk('div','u3'),SH={};/* 11.57 한 건이면 한 줄(가게·날짜·금액), 여러 건이면 가게 합계 아래 날짜 줄 */v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
@@ -564,7 +565,7 @@ function rDetTiles(ym,rows,tot,PS,sm,nm,CM){const Dl=$('#dl');Dl.innerHTML='';
    box.appendChild(u);L.appendChild(box)}});
  Dl.appendChild(L);
  const gone=Object.entries(CM?CM.p:PS).filter(([k,v])=>v&&!rows.some(r=>r[0]===k)).sort((a,b)=>b[1]-a[1]);
- if(pt&&gone.length)Dl.appendChild(mk('div','dcg','지난달'+(CM?' 이맘때':'')+'에만 있던 분류: '+gone.map(([k,v])=>k+' '+manW(v)).join(', ')))}
+ if(pt&&gone.length)Dl.appendChild(mk('div','dcg','지난달'+(CM?' 이맘때':'')+'에만 있던 분류: '+gone.map(([k,v])=>catNm(k)+' '+manW(v)).join(', ')))}
 /* v10.51 세부내역 '일자별': 고른 기간의 지출+수입을 날짜별로 묶어 최신 날짜부터 (자동 입력 확인용) */
 let dsv=(()=>{try{return localStorage.getItem('dsv')||'c'}catch(e){return 'c'}})();
 const setDsv=v=>{dsv=v;try{localStorage.setItem('dsv',v)}catch(e){}rDet()};
@@ -582,9 +583,9 @@ function rDetDays(ym,yr,P1){const pf=x=>perOk(x,ym,yr);
  const day=({d,L},to)=>{const dt=new Date(d+'T00:00:00'),out=L.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amt,0),inc=L.filter(x=>x.type==='in').reduce((s,x)=>s+x.amt,0),box=mk('div','dday'+(d===TD()?' today':'')),hh=mk('div','ddh'),hl=mk('div','ddd');
   hl.append(mk('b','',(+d.slice(5,7))+'월 '+(+d.slice(8))+'일'),mk('span','ddw'+(dt.getDay()===0?' sun':dt.getDay()===6?' sat':''),WK[dt.getDay()]+'요일'));if(d===TD())hl.appendChild(mk('span','ddt','오늘'));
   const hr=mk('div','dds');if(out)hr.appendChild(mk('span','','−'+won(out)));if(inc)hr.appendChild(mk('span','in','+'+won(inc)));hh.append(hl,hr);box.appendChild(hh);
-  L.forEach(x=>{const r=mk('div','ddi uic'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(inn?(fromOf(x)||x.cat):(x.shop||x.cat))));
-   const tg=mk('div','tag');if(!inn)tg.appendChild(mk('span','ddc',x.cat));else tg.appendChild(mk('span','ddc in','수입'));
-   const nt=[inn?x.cat:'',spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
+  L.forEach(x=>{const r=mk('div','ddi uic'),w=mk('div','it'),inn=x.type==='in';w.appendChild(mk('b','',(inn?(fromOf(x)||catX(x)):(x.shop||catX(x)))));
+   const tg=mk('div','tag');if(!inn)tg.appendChild(mk('span','ddc',catX(x)));else tg.appendChild(mk('span','ddc in','수입'));
+   const nt=[inn?catX(x):'',spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ');if(nt)tg.appendChild(mk('span','ddm',nt));w.appendChild(tg);
    r.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt'+(inn?' in':''),(inn?'+':'')+won(x.amt)));box.appendChild(r)});
   to.appendChild(box)};
  /* 11.71 이번 달은 오늘부터 아래로. 아직 안 나간 돈(고정비 등)은 맨 위 한 줄로 접고, 누르면 가까운 날부터 펼침 */
@@ -602,8 +603,8 @@ function rDetFind(ym,yr,match){const pf=x=>perOk(x,ym,yr);
  hd.appendChild(mk('span','',perNm(ym,yr)+(hasQ?'에서 찾았어요':' 내역 · '+$('#dqs').selectedOptions[0].text)+(dper!=='r'?' · 옛날 내역은 "기간"을 고르세요':'')));
  cl.onclick=dqClear;hd.appendChild(cl);Dl.appendChild(hd);
  if(!R.length)Dl.appendChild(mk('div','empty','찾는 내역이 없어요.'));
- R.slice(0,300).forEach(x=>{const r=mk('div','item uic'),w=mk('div','it');w.appendChild(mk('b','',(x.shop||x.cat)));
-  w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?x.cat:'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>detOpen(x);
+ R.slice(0,300).forEach(x=>{const r=mk('div','item uic'),w=mk('div','it');w.appendChild(mk('b','',(x.shop||catX(x))));
+  w.appendChild(mk('div','tag',[x.date.replace(/-/g,'.'),x.shop?catX(x):'',x.memo].filter(Boolean).join(' · ')));w.onclick=()=>detOpen(x);
   r.append(icS(txIc(x)),w,mk('div','amt'+(x.type==='in'?' in':''),(x.type==='in'?'+':'')+won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','최근 300건만 보여요. 검색어나 기간을 더 좁혀 보세요.'))}
 /* v10.69 세부내역 '금액순': 고른 기간 지출을 큰 금액부터 (할부는 매달 나눈 금액 기준) */
@@ -611,8 +612,8 @@ function rDetAmt(ym,yr,P1){const R=P1.slice().sort((a,b)=>(b.amt||0)-(a.amt||0)|
  $('#dt').textContent=perNm(ym,yr);
  const Dl=$('#dl');Dl.innerHTML='';const hd=mk('div','cth'),hl=mk('div');hl.append(mk('b','',won(so)),mk('span','','지출 · 큰 금액부터'));hd.appendChild(hl);Dl.appendChild(hd);
  if(!R.length){Dl.appendChild(mk('div','empty','이 기간에 지출 내역이 없어요.'));return}
- R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi uic'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.shop||x.cat)));
-  const tg=mk('div','tag');tg.append(mk('span','ddc',x.cat),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ')));w.appendChild(tg);
+ R.slice(0,300).forEach((x,i)=>{const r=mk('div','item ddi uic'),w=mk('div','it');w.appendChild(mk('b','',(i+1)+'. '+(x.shop||catX(x))));
+  const tg=mk('div','tag');tg.append(mk('span','ddc',catX(x)),mk('span','ddm',[x.date.slice(2).replace(/-/g,'.'),spTx(x),x.memo,x.hb?x.hb.i+'/'+x.hb.n+'개월':'',rfTx(x)].filter(Boolean).join(' · ')));w.appendChild(tg);
   w.onclick=()=>detOpen(x);r.append(icS(txIc(x)),w,mk('div','amt',won(x.amt)));Dl.appendChild(r)});
  if(R.length>300)Dl.appendChild(mk('div','empty','큰 금액 300건만 보여요.'))}
 /* v10.69 '월별 비교' 보기(10.70 이름 바꿈, 10.81 '자금 흐름' — 보고서 버튼도 여기로): 한 해의 달마다 결제·사용·수입(임금·기타)과 수입 − 결제. 지난 달까지만 합계 */
@@ -654,10 +655,10 @@ function drawUncat(){const ov=$('#ucw');if(!ov)return;ov.innerHTML='';
   L.forEach(x=>{const row=mk('div','ucr'),inf=mk('div','uci');inf.appendChild(mk('b','',(x.shop||x.memo||'사용처 없음')));
    inf.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · '+won(x.amt)+(askShop(x.shop)?' · 매번 확인':'')+(x.hb?' · '+x.hb.n+'개월 할부 (총 '+won(x.hb.t)+')':'')));
    const sl=mk('select');sl.appendChild(mk('option','','분류 선택'));sl.firstChild.value='';
-   LC.out.filter(c=>c!=='미분류').forEach(c=>{const o=mk('option','',c);o.value=c;sl.appendChild(o)});
+   LCV.out.filter(c=>c!=='미분류').forEach(c=>sl.appendChild(optC(c,'out')));
    sl.onchange=()=>{const c=sl.value;if(!c)return;const sh=askShop(x.shop)?'':(x.shop||'');
     by('t').forEach(k=>{const d=D[k];if(d.cat==='미분류'&&(k===x.id||(sh&&d.shop===sh)||(x.hb&&d.hb&&d.hb.g===x.hb.g)))persist(k,{...d,cat:c})});
-    toast((x.shop||'내역')+' → '+c+' 저장했어요.');drawUncat()};
+    toast((x.shop||'내역')+' → '+catNm(c)+' 저장했어요.');drawUncat()};
    row.append(inf,sl);bx.appendChild(row);
    /* 11.81 섞인 결제: '✂ 두 가지로 나누기' → 그 줄만 펼침, '나눠서 저장'을 눌러야 저장(그 결제·할부 묶음만, 같은 가게 다른 결제는 안 바꿈) */
    const st=ucSp[x.id];if(!st){const b=mk('button','slnk ucs','✂ 두 가지로 나누기');b.type='button';b.onclick=()=>{ucSp[x.id]=spNew('');drawUncat()};bx.appendChild(b)}
@@ -675,7 +676,7 @@ function fxOvList(){const L=[],used=new Set(),lim=ymAdd(TD().slice(0,7),-1);by('
 function kwAdd(o,shop){const s=String(shop||'').trim();if(o.ym||kwN(s).length<2||s==='(사용처 미확인)'||badShop(s)||askShop(s)||nmHit(o,s,false))return false;o.kw=[o.kw,s.replace(/[,，]/g,' ')].filter(Boolean).join(', ');return true}
 function rFxOvAl(){if(!loaded||view!=='led'||verOld())return;const L=fxOvList();if(!L.length)return;const w=mk('div','alert twa');
  w.appendChild(mk('b','','📌 고정비와 같은 결제인지 봐 주세요 '+L.length+'건'));
- L.forEach(({i,x,h})=>{const r=mk('div','arow'),s=mk('span','',x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.amt)),a=mk('button','','같은 결제'),n=mk('button','','다른 결제');
+ L.forEach(({i,x,h})=>{const r=mk('div','arow'),s=mk('span','',x.date.slice(5).replace('-','/')+' '+(x.shop||catX(x))+' '+won(x.amt)),a=mk('button','','같은 결제'),n=mk('button','','다른 결제');
   s.appendChild(mk('small','',fxNm(h.o.id)+' '+won(h.o.a)+(h.dup?'으로 이미 확정했어요':h.o.a===x.amt?'과 금액이 같아요':' 결제일 수 있어요')+' · 같은 결제면 한 번만 더해요'));
   a.onclick=()=>{delBackup();if(h.dup){persist(i,null);toast('겹친 내역을 지웠어요. '+fxNm(h.o.id)+' 확정은 그대로예요.');return}const o=JSON.parse(JSON.stringify(D[h.o.id])),c=h.o.pc||!x.card||isBk(x)?'':txItem(x,cardsIn(h.ym));o.cf={...(o.cf||{}),[h.ym]:{...ptKeep(h.o.id,h.ym),d:x.date,a:x.amt,s:x.shop||'',ck:1,...(c?{c}:{})}};const k=kwAdd(o,x.shop);persist(h.o.id,o);persist(i,null);toast(fxNm(h.o.id)+' 결제 확인으로 합쳤어요.'+(k?' 다음부터 '+x.shop+' 결제는 알아서 확인해요.':''))};
   n.onclick=()=>{persist(i,{...x,ovNo:true});toast('다른 결제로 따로 더할게요.')};r.append(s,a,n);w.appendChild(r)});$('#alerts').appendChild(w)}
@@ -692,8 +693,8 @@ function rCfAl(){if(!loaded||view!=='led'||verOld())return;const L=cfOdd(),lim=y
  L.forEach(({id,ym,c})=>row(c.d.slice(5).replace('-','/')+' '+c.s+' '+won(c.a),fxNm(id)+' '+mmOf(ym)+'월 결제로 들어갔어요','다른 결제',()=>{const o=JSON.parse(JSON.stringify(D[id])),cid=pcAt({id,...o},ym);delete o.cf[ym];persist(id,o);
    const t=txId(c.d,c.a,c.s);if(!D[t])persist(t,{type:'out',amt:c.a,cat:guessCat(c.s)||'미분류',date:c.d,memo:'',shop:c.s,auto:true,card:!!cid,...(cid?{cn:itCo(D[cid])}:{lp:true}),ovNo:true,pv:APP_VERSION});toast(c.s+' '+won(c.a)+'을 지출로 옮겼어요. '+fxNm(id)+' 결제 확인은 지웠어요.')},
   '맞아요',()=>{const o=JSON.parse(JSON.stringify(D[id]));o.cf[ym]={...o.cf[ym],ck:1};kwAdd(o,c.s);persist(id,o);toast('그대로 둘게요.')}));
- N.forEach(i=>{const x=D[i];row(x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.amt),unInv(x.raw).replace(/\[Web발신\]/g,'').replace(/\s+/g,' ').trim().slice(0,40),'지우기',()=>{delBackup();persist(i,null);toast('지웠어요.')},'맞는 지출',()=>{persist(i,{...x,npk:1});toast('그대로 둘게요.')})});
- K.forEach(i=>{const x=D[i];row(x.date.slice(5).replace('-','/')+' '+(x.shop||x.cat)+' '+won(x.amt),'통장에서 바로 나간 결제인데 카드 지출로 들어갔어요','통장 결제로',()=>{const y={...x,card:false,shop:shopClean(tossOf(x.raw).shop)||x.shop};['cn','bm'].forEach(k=>delete y[k]);if(y.cat==='미분류')y.cat=guessCat(y.shop)||y.cat;persist(i,y);toast('통장에서 나간 지출로 바꿨어요. 카드 결제금액에서는 빠져요.')},'카드가 맞아요',()=>{persist(i,{...x,bkNo:1});toast('그대로 둘게요.')})});
+ N.forEach(i=>{const x=D[i];row(x.date.slice(5).replace('-','/')+' '+(x.shop||catX(x))+' '+won(x.amt),unInv(x.raw).replace(/\[Web발신\]/g,'').replace(/\s+/g,' ').trim().slice(0,40),'지우기',()=>{delBackup();persist(i,null);toast('지웠어요.')},'맞는 지출',()=>{persist(i,{...x,npk:1});toast('그대로 둘게요.')})});
+ K.forEach(i=>{const x=D[i];row(x.date.slice(5).replace('-','/')+' '+(x.shop||catX(x))+' '+won(x.amt),'통장에서 바로 나간 결제인데 카드 지출로 들어갔어요','통장 결제로',()=>{const y={...x,card:false,shop:shopClean(tossOf(x.raw).shop)||x.shop};['cn','bm'].forEach(k=>delete y[k]);if(y.cat==='미분류')y.cat=guessCat(y.shop)||y.cat;persist(i,y);toast('통장에서 나간 지출로 바꿨어요. 카드 결제금액에서는 빠져요.')},'카드가 맞아요',()=>{persist(i,{...x,bkNo:1});toast('그대로 둘게요.')})});
  $('#alerts').appendChild(w)}
 /* 11.43 중복 결제(사용자 2026-12-21: 같은 금액·같은 시간·같은 사용처면 확인)
    twSame: 이미 있는 내역 x와 새 알림이 '같은 알림'인지(가족카드로 두 폰에 온 것·문자+카톡) → 같으면 예전처럼 조용히 1건 */
@@ -718,11 +719,11 @@ function twDel(i,j){const sc=x=>(x.rf?8:0)+(x.raw?4:0)+(x.cat&&x.cat!=='미분�
 function rTwinAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const L=twList();if(!L.length)return;const w=mk('div','alert twa');
  w.appendChild(mk('b','','👀 중복 결제 의심 '+L.length+'건'));
  const how=x=>{const p=twP(x);return[p&&p.time||'',x.auto?'자동 입력':'직접 입력',x.card&&txCo(x)?coNm(txCo(x)):''].filter(Boolean).join(' ')};
- L.forEach(([i,j])=>{const x=D[i],y=D[j],r=mk('div','arow'),s=mk('span','',(x.shop||x.cat)+' '+won(x.amt)+' × 2건'),a=mk('button','','한 건 지우기'),b=mk('button','','둘 다 맞아요');
+ L.forEach(([i,j])=>{const x=D[i],y=D[j],r=mk('div','arow'),s=mk('span','',(x.shop||catX(x))+' '+won(x.amt)+' × 2건'),a=mk('button','','한 건 지우기'),b=mk('button','','둘 다 맞아요');
   s.appendChild(mk('small','',x.date.slice(5).replace('-','/')+' · ① '+how(x)+' · ② '+how(y)));
   a.onclick=()=>twDel(i,j);b.onclick=()=>{persist(j,{...D[j],dk:[...new Set([...(D[j].dk||[]),...by('t').filter(k=>k!==j&&D[k].date===y.date&&D[k].amt===y.amt&&twShop(D[k].shop,y.shop))])]});toast('두 건 모두 그대로 둘게요.')};r.append(s,a,b);w.appendChild(r)});$('#alerts').appendChild(w)}
 function rAcadAl(){if(view!=='led'||lvw!=='s'||!loaded)return;let no='';try{no=localStorage.getItem('acadNo')||''}catch(e){}if(no)return;if(by('f').some(i=>/학원/.test(D[i].nm||'')))return;
  const w=mk('div','alert'),r=mk('div','arow'),b=mk('button','','학원비 추가'),x=mk('button','','닫기');
- w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · 청주페이 · 금액만 입력하면 돼요.'));
+ w.appendChild(mk('b','','🎓 고정비에 학원비를 추가할까요?'));r.appendChild(mk('span','','매달 1일 · '+LPN+' · 금액만 입력하면 돼요.'));
  b.onclick=()=>{openSheet('fx');$('#fkd').value='edu';fkPick('edu');$('#fd').value=1;$('#fpc').value='lp';setTimeout(()=>$('#a').focus(),80)};
  x.onclick=()=>{try{localStorage.setItem('acadNo','1')}catch(e){}w.remove()};r.append(b,x);w.appendChild(r);$('#alerts').appendChild(w)}

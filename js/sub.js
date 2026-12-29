@@ -58,12 +58,12 @@ const subIc=x=>{const c=x.cat||'',n=x.nm||'';return /통신|인터넷/.test(c)?(
 function rSub(){const t=TD(),F=FLD.find(x=>x.k===sgv)||FLD[0],A=by('g').map(i=>({id:i,...D[i]})).filter(x=>F.cats.includes(SC.includes(x.cat)?x.cat:'기타')),B=A.filter(x=>sf==='전체'||(F.k==='ins'?whoOf(x)===sf:x.cat===sf)),up=A.filter(x=>x.en&&x.en>=t).sort((a,b)=>a.en<b.en?-1:1)[0];
  {/* 11.76 한 줄에 다 보이게 짧게 */const Y=yrTx(A),sh=t=>Y&&t.length>7?t.slice(0,6)+'…':t;$('#sml').textContent=[Y,up?(Y?'만기 ':'가까운 만기 ')+sh(up.nm)+' '+(Y?+up.en.slice(5,7)+'/'+(+up.en.slice(8)):sd2(up.en)):''].filter(Boolean).join(' · ')||F.nm+' 월 납부 합계'};$('#smt').textContent=F.nm;$('#sm').textContent=won(A.reduce((s,x)=>s+gMon(x),0));$('#sc1').textContent=A.length+'건';
  if(up){const d=dd(up.en,t);$('#sn').textContent=dLb(d)}else $('#sn').textContent='-';
- const isI=F.k==='ins',cs=isI?whoList(A):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',c||'미지정');if(isI&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
+ const isI=F.k==='ins',cs=isI?whoList(A):SC.filter(c=>A.some(x=>x.cat===c)),cf=$('#sf');cf.innerHTML='';cf.classList.toggle('hide',cs.length<2);if(cs.length>1)['전체',...cs].forEach(c=>{const b=mk('button',c===sf?'on':'',(isI?whoNm(c):c)||'미지정');if(isI&&c!=='전체')b.style.setProperty('--c',whoC(c)),b.classList.add('whob');b.onclick=()=>{sf=c;rSub()};cf.appendChild(b)});
  const L=$('#sl');L.innerHTML='';if(!B.length)L.appendChild(mk('div','empty',F.k==='ins'?'+ 보험 추가로 가입한 보험을 등록해 보세요.':'+ 통신·구독 추가로 통신·인터넷, 구독, 렌탈 내역을 등록해 보세요.'));
   if(isI&&B.length)L.appendChild(phLegend());
  (isI?whoList(B):SC).forEach(c=>{const G=B.filter(x=>isI?whoOf(x)===c:(SC.includes(x.cat)?x.cat:'기타')===c).sort(isI?insSort:telSort);if(!G.length)return;
   const sm=G.length+'건 · '+sumTx(G),c0=isI?'보험':c,gr=mk('div','tg1');let box=L;
-  if(isI){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(c||'?').slice(0,1)),mk('b','',c||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
+  if(isI){box=mk('div','whog');box.style.setProperty('--c',whoC(c));const h=mk('div','whoh');h.append(mk('span','whoa',(whoNm(c)||'?').slice(0,1)),mk('b','',whoNm(c)||'피보험자 미지정'),mk('small','',sm));box.appendChild(h);L.appendChild(box)}
   else L.appendChild(mk('div','dh',(isI?'🏷 ':'')+(c||'기타')+' · '+sm));
   G.forEach(x=>{const ph=insPh(x,false),k=tile(ph?ph.c:SCC[c0],()=>openSheet('sub',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row');if(isI)k.classList.add('nost');else{k.classList.add('uic');k.appendChild(icS(subIc(x)))}k.append(LB,RB);LB.appendChild(mk('div','tn',x.nm));RB.appendChild(mk('div','tbig',gAmtTx(x)));if(isYr(x))RB.appendChild(mk('small','',yrPayTx(x)));
    const m1=[x.co,gPayTx(x),x.st?'가입 '+sd2(x.st):''].filter(Boolean).join(' · ');if(m1)LB.appendChild(mk('small','',m1));{const t2=insTx(x.ins);if(t2)LB.appendChild(mk('small','tg',t2))}{const cm=TD().slice(0,7),c=x.fx&&D[x.fx]&&cfV(x.fx,cm);if(c)LB.appendChild(mk('small','tg','✓ '+mmOf(cm)+'월 '+(c.pt?ptTx(c):(c.b?'통장 출금':'결제')+' 확인'+(c.a!=null&&c.a!==gAmt(x)?' · 실제 '+won(c.a):''))))}if(ph)LB.appendChild(phChip(ph));if(x.fx&&D[x.fx]||x.ev&&D[x.ev])LB.appendChild(lkPills('sub',x.id));if(x.fx&&D[x.fx]){{const hh=lkHist(D[x.fx]);if(hh)LB.appendChild(hh)}}
@@ -286,7 +286,7 @@ function rOv(){const t=TD(),dg=new Set(dupList().filter(p=>p.g).map(p=>p.g)),G=b
  const enTx=e=>{if(!e)return['',false];const d=dd(e,t);return['만기 '+sd2(e)+' · '+dLb(d),d<=90]};
  const gRow=x=>{const ph=insPh(x,false),st=ph?{ren:'갱신형',mix:'일부 갱신형',done:'납입 완료',pay:'납입 중'}[ph.k]||'':'',[e1,w]=enTx(x.en);return ovRow(x.nm,[x.cat!=='보험'?x.cat:'',x.co,gPayTx(x),st].filter(Boolean).join(' · '),gAmtTx(x),e1||yrPayTx(x),w,()=>openSheet('sub',x.id))};
  FLD.forEach(F=>{
-  if(F.k==='ins'||F.k==='tel'){const I=F.k==='ins',A=S[F.k].slice().sort(I?(a,b)=>whoIdx(whoOf(a))-whoIdx(whoOf(b))||whoOf(a).localeCompare(whoOf(b))||insSort(a,b):telSort);let pw=null;const multi=I&&whoList(A).length>1;sec(F,A.length,sumTx(A),A.flatMap(x=>{const r=[];if(multi&&whoOf(x)!==pw){pw=whoOf(x);{const h=mk('div','ovp whoc');h.append(mk('i','av',pw?pw.slice(0,1):'?'),pw||'피보험자 미지정');h.style.setProperty('--c',whoC(pw));r.push(h)}}r.push(gRow(x));return r}))}
+  if(F.k==='ins'||F.k==='tel'){const I=F.k==='ins',A=S[F.k].slice().sort(I?(a,b)=>whoIdx(whoOf(a))-whoIdx(whoOf(b))||whoOf(a).localeCompare(whoOf(b))||insSort(a,b):telSort);let pw=null;const multi=I&&whoList(A).length>1;sec(F,A.length,sumTx(A),A.flatMap(x=>{const r=[];if(multi&&whoOf(x)!==pw){pw=whoOf(x);{const h=mk('div','ovp whoc');h.append(mk('i','av',pw?whoNm(pw).slice(0,1):'?'),whoNm(pw)||'피보험자 미지정');h.style.setProperty('--c',whoC(pw));r.push(h)}}r.push(gRow(x));return r}))}
   else if(F.k==='ln'){const A=LL.slice().sort((a,b)=>['loan','save','dep','asset'].indexOf(a.x.k)-['loan','save','dep','asset'].indexOf(b.x.k)),pm=A.reduce((s,o)=>s+lnPay(o),0);
    sec(F,A.length,pm?'월 '+won(pm):'',A.map(({id,x,c})=>{const k=x.k,m=(k==='loan'||k==='save')&&!c.end,[e1,w]=x.k==='asset'?['',false]:enTx(x.e);
     return ovRow(x.nm,[LNN[k],x.co,k==='loan'?'잔액 '+wonK(c.debt):k==='save'?'현재 '+wonK(c.val):''].filter(Boolean).join(' · '),m?'월 '+won(c.pay):won(k==='loan'?c.debt:c.val),e1,w&&dd(x.e,t)>=0,()=>openSheet('ln',id))}))}
@@ -319,9 +319,11 @@ function rDupAl(){if(!loaded||!(view==='sub'||view==='led'))return;const P=dupLi
  $('#alerts').appendChild(w)}
 
 /* v10.23 자동 정렬: 보험은 피보험자(엄마·아빠·큰딸·작은딸 순)로 묶고 그 안은 보험 종류 순, 다른 분야는 종류(분류) 순 → 금액 큰 순 */
-const WHO=['아빠','엄마','큰딸','작은딸'],WHOA={'어머니':'엄마','아버지':'아빠','큰애':'큰딸','작은애':'작은딸'};
+const WHOA={'어머니':'엄마','아버지':'아빠','큰애':'큰딸','작은애':'작은딸'};
 /* 피보험자: 입력값(g.who) 우선, 없으면 업체·가입자/이름/메모에서 엄마·아빠·큰딸·작은딸 글자를 찾아 짐작(화면만, 저장 안 함) */
-function whoOf(x){if(x.who)return x.who;const t=[x.co,x.nm,mShow(x.memo)].join(' ');for(const w of WHO)if(t.includes(w))return w;for(const a in WHOA)if(t.includes(a))return WHOA[a];return''}
+function whoOf(x){if(x.who)return x.who;const t=[x.co,x.nm,mShow(x.memo)].join(' '),N=FAM.flatMap(p=>[p.k,p.nm]),
+ /* 이름이 서로 들어 있으면('딸'·'큰딸') 긴 이름부터 지우고 찾음 */hit=w=>w.length>1&&N.reduce((s,o)=>o!==w&&o.includes(w)?s.split(o).join(' '):s,t).includes(w);
+ for(const p of FAM)if(hit(p.k)||p.nm!==p.k&&hit(p.nm))return p.k;for(const a in WHOA)if(t.includes(a))return WHOA[a];return''}
 const whoIdx=w=>{const i=WHO.indexOf(w);return i>=0?i:w?50:99};
 const whoList=A=>[...new Set(A.map(whoOf))].sort((a,b)=>whoIdx(a)-whoIdx(b)||a.localeCompare(b));
 const KIND=[['실손',/실손|실비/],['암',/암/],['3대질병',/3대|뇌|심장|심혈관|질병/],['건강',/건강|종합|간병|치매/],['운전자',/운전자|자동차/],['어린이',/어린이|자녀|태아/],['치아',/치아/],['배상책임',/배상|화재|주택/],['종신·정기',/종신|정기|사망/],['연금·저축',/연금|저축/]];
@@ -330,9 +332,9 @@ const kindIdx=x=>{const n=insKind(x),i=KIND.findIndex(k=>k[0]===n);return i>=0?i
 const insSort=(a,b)=>kindIdx(a)-kindIdx(b)||(a.nm||'').localeCompare(b.nm||'');
 const telSort=(a,b)=>SC.indexOf(SC.includes(a.cat)?a.cat:'기타')-SC.indexOf(SC.includes(b.cat)?b.cat:'기타')||gAmt(b)-gAmt(a)||(a.nm||'').localeCompare(b.nm||'');
 /* v10.26 보험 목록: 묶기(사람별/종류별)·정렬(종류/금액/이름)·사람별 색 */
-const WHOC={'아빠':'#2563EB','엄마':'#DB2777','큰딸':'#059669','작은딸':'#EA580C'},whoC=w=>WHOC[w]||(w?'#7C3AED':'#868E96');
+const whoC=w=>WHOC[w]||(w?'#7C3AED':'#868E96');
 /* v10.24 보험 입력창: 피보험자 = 가족 버튼(아빠·엄마·큰딸·작은딸·직접), 보험 종류 = 버튼(상품명으로 자동 선택, 눌러서 바꾸기) */
 let whoX=false;
-function whoDraw(){const w=$('#iwho').value.trim(),P=$('#whop'),cus=whoX||(w&&!WHO.includes(w));P.innerHTML='';
- [...WHO,'직접 쓰기'].forEach(n=>{const b=mk('button',(n==='직접 쓰기'?cus:w===n)?'on':'',n);b.type='button';b.onclick=()=>{if(n==='직접 쓰기'){whoX=true;if(WHO.includes($('#iwho').value))$('#iwho').value='';setTimeout(()=>$('#iwho').focus(),30)}else{whoX=false;$('#iwho').value=$('#iwho').value===n?'':n}whoDraw()};P.appendChild(b)});
+function whoDraw(){const w=$('#iwho').value.trim(),P=$('#whop'),L=WHO.filter(n=>WHOV.includes(n)||n===w),cus=whoX||(w&&!L.includes(w));P.innerHTML='';
+ [...L,'직접 쓰기'].forEach(n=>{const b=mk('button',(n==='직접 쓰기'?cus:w===n)?'on':'',whoNm(n));b.type='button';b.onclick=()=>{if(n==='직접 쓰기'){whoX=true;if(WHO.includes($('#iwho').value))$('#iwho').value='';setTimeout(()=>$('#iwho').focus(),30)}else{whoX=false;$('#iwho').value=$('#iwho').value===n?'':n}whoDraw()};P.appendChild(b)});
  $('#iwho').classList.toggle('hide',!cus)}

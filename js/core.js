@@ -10,7 +10,6 @@ const prs=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const dd=(a,b)=>Math.round((prs(a)-prs(b))/864e5),dim=(y,m)=>new Date(y,m+1,0).getDate();
 const fm=n=>Math.round(n).toLocaleString('ko-KR'),won=n=>fm(n)+'원',TD=()=>ymd(new Date());
 const UN={day:'일',week:'주',month:'개월',year:'년'},UE={day:'매일',week:'매주',month:'매월',year:'매년'};
-const LC={out:['식비','생활·쇼핑','가전·가구','교통·차량','주거·통신','보험','대출','의료','교육','여가·여행','경조사','기타','미분류'],in:['급여','초과근무수당','출장비','명절보너스','평가급','소급분','복지포인트','아동수당','용돈','경조사','부수입','기타']}
 // v10.49 지출 분류 정리: 예전 분류 → 새 분류(불러올 때 화면용으로만 바꿈, 고쳐 저장할 때 새 이름으로 저장)
 const CATMAP={'카페·간식':'식비','교통':'교통·차량','주유·차량':'교통·차량','관리비':'주거·통신','쇼핑':'생활·쇼핑','생활용품':'생활·쇼핑','문화·여가':'여가·여행','현금':'기타'};
 const catFix=(id,x)=>{if(id[0]==='t'&&x){if(x.type!=='in'&&CATMAP[x.cat])x.cat=CATMAP[x.cat];if(!/^\d{4}-\d\d-\d\d$/.test(x.date))x.date='';/* 11.75 날짜가 망가진 내역 하나 때문에 가계부가 멈추지 않게(위쪽 알림 rNoDtAl에서 고침) */if(typeof x.amt!=='number')x.amt=+x.amt||0}return x};
@@ -80,7 +79,7 @@ function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains
  if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
 function render(){memoRun(draw)}
-function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rWdrAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm()}tapAll()}
+function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rWdrAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm();rCustom()}tapAll()}
 /* 11.84 누를 수 있는 줄·그림(div)도 키보드(탭·엔터·스페이스)와 화면 읽어 주기로 쓸 수 있게 */
 const TAPS='.tli,.ovr,#cimg,.kdy,.kdr,.unr';
 function tapAll(){$$(TAPS).forEach(e=>{if(!e.onclick||e.tabIndex>=0)return;e.tabIndex=0;if(!e.querySelector('button,select,input'))e.setAttribute('role','button')})}

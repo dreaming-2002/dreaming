@@ -7,6 +7,13 @@
 쓰는 형식:
 ```
 
+## 11.88 · 2026-12-29 (설정에서 바꾸기: 가족·분류·가게 규칙·이름·월급·마감 기준)
+- 사용자(2026-12-29): 시판 프로그램처럼 집 사정이 바뀌면 설정에서 바꿀 수 있게. 코드에 적혀 있던 목록을 새 파일 js/custom.js가 `zCfg`에서 만들어 줌(`cfgVar`). 아무것도 안 바꾸면 예전과 똑같음(11.87과 지어낸 알림 등 5,434건·화면 60개 비교 다른 것 0).
+- 설정 타일 2개 추가: '가족 구성원'(이름·순서·숨기기·추가, 받은 돈 세는 방법), '분류 · 가게 규칙'(지출·수입 분류 이름·그림·순서·숨기기·추가, 가게별 규칙, 앱이 기억하는 가게 보기). 기록에는 처음 이름(`k`)이 남고 화면만 새 이름(`whoNm`·`catNm`).
+- '문자·알림 자동입력' 안: 은행 입금의 받은 사람(기본·보낸 사람별), '늘 급여', 월급·수당 나누는 날짜·금액 기준, 알아보는 이름(카드사·보험사·은행·지역화폐) 추가. '카드 결제일' 안: 마감을 묻는 날·같은 금액으로 볼 차이.
+- 휴대폰 앱: KB 말고 다른 은행 앱도 읽기(설정 화면에 앱 이름을 적었을 때만). KB만 쓰면 다시 설치하지 않아도 됨.
+- 파일: js/custom.js(새 파일), js/core.js, js/ledger.js, js/sheet.js, js/settings.js, js/sub.js, js/cards.js, js/report.js, js/schedule.js, js/main.js, js/config.js, index.html, css/gloss.css, css/monthpicker.css, css/pc.css, sw.js, tests/settings.js(새 파일), tests/xss.js, .github/workflows/smoke.yml, android/…/NotiService.java·Prefs.java·SetupActivity.java, AndroidManifest.xml, CLAUDE.md, HISTORY.md
+
 ## 11.87 · 2026-12-29 (실비가 갱신 때 크게 올라도 알아보기)
 - 사용자(2026-12-29): 실비는 갱신 때 많이 오를 수 있음(5년·1년 갱신). 보험 출금은 지난번에 확인한 거래 이름('123우'처럼 앞 번호)이나 '결제 알림 사용처'에 적은 이름이 맞으면 금액이 3배까지 달라도 그 보험으로 확인하고 갱신인지 물어봄(`insHitW`의 `lbOf`). 이름을 모르면 '못 찾았어요' 대신 같은 보험사 갱신형 중 고르게 함(`ask`·`wdLook`). 다른 보험 이름으로 알려진 출금은 금액이 비슷해도 바로 넣지 않음.
 - 파일: js/cards.js, js/settings.js, js/ledger.js, js/config.js, tests/money.js, CLAUDE.md, HISTORY.md
