@@ -146,7 +146,7 @@ const guessCat=(shop,raw)=>{shop=unInv(shop).trim();if(!shop||CARDNM.test(shop)|
 let pbRows=[];
 const pbShop=s=>s&&!CARDNM.test(s)?s:'(사용처 미확인)';
 function pbFx(h,r,date,text){const o=D[h.o.id],lp=LOCALPAY.test(text||''),c=lp||r.bk||h.o.pc?'':txItem({cn:coKey(r.card),raw:text},cardsIn(h.ym));
- persist(h.o.id,{...o,cf:{...(o.cf||{}),[h.ym]:{...ptKeep(h.o.id,h.ym),d:date,a:r.amt,s:pbShop(r.shop),...(c?{c}:{})}}});return'✓ '+fxNm(h.o.id)+' '+won(r.amt)+' 결제 확인 · 새 지출로는 안 넣었어요.'}
+ persist(h.o.id,{...o,cf:{...(o.cf||{}),[h.ym]:{...ptKeep(h.o.id,h.ym),d:date,a:r.amt,s:pbShop(r.shop),...(c?{c}:{}),...cfTm(r)}}});return'✓ '+fxNm(h.o.id)+' '+won(r.amt)+' 결제 확인 · 새 지출로는 안 넣었어요.'}
 const pbDup=x=>{const cx=(D['zCfg']||{}).cx||[];if(x.r.time&&cx.includes(okKey(x.date,x.amt,pbShop(x.shop),x.r.time)))return'이미 취소된 결제';
  return by('t').some(k=>{const t=D[k];return t.type==='out'&&oAmt(t)===x.amt&&(t.hb?t.hb.d:t.date)===x.date&&((t.shop||'')===x.shop||twShop(t.shop,x.shop))&&(!!t.hb||twSame(t,x.raw))})?'이미 있는 내역':''};
 /* 취소 문자의 짝 찾기: {ids 지울 거래 | part 부분취소할 거래 | cf 지울 결제 확인, tx 보여 줄 글} */
@@ -164,11 +164,13 @@ function cxDo(x){const f=cxFind(x);if(!f)return false;if(f.done)return true;cons
 function readBatch(segs){const L=[],no={np:0,fr:0,bad:0};
  segs.forEach(t=>{if(noPay(t)||adHard(t)||adSoft(t)){no.np++;return}if(frnOf(t)){no.fr++;return}const r=parseBill(t)?null:parseCard(t);if(!r){no.bad++;return}
   L.push({r,raw:t,amt:r.amt,shop:r.shop,date:r.date||TD(),lp:LOCALPAY.test(t),n:hbN(r.inst),cat:guessCat(r.shop),k:r.cancel?'cx':'in'})});
+ // 11.89 같은 알림이 한 번에 두 번 붙으면 뒤엣것은 체크를 풀어 둠(시각·누적이 다르면 다른 결제 — 자동 수신과 같은 기준)
+ L.forEach((x,i)=>{if(L.slice(0,i).some(y=>!y.dup&&(y.k==='cx')===(x.k==='cx')&&y.amt===x.amt&&y.date===x.date&&(y.shop===x.shop||twShop(y.shop,x.shop))&&twSame(y,x.raw)))x.dup='위와 같은 알림'});
  // 붙여넣은 글 안에서 결제하고 취소까지 한 것은 둘 다 뺌(가계부에 이미 있는 결제는 아래에서 지움)
- let net=0;L.filter(x=>x.k==='cx'&&!x.r.part).forEach(c=>{const p=L.find(x=>x.k==='in'&&x.amt===c.amt&&x.shop===c.shop&&x.date<=c.date&&!pbDup(x));if(p){L.splice(L.indexOf(p),1);L.splice(L.indexOf(c),1);net++}});
+ let net=0;L.filter(x=>x.k==='cx'&&!x.r.part&&!x.dup).forEach(c=>{const p=L.find(x=>x.k==='in'&&!x.dup&&x.amt===c.amt&&x.shop===c.shop&&x.date<=c.date&&!pbDup(x));if(p){L.splice(L.indexOf(p),1);L.splice(L.indexOf(c),1);net++}});
  const nt=[net?'결제하고 취소한 '+net+'건은 뺐어요':'',no.np?'결제가 아닌 문자 '+no.np+'건은 뺐어요':'',no.fr?'해외결제 '+no.fr+'건은 한 건씩 붙여넣어 주세요':'',no.bad?'읽지 못한 문자 '+no.bad+'건':''].filter(Boolean).join(' · ');
  if(!L.length){toast(nt||'금액을 찾지 못했어요.');return}
- L.forEach(x=>{if(x.k==='cx')x.f=cxFind(x);else{x.dup=pbDup(x);const h=!x.dup&&fxHit(x.r,pbShop(x.shop),x.date,x.lp);if(h&&h.dup)x.dup='이미 결제 확인된 고정비';else if(h&&!h.ask){x.k='fx';x.fx=fxNm(h.o.id)}}x.on=x.k==='cx'?!!(x.f&&!x.f.done):!x.dup});
+ L.forEach(x=>{if(x.k==='cx')x.f=cxFind(x);else{x.dup=x.dup||pbDup(x);const h=!x.dup&&fxHit(x.r,pbShop(x.shop),x.date,x.lp);if(h&&h.dup)x.dup='이미 결제 확인된 고정비';else if(h&&!h.ask){x.k='fx';x.fx=fxNm(h.o.id)}}x.on=x.k==='cx'?!!(x.f&&!x.f.done&&!x.dup):!x.dup});
  renderBatch(L,nt);toast(L.length+'건을 인식했어요. 확인하고 저장하세요.')}
 function renderBatch(rows,note){const B=$('#pbl');B.innerHTML='';pbRows=rows;if(note)B.appendChild(mk('div','sinf',note));
  rows.forEach(r=>{const el=mk('div','tx2'),ck=mk('input'),in0=r.k==='in',sh=mk(in0?'input':'span'),sc=mk('select');
@@ -179,15 +181,17 @@ function renderBatch(rows,note){const B=$('#pbl');B.innerHTML='';pbRows=rows;if(
   el.appendChild(mk('small','',[r.date.slice(5).replace('-','/'),(r.k==='cx'?'−':'')+won(r.amt),r.lp?LPN:r.r.bk?'통장 결제':coNm(coKey(r.r.card)),r.n>1?r.n+'개월 할부':'',r.k==='fx'?'📌 '+r.fx+' 결제 확인으로':'',r.k==='cx'?(r.f?r.f.tx:'짝이 되는 결제를 못 찾았어요. 가계부에서 직접 고쳐 주세요'):'',r.dup?r.dup+'이라 체크 해제됨':''].filter(Boolean).join(' · ')));B.appendChild(el)});
  const sv=mk('button','pri','선택한 내역 모두 저장');sv.style.marginTop='10px';sv.onclick=saveBatch;B.appendChild(sv)}
 function saveBatch(){const on=pbRows.filter(r=>r.on),ok=on.filter(r=>r.k!=='in'||r.cat),miss=on.length-ok.length;if(!ok.length){toast(miss?'분류를 고른 내역이 없어요.':'고른 내역이 없어요.');return}
- const C=ok.filter(r=>r.k==='cx');if(C.length)delBackup();let n=0,fx=0,cx=0,t=Date.now().toString(36);const left=pbRows.filter(r=>r.on&&!ok.includes(r));
+ const C=ok.filter(r=>r.k==='cx');if(C.length)delBackup();let n=0,fx=0,cx=0,had=0,t=Date.now().toString(36);const left=pbRows.filter(r=>r.on&&!ok.includes(r));
  ok.forEach((r,i)=>{if(r.k==='cx')return;
-  if(r.k==='fx'){const h=fxHit(r.r,pbShop(r.shop),r.date,r.lp);if(h&&!h.ask&&!h.dup){pbFx(h,r.r,r.date,r.raw);fx++;return}if(h&&h.dup){fx++;return}}
+  if(r.k==='fx'){const h=fxHit(r.r,pbShop(r.shop),r.date,r.lp);if(h&&!h.ask&&!h.dup){pbFx(h,r.r,r.date,r.raw);fx++;return}if(h&&h.dup){had++;return}}
   const cn=coKey(r.r.card),doc={type:'out',amt:r.amt,cat:r.cat||'미분류',date:r.date,memo:'',shop:r.shop.trim(),card:!r.lp&&!r.r.bk,...(r.lp?{lp:true}:cn?{cn}:{}),pv:APP_VERSION,raw:r.raw.slice(0,400)},id='t'+t+i;
   if(r.n>1)hbSplit(doc,r.n,id).forEach(([k,v])=>persist(k,v));else persist(id,doc);n++});
  C.forEach(r=>{if(cxDo(r))cx++;else{r.f=null;r.on=false;left.push(r)}});
- toast([n?n+'건을 저장했어요.':'',fx?'고정비 결제 확인 '+fx+'건.':'',cx?'취소 '+cx+'건 반영.':'',miss?'분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''].filter(Boolean).join(' '));
+ toast([n?n+'건을 저장했어요.':'',fx?'고정비 결제 확인 '+fx+'건.':'',had?'이미 확인된 '+had+'건은 그대로 뒀어요.':'',cx?'취소 '+cx+'건 반영.':'',miss?'분류가 비어 있는 '+miss+'건은 남겨 뒀어요.':''].filter(Boolean).join(' '));
  if(left.length)renderBatch(left);else{$('#pbl').innerHTML='';closeSheet()}}
-$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);closeSheet();return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)toast('비슷한 고정비가 여러 개예요. 그 고정비를 열어 \'낸 것으로 표시\'를 눌러 주세요.');else{bkSave(k,k.o||k.ask[0],bd);closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);setC(r?r.c:'급여');if(r&&r.to){ttoDraw(r.to);if(!hhT)hhSet(hhDef());hhVis()}toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
+// 11.89 붙여넣은 통장 출금에 맞는 고정비가 여러 개면 위쪽 알림(rWdrAl)과 같은 줄로 고르게 함
+function pbAsk(t,date){$('#pbl').replaceChildren(wdRow(t,date,()=>{$('#pbl').innerHTML='';inbDone();closeSheet()}));toast('어느 고정비인지 골라 주세요.')}
+$('#prs').onclick=()=>{const t=$('#pt').value;if(wdrNo(t)){toast(WDRNO);return}if(isWdr(t)&&!/승인|취소/.test(t)){const cw=parseCdW(t);if(cw){const o=applyWd(cw);toast(wdMsg(o));if(!o.why){closeSheet();lvw='s';lmo=prs(cw.date.slice(0,7)+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}const w=parseWdr(t);if(w&&w.co.length){const date=w.date||TD(),h=insHitW(w,date);if(h&&h.dup){toast('이미 확인된 출금이에요.');return}if(h&&h.ask&&h.ask.length===1){bkSave({w:{...w,nm:w.lb||w.to},ins:true},h.ask[0],date);inbDone();closeSheet();return}if(h&&h.ask){pbAsk(t,date);return}if(!h||h.none){toast('보험 출금('+w.co[0]+' '+won(w.amt)+')인데 맞는 보험 고정비를 못 찾았어요.');return}insUpd(w,date,h).forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));toast(insWMsg(w,h));inbDone();closeSheet();return}/* 11.86 보험이 아닌 고정비 */const bd=(w&&w.date)||TD(),k=w&&bkHit(t,bd);if(k){if(k.dup)toast('이미 확인된 출금이에요.');else if(k.ask&&k.ask.length>1)pbAsk(t,bd);else{bkSave(k,k.o||k.ask[0],bd);inbDone();closeSheet()}return}}{const dp=!/승인|취소/.test(t)&&parseDep(t);if(dp){setLt('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;const r=incPick(dp,t);setC(r?r.c:'급여');if(r&&r.to){ttoDraw(r.to);if(!hhT)hhSet(hhDef());hhVis()}toast('입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.');return}}const segs=splitMsgs(t);if(segs.length<2){const q=noPay(t);if(q){toast(q==='x'?NPMSG:q.replace(/^광고·안내 문자 같아요 \((.+)\)$/,'$1 · 지출로 넣지 않았어요'));return}}{const bl=parseBill(t);if(bl){const o=applyBill(bl);toast(billMsg(o,bl));if(!o.why){closeSheet();lvw='s';lmo=prs(bl.ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}return}}{const q=frnOf(t);if(q){$('#pbl').innerHTML='';frnFill(q);return}}
  if(segs.length>1){readBatch(segs);return}
  $('#pbl').innerHTML='';const r=parseCard(t),lp=LOCALPAY.test(t);if(!r){toast('금액을 찾지 못했어요. 문자 내용을 다시 확인해 주세요.');return}
  /* 11.76 고정비의 결제 알림이면 자동 입력처럼 새 지출 대신 그 고정비에 결제 확인 */
@@ -501,7 +505,7 @@ function dqRng(){const a=$('#dr1'),b=$('#dr2');if(!a.value)a.value=b.value;if(!b
 function rDet(){{const b=$('#dnf');b.classList.toggle('on',calnf);b.textContent=(calnf?'✓ ':'')+'고정비 빼기'}{const p=$('#dpb');p.textContent=dper==='r'?'기간 ✓':($('#dqpw').classList.contains('hide')?'기간 ▾':'기간 ▴');p.classList.toggle('on',dper==='r')}
  const ym=ymd(lmo).slice(0,7),yr=ym.slice(0,4),q=$('#dq').value.trim().toLowerCase();
  const A=by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type!=='in').concat(...detFx(ym));
- const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+catX(x)+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
+ const qn=q.replace(/[,원\s]/g,''),qd=/^\d+$/.test(qn),match=x=>!q||(shN(x)+' '+(x.memo||'')+' '+(x.sp&&!x.spx?x.sp.c.map(catNm).join(' '):catX(x))+' '+(x.type==='in'?fromOf(x):'')).toLowerCase().includes(q)||(qd&&String(x.amt||0).includes(qn));
  const P0=A.filter(x=>perOk(x,ym,yr)&&match(x)),P1=spRows(P0);/* 11.81 나눈 결제는 분류별에선 두 줄, 일자별·금액순은 한 건(P0) */
  const pym=prevYm(ym),PL=dper==='m'&&pym>=DCMP0?spRows(A.filter(x=>x.date.startsWith(pym)&&match(x))):[],PS=catSum(PL),dn=ym===TD().slice(0,7)?+TD().slice(8):0;
  /* 11.71 이번 달은 '지난달 이맘때'와도 비교: 오늘까지 나간 돈 ↔ 지난달 같은 날까지. 말일엔 지난달 전체와 같으니 안 나눔 */const CM=PL.length&&dn&&dn<dim(+ym.slice(0,4),+ym.slice(5)-1)?{n:catSum(P1,dn),p:catSum(PL,dn)}:null;
