@@ -86,7 +86,7 @@ function rFam(){const W=$('#faml');if(!W)return;W.innerHTML='';const L=FAM.map(x
  $('#famst').textContent=WHOV.map(whoNm).join('·');
  L.forEach((x,i)=>cuRow(W,L,i,{save,no,base:FAM0,used:x=>anyD('tfmg',d=>d.to===x.k||d.who===x.k),canHide:()=>WHOV.length>1||(toast('한 명은 있어야 해요.'),false),
   mid:x=>{const s=cuSel(FAMR,x.r);s.title='받은 돈을 어떻게 셀지';s.onchange=()=>{x.r=s.value;save(L,'바꿨어요. 따로 고르지 않은 지난 입금도 이 기준으로 세요.')};return[s]}}));
- const ad=mk('div','carw cadd'),n=cuIn('','새 이름 (예: 막내)'),s=cuSel(FAMR,'c');
+ const ad=mk('div','carw cadd'),n=cuIn('','예: 막내'),s=cuSel(FAMR,'c');
  ad.append(n,s,cuBt('추가',()=>{const v=cuName(n.value,L,null,no);if(!v){n.focus();return}save([...L,{k:v,nm:v,r:s.value}],v+' 추가했어요.')}));W.append(mk('div','nth','새 구성원'),ad)}
 
 let catT2='out';

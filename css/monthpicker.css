@@ -36,7 +36,7 @@ input[data-mp]{cursor:pointer}
 .ssw label{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}
 .ssw input{width:18px;height:18px;padding:0;margin:0}
 .ssw select{width:auto;height:36px;padding:4px 10px;font-size:13px;background:var(--card)}
-.sinf{margin-top:8px;line-height:1.55}.sinf:empty{display:none}
+.sinf{margin-top:8px;line-height:1.55;font-size:12px;color:var(--sub)}.sinf:empty{display:none}
 .sinp{display:flex;gap:8px;margin-top:8px}.sinp input{flex:1;min-width:0;height:42px;padding:0 12px;font-size:13.5px;text-overflow:ellipsis}.sinp button{flex:none;height:42px;padding:0 16px;font-size:13.5px;font-weight:600}
 .sbox{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 4%,var(--card));font-size:12.5px;color:var(--sub);line-height:1.6;white-space:pre-line}
 .sdg{display:block;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--accbg);font-size:12px;line-height:1.6;white-space:pre-wrap;word-break:break-all}
@@ -391,7 +391,7 @@ button.dcr:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}button.
 #kpb:disabled{opacity:.45}
 /* 11.46 설정 맨 아래 '문제가 생겼을 때'(데이터 점검·알림 진단) — 평소 접힘 */
 .card.fixd{margin-top:12px;border-top:0;padding:8px 18px}
-.fixd>summary{padding:8px 0;cursor:pointer}.fixd>summary small{flex:1;margin-left:6px;color:var(--sub)}
+.fixd>summary{padding:8px 0;cursor:pointer}.sdt>summary small{flex:1;margin-left:6px;color:var(--sub)}
 .fixd[open]{padding-bottom:18px}
 .sbt button.full{grid-column:1/-1}
 /* 11.50 금액이 매달 다른 고정비(관리비): 예상·확정 칸 */

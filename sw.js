@@ -7,6 +7,7 @@ const FB=['app','auth','firestore','messaging'].map(n=>'https://www.gstatic.com/
 const preExt=()=>caches.open(X).then(c=>Promise.all(FB.map(u=>c.match(u).then(m=>m||fetch(u,{mode:'no-cors'}).then(res=>c.put(u,res)))))).catch(()=>{});
 // v10.73: 서버(GitHub Pages) 앞단 캐시는 배포 뒤 최대 10분 옛 파일을 줄 수 있음 → 주소 뒤에 매번 다른 글자(?_=시각)를 붙여 항상 원본에서 받음(저장은 원래 주소로)
 const fresh=u=>{const x=new URL(u,location.href);x.searchParams.set('_',Date.now());return fetch(x.href,{cache:'no-store',credentials:'same-origin'})};
+const SLOW=new Set();// 저장본으로 연 화면(11.91)
 self.addEventListener('install',e=>{e.waitUntil(Promise.all([preExt(),caches.open(C).then(c=>Promise.all(['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','css/base.css','css/theme.css','css/report.css','css/misc.css','css/sheet.css','css/monthpicker.css','css/pc.css','css/gloss.css','js/config.js','js/core.js','js/custom.js','js/schedule.js','js/ledger.js','js/car.js','js/sub.js','js/fxkind.js','js/sheet.js','js/settings.js','js/cards.js','js/notify.js','js/report.js','js/main.js'].map(u=>fresh(u).then(res=>{if(res.ok)return c.put(u,res)})))).catch(()=>{})]));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C&&k!==X).map(k=>caches.delete(k)))));self.clients.claim()});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
@@ -18,7 +19,12 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
  // 버전 확인 요청(v10.58, ?vc=): 저장하지 않고 항상 서버에서
  if(new URL(r.url).searchParams.has('vc')){e.respondWith(fetch(r.url,{cache:'no-store',credentials:'same-origin'}));return}
  // 네트워크 우선 + 앞단 캐시도 건너뜀(fresh) → 온라인이면 항상 최신 파일, 오프라인이면 저장된 캐시
- e.respondWith(fresh(r.url).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))});
+ // 11.91 인터넷이 아주 약해 첫 화면이 5초 안에 안 오면 저장된 화면으로 열고(전엔 끝없이 기다렸음), 그 화면이 부르는 파일도 저장본에서(버전이 섞이지 않게, SLOW). 서버가 오류를 줘도 저장본
+ const nav=r.mode==='navigate',old=()=>caches.match(r).then(m=>m||(nav?caches.match('index.html'):undefined));
+ if(!nav&&SLOW.has(e.clientId)){e.respondWith(old().then(m=>m||fresh(r.url)));return}
+ let late=false;const net=fresh(r.url).then(res=>{if(!res.ok)return old().then(m=>m||res);if(!late){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res});
+ if(!nav){e.respondWith(net.catch(()=>old().then(m=>m||Response.error())));return}
+ e.respondWith(Promise.race([net.catch(()=>null),new Promise(k=>setTimeout(k,5000))]).then(res=>res||old().then(m=>{if(!m)return net;late=true;if(e.resultingClientId)SLOW.add(e.resultingClientId);return m})))});
 // 주요 일정 알림(v9.6): Apps Script가 FCM으로 보낸 알림을 표시(앱이 꺼져 있어도 동작)
 self.addEventListener('push',e=>{let p={};try{p=e.data?e.data.json():{}}catch(x){p={data:{body:e.data&&e.data.text()}}}
  const d={...(p.notification||{}),...(p.data||{})};

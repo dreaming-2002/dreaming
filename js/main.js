@@ -57,6 +57,7 @@ if(typeof firebase==='undefined'){$('#lmsg').textContent='Firebase를 불러오�
 firebase.initializeApp(FBCFG);
 const auth=firebase.auth(),fdb=firebase.firestore();
 try{fdb.enablePersistence({synchronizeTabs:true}).catch(()=>{svLocal=false})}catch(e){svLocal=false}
+let winB=null;try{winB=new BroadcastChannel('home-win')}catch(e){}// 이 기기에 같이 열린 다른 창과 주고받는 줄(11.91)
 $('#ver').textContent='v'+APP_VERSION;
 $('#outb').onclick=()=>auth.signOut();
 $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>showLogin('로그인 실패: '+(e.code||e.message)));
@@ -64,16 +65,19 @@ $('#gbtn').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider
 function noIn(u,e){const c=' ('+(e.code||e.message)+')';col=null;showLogin(netErr(e)?'자료를 불러오지 못했어요. 인터넷이 약하거나 하루 사용 한도를 넘었을 수 있어요. 잠시 뒤 다시 열어 주세요.'+c:'이 계정은 접근이 허용되지 않았어요 · '+u.email+c);$('#st').textContent='접근 불가'}
 function init(){setView('sch');rNet();
  auth.onAuthStateChanged(async u=>{bootMark('auth');
-  if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;D={};base.clear();shB=null;loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
+  if(!u){/* 11.76 로그아웃하면 듣던 것(문자 수신함·백업 설정)을 끄고, 다시 로그인하면 처음부터 다시 켬 */bkInit=false;offs.splice(0).forEach(f=>{if(typeof f==='function')f()});revDocs=[];if(unsubData){unsubData();unsubData=null}col=null;bkShow();D={};base.clear();shB=null;loaded=false;render();showLogin('');$('#st').textContent='로그인이 필요해요';return}
   $('#login').classList.add('hide');$('#st').textContent=u.email+' · 자료를 받는 중…';$('#acct').textContent='로그인: '+u.email;
   col=ITEMS();if(unsubData)unsubData();
   /* 11.84 처음 쓰는 기기는 자료의 일부만 먼저 올 수 있음 → 서버에서 전부 받은 적이 있을 때만(full 표시) 기기에 적어 둔 자료를 먼저 보여 줌.
      문자 처리·백업처럼 자료를 바꾸는 일은 이번에 서버 자료를 다 받은 뒤에만 시작 */
-  let old=false;const fk='full:'+u.uid,had=(()=>{try{return !!localStorage.getItem(fk)}catch(e){return false}})(),part=s=>!!(s.metadata&&s.metadata.fromCache),
+  let old=false,ls=null;const fk='full:'+u.uid,had=(()=>{try{return !!localStorage.getItem(fk)}catch(e){return false}})(),part=s=>!!(s.metadata&&s.metadata.fromCache),
    take=s=>{if(!old){old=true;svOld(s)}if(part(s)&&!had&&!bkInit){$('#st').textContent=u.email+' · 자료를 받는 중…';return}
     D={};base.clear();s.docs.forEach(d=>{base.set(d.id,{s:d});D[d.id]=catFix(d.id,d.data())});loaded=true;bootMark('data');$('#st').textContent=u.email+' · 동기화 중 ('+dataCol+')';render();rpUrl()},
-   ready=s=>{if(part(s)||bkInit)return;bkInit=true;try{localStorage.setItem(fk,'1')}catch(e){}take(s);irKeep();loadMeta();loadList();runMig();startInbox();ntRefresh()},
-   stop=[col.onSnapshot(take,err=>noIn(u,err)),col.onSnapshot({includeMetadataChanges:true},ready,()=>{})];
+   ready=(s,ok)=>{if(part(s)&&!ok||bkInit)return;bkInit=true;try{localStorage.setItem(fk,'1')}catch(e){}take(s);irKeep();loadMeta();bkShow();runMig();startInbox();ntRefresh()},
+   stop=[col.onSnapshot(take,err=>noIn(u,err)),col.onSnapshot({includeMetadataChanges:true},s=>{ls=s;ready(s)},()=>{})];
+  /* 11.91 한 기기에 창이 둘이면(앱과 크롬, PC 창 두 개) 둘째 창은 첫 창이 받은 자료를 나눠 받을 뿐 '서버에서 다 받음' 표시가 안 와서 설정(백업·문자 수신)이 비어 있었음 → 다 받은 창이 있는지 물어보고, 있으면 준비된 것으로 */
+  if(winB){winB.onmessage=e=>{const m=e.data||{};if(m.q===u.uid&&bkInit)winB.postMessage({a:u.uid});else if(m.a===u.uid&&ls&&loaded)ready(ls,true)};
+   const ask=setInterval(()=>{if(bkInit)clearInterval(ask);else if(loaded)winB.postMessage({q:u.uid})},1500);stop.push(()=>{clearInterval(ask);winB.onmessage=null})}
   unsubData=()=>stop.forEach(f=>f())})}
 initMoney();
 // v10.58: 접속(로그인·데이터) 전에 최신 버전부터 확인 → 새 버전이면 업데이트 후 다시 열림
@@ -105,11 +109,11 @@ $('#cdf').onchange=cdAuto;$('#fn').addEventListener('change',()=>{if(mod!=='cd'|
    열린 창 수(+적던 것 1)만큼 방문 기록(state.ly)을 쌓고, 화면 단추로 닫으면 그만큼 되돌림.
    기록은 사용자가 누르거나 적을 때만 쌓을 것 — '뒤로'를 받은 자리에서 다시 쌓으면 크롬이 기록을 모두 건너뛰고 앱을 닫음 */
 const LYS=[['sheet','open',()=>closeSheet()],['addw','open',()=>$('#adx').click()],['mpw','open',()=>$('#mpx').click()],['ucw','on',()=>closeUncat()],['rptw','on',()=>$('#rpt-x').click()]];// 아래에서 위 순서
-let lyEd=false,lyBusy=false;
+let lyEd=false,lyBusy=0;/* 되돌리기(history.go)를 기다리는 타이머. 11.91 끝나면 꼭 지움 — 남은 타이머가 다음 되돌리기와 겹쳐 두 번 뒤로 가 앱 밖으로 나가던 것 */
 const lyAt=()=>(history.state||{}).ly||0;
 function lyNow(){const L=[];if(!$('#sheet').classList.contains('open'))lyEd=false;LYS.forEach(([id,c,f])=>{const e=document.getElementById(id);if(!e||!e.classList.contains(c))return;L.push(f);if(id==='sheet'&&lyEd)L.push(()=>{lyEd=false;toast('적던 내용이 있어요. 한 번 더 누르면 닫혀요.')})});return L}
-function lySync(){if(lyBusy)return;const n=lyNow().length,c=lyAt();for(let i=c+1;i<=n;i++)history.pushState({ly:i},'');if(n<c){lyBusy=true;history.go(n-c);setTimeout(()=>{if(lyBusy){lyBusy=false;lySync()}},1500)}}
-window.addEventListener('popstate',()=>{if(lyBusy){lyBusy=false;lySync();return}for(let L=lyNow();L.length>lyAt();L=lyNow())L.pop()()});
+function lySync(){if(lyBusy)return;const n=lyNow().length,c=lyAt();for(let i=c+1;i<=n;i++)history.pushState({ly:i},'');if(n<c){lyBusy=setTimeout(()=>{lyBusy=0},1500);history.go(n-c)}}
+window.addEventListener('popstate',()=>{if(lyBusy){clearTimeout(lyBusy);lyBusy=0;lySync();return}for(let L=lyNow();L.length>lyAt();L=lyNow())L.pop()()});
 {const ob=new MutationObserver(lySync),on=e=>ob.observe(e,{attributes:true,attributeFilter:['class']});['sheet','addw','mpw'].forEach(i=>on($('#'+i)));
  new MutationObserver(R=>R.forEach(r=>r.addedNodes.forEach(n=>{if(n.id==='ucw'||n.id==='rptw'){on(n);lySync()}}))).observe(document.body,{childList:true})}// 이 두 창은 처음 열 때 만들어짐
 ['input','change'].forEach(t=>$('#sheet').addEventListener(t,()=>{if(!lyEd&&$('#sheet').classList.contains('open')){lyEd=true;lySync()}}));

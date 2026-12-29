@@ -47,16 +47,16 @@ const rpTestB=t=>'<div class="mtest">⚠ '+t+'</div>';
 const rpD=(a,b)=>{const d=rpPc(a,b);if(d==null)return'<span class="mz">–</span>';if(Math.abs(d)<.05)return'<span class="mz">0.0%</span>';return'<span class="'+(d>0?'mu':'md')+'">'+(d>0?'▲':'▼')+Math.abs(d).toFixed(1)+'%</span>'};
 const rpSec=(no,t,h,sub)=>'<div class="ms"><h3><i>'+no+'</i>'+t+(sub?'<small>'+sub+'</small>':'')+'</h3>'+h+'</div>';
 // 최근 6개월 누적 막대(고정비/카드/별도) + 3개월 평균 점선. 막대마다 위에 합계, 마우스를 올리면 구성 금액
-function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...L.map(x=>x.use))),n=L.length,gw=iw/n,bw=Math.min(46,gw*.5);let s='';
+function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-pt-pb,mx=rpNice(Math.max(1,...L.map(x=>x.use))),n=L.length,gw=iw/n,bw=Math.min(46,gw*.5);let s='',T='';/* T=막대 위 금액: 평균 점선이 글자를 긋지 않게 점선 뒤에, 흰 테두리로(11.91) */
  for(let i=0;i<=4;i++){const y=pt+ih-ih*i/4;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+(i?'#EEF0F3':'#C9CED6')+'"/><text x="'+(pl-6)+'" y="'+(y+3)+'" text-anchor="end">'+rpMan(mx*i/4)+'</text>'}
  L.forEach((x,i)=>{const cx=pl+gw*i+gw/2,last=i===n-1;let y=pt+ih;const seg=[['fx','고정비'],['cu','카드'],['vx','별도']];
   s+='<g><title>'+mmOf(x.ym)+'월 총지출 '+won(x.use)+'\n고정비 '+won(x.fx)+'\n카드 '+won(x.cu)+'\n별도 '+won(x.vx)+'</title>';
   seg.forEach(([k],j)=>{const v=x[k];if(v<=0)return;const h=ih*v/mx,hh=Math.max(1,h-(y<pt+ih?2:0));y-=h;s+='<rect x="'+(cx-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+hh+'" fill="'+RPC[k==='cu'?'cd':k]+'"'+(last?'':' opacity=".55"')+'/>'});
   s+='<rect x="'+(cx-gw/2)+'" y="'+pt+'" width="'+gw+'" height="'+ih+'" fill="transparent"/></g>';
-  if(x.use>0)s+='<text x="'+cx+'" y="'+(y-5)+'" text-anchor="middle" fill="#111827"'+(last?' font-weight="700"':'')+'>'+rpMan(x.use)+'</text>';
+  if(x.use>0)T+='<text x="'+cx+'" y="'+(y-5)+'" text-anchor="middle" fill="#111827" style="stroke:#fff;stroke-width:4px;stroke-linejoin:round;paint-order:stroke"'+(last?' font-weight="700"':'')+'>'+rpMan(x.use)+'</text>';
   s+='<text x="'+cx+'" y="'+(H-6)+'" text-anchor="middle"'+(last?' fill="#111827" font-weight="700"':'')+'>'+mmOf(x.ym)+'월</text>'});
  const pv=L.slice(-4,-1).filter(x=>x.use>0);if(pv.length){const av=pv.reduce((a,x)=>a+x.use,0)/pv.length,ya=pt+ih-ih*av/mx;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+ya+'" y2="'+ya+'" stroke="#6B7280" stroke-dasharray="4 3"/>'}
- return rpSvg(W,H,s)}
+ return rpSvg(W,H,s+T)}
 const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thead><tr>'+heads.map((h,i)=>'<th class="'+al[i]+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
 // v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). v10.45: 맨 아래 '들어온 돈' 표(rpInc) 추가
 // v10.45 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로

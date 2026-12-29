@@ -4,7 +4,7 @@ const dataCol='data';let unsubData=null;
 const ITEMS=()=>fdb.collection('households').doc('main').collection(dataCol);
 function showLogin(m){$('#login').classList.remove('hide');$('#lmsg').textContent=m||''}
 const offs=[];/* 로그아웃 때 끌 것들 */
-let loaded=false,bkInit=false,bkSet={auto:true,keep:30,last:0};
+let loaded=false,bkInit=false,bkSet={auto:true,keep:30,last:0,trim:0};
 const META=()=>fdb.collection('households').doc('main').collection('meta').doc('backup');
 const BKS=()=>fdb.collection('households').doc('main').collection('backups');
 const snapData=()=>{const o={};Object.keys(D).forEach(k=>{if(k[0]!=='p')o[k]=D[k]});return o};
@@ -19,16 +19,17 @@ const BKMAX=900000,BKPC=300000,BKGRP=8;// 문서 1개 최대 바이트 · 조각
 let bkHeads={},bkBusy=false,bkErr=(()=>{try{return JSON.parse(localStorage.getItem('bkerr'))}catch(e){return null}})();
 function bkCut(str){const L=[];for(let i=0;i<str.length;){let e=Math.min(str.length,i+BKPC);const c=str.charCodeAt(e-1);if(e<str.length&&c>=0xD800&&c<0xDC00)e--;L.push(str.slice(i,e));i=e}return L}
 const bkPids=b=>b&&b.np?Array.from({length:b.np},(_,i)=>b.pb+'_'+i):[];
-async function bkWrite(id,kind,o,meta){const t=Date.now(),str=JSON.stringify(o),h={t,kind,ver:APP_VERSION,n:Object.keys(o).length},old=bkPids(bkHeads[id]);
- let P=[];if(new Blob([str]).size<=BKMAX)h.data=str;else{P=bkCut(str);h.np=P.length;h.pb='p'+t+'_'+Math.random().toString(36).slice(2,6);h.len=str.length}
+async function bkWrite(id,kind,o,meta){const t=Date.now(),str=JSON.stringify(o),h={t,kind,ver:APP_VERSION,n:Object.keys(o).length};let old=[];
+ let P=[];if(new Blob([str]).size<=BKMAX)h.data=str;else{P=bkCut(str);h.np=P.length;h.pb='p'+t+'_'+Math.random().toString(36).slice(2,6);h.len=str.length;if(id){/* 같은 날 '삭제 전 백업'을 덮어쓸 때 옛 조각도 지우게 */if(!bkHeads[id])try{const q=await BKS().doc(id).get();if(q.exists)bkHeads[id]=q.data()}catch(e){}old=bkPids(bkHeads[id])}}
  let bt=fdb.batch();for(let i=0;i<P.length;i++){if(i&&i%BKGRP===0){await bt.commit();bt=fdb.batch()}bt.set(BKS().doc(h.pb+'_'+i),{s:P[i]})}
- bt.set(BKS().doc(id||'b'+t),h);old.forEach(k=>bt.delete(BKS().doc(k)));if(meta)bt.set(META(),{last:t},{merge:true});await bt.commit()}
+ bt.set(BKS().doc(id||'b'+t),h);old.forEach(k=>bt.delete(BKS().doc(k)));if(meta)bt.set(META(),{last:t},{merge:true});await bt.commit();if(id)bkHeads[id]={np:h.np,pb:h.pb}}
 /* 저장된 백업의 전체 글자(조각이면 모아서 합침). 하나라도 없거나 길이가 다르면 오류 → 잘린 자료로 복원하지 않음 */
 async function bkData(b){if(!b.np)return b.data;const Q=await Promise.all(bkPids(b).map(k=>BKS().doc(k).get()));const s=Q.map(q=>q.exists?q.data().s:'').join('');if(Q.some(q=>!q.exists)||s.length!==b.len)throw new Error('이 백업은 일부가 빠져 있어요. 다른 날짜의 백업을 골라 주세요.');return s}
-/* 보관 개수를 넘은 백업 지우기(조각도 함께). 남은 백업보다 오래된 주인 없는 조각도 정리. 실패해도 백업 자체는 된 것 */
-async function bkTrim(){try{const q=await BKS().orderBy('t','desc').get(),keep=q.docs.slice(0,bkSet.keep||30);
+/* 보관 개수를 넘은 백업 지우기(조각도 함께). 남은 백업보다 오래된 주인 없는 조각도 정리. 실패해도 백업 자체는 된 것.
+   11.91 보관 중인 백업을 모두 읽어야 해서(자료가 크면 수 MB) 일주일에 한 번만 — 그동안은 보관 개수보다 며칠치 더 남을 수 있음 */
+async function bkTrim(){if(Date.now()-bkSet.trim<6.5*864e5)return;try{const q=await BKS().orderBy('t','desc').get(),keep=q.docs.slice(0,bkSet.keep||30);
   for(const d of q.docs.slice(bkSet.keep||30)){const bt=fdb.batch();bkPids(d.data()).forEach(k=>bt.delete(BKS().doc(k)));bt.delete(d.ref);await bt.commit()}
-  if(!keep.length)return;const id=firebase.firestore.FieldPath.documentId(),end='p'+keep[keep.length-1].data().t,z=await BKS().where(id,'>=','p').where(id,'<',end).limit(100).get();for(const d of z.docs)if(d.id[0]==='p'&&d.id<end)await d.ref.delete()}catch(e){}}
+  await META().set({trim:Date.now()},{merge:true});if(!keep.length)return;const id=firebase.firestore.FieldPath.documentId(),end='p'+keep[keep.length-1].data().t,z=await BKS().where(id,'>=','p').where(id,'<',end).limit(100).get();for(const d of z.docs)if(d.id[0]==='p'&&d.id<end)await d.ref.delete()}catch(e){}}
 function bkFail(e){bkErr=e?{at:Date.now(),m:String(e.code||e.message||e)}:null;try{e?localStorage.setItem('bkerr',JSON.stringify(bkErr)):localStorage.removeItem('bkerr')}catch(_){}render()}
 /* 자료가 없으면 false, 저장 실패면 오류를 던짐(알림은 여기서 띄움) */
 async function makeBackup(kind){const o=snapData();if(!col||!loaded||!Object.keys(o).length){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
@@ -46,18 +47,22 @@ async function autoCheck(){if(bkBusy||!col||!loaded||!bkSet.auto)return;const da
 /* 위쪽 '확인할 것': 백업 실패. 그 뒤에 성공한 백업이 있으면(다른 기기 포함) 안 보임 */
 function rBkAl(){if(!loaded||!bkErr||bkSet.last>bkErr.at)return;const w=mk('div','alert'),r=mk('div','arow'),s=mk('span','','마지막 백업 '+(bkSet.last?fdt(bkSet.last):'없음')),b=mk('button','','다시 백업');w.appendChild(mk('b','','⚠ 백업이 저장되지 않았어요'));s.appendChild(mk('small','',fdt(bkErr.at)+' 실패 ('+bkErr.m+')'));
  b.onclick=async()=>{b.disabled=true;b.textContent='백업 중…';try{if(await makeBackup('manual'))toast('백업했어요.')}catch(e){toast('이번에도 저장하지 못했어요.')}};r.append(s,b);w.appendChild(r);$('#alerts').appendChild(w)}
-function loadMeta(){offs.push(META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,keep:m.keep||30,last:m.last||0};$('#bkauto').checked=bkSet.auto;$('#bkkeep').value=String(bkSet.keep);
- $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 사진은 백업 파일에서 제외돼요';if(bkErr)render();autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'}))}
+function loadMeta(){offs.push(META().onSnapshot(s=>{const m=s.exists?s.data():{};bkSet={auto:m.auto!==false,keep:m.keep||30,last:m.last||0,trim:m.trim||0};$('#bkauto').checked=bkSet.auto;$('#bkkeep').value=String(bkSet.keep);
+ $('#bkinfo').textContent=(bkSet.auto?'하루 1번 자동 백업 (자정 이후 처음 앱을 열 때) · ':'자동 백업 꺼짐 · ')+(bkSet.last?'마지막 백업 '+fdt(bkSet.last):'아직 백업 없음')+' · 차 사진은 자동 백업에서 빠져요';if(bkErr)render();autoCheck()},()=>{$('#bkinfo').textContent='백업 설정을 불러오지 못했어요. Firebase 규칙이 새 버전으로 게시되었는지 확인해 주세요.'}))}
 /* 11.89 알림 받을 기기·시각(zNtf)과 버전(zVer)은 옛 백업으로 되돌리면 알림이 끊기므로 지금 것을 그대로 둠(지금 없으면 백업 것) */
 const bkSkip=k=>(k==='zNtf'||k==='zVer')&&!!D[k];
 async function restoreSnap(btn,b){if(!btn.dataset.arm){btn.dataset.arm='1';btn.textContent='정말 복원?';btn.style.color='var(--warn)';setTimeout(()=>{delete btn.dataset.arm;btn.textContent='복원';btn.style.color=''},4000);return}
  delete btn.dataset.arm;btn.textContent='복원';btn.style.color='';
  try{$('#setm').textContent='복원 중…';const o=JSON.parse(await bkData(b));await makeBackup('pre');await bulk(Object.keys(o).filter(k=>!bkSkip(k)).map(k=>[k,o[k]]),Object.keys(D).filter(k=>k[0]!=='p'&&!bkSkip(k)&&!(k in o)));$('#setm').textContent='복원했어요. ('+fdt(b.t)+' 시점)'}catch(e){$('#setm').textContent='복원 실패: '+e.message}}
-function loadList(){offs.push(BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty','아직 백업이 없어요.'));
+/* 11.91 백업 목록은 설정에서 펼칠 때만 받음(앱을 열 때마다 백업 15개를 통째로 받아서 자료가 늘수록 느려지고 데이터가 들었음) */
+let bkLst=false;
+function bkShow(){const L=$('#bklist');if(!bkInit||!col){bkLst=false;bkHeads={};L.replaceChildren(mk('div','empty','서버와 연결되면 백업 목록이 보여요.'));return}if(bkLst||!L.closest('details').open)return;bkLst=true;L.replaceChildren(mk('div','empty','백업 목록을 받는 중…'));loadList()}
+$('#bklist').closest('details').addEventListener('toggle',bkShow);
+function loadList(){offs.push(BKS().orderBy('t','desc').limit(15).onSnapshot(s=>{const L=$('#bklist');L.innerHTML='';if(s.empty)L.appendChild(mk('div','empty',s.metadata&&s.metadata.fromCache?'인터넷에 연결되면 백업 목록이 보여요.':'아직 백업이 없어요.'));
  bkHeads={};s.docs.forEach(d=>{const b=bkHeads[d.id]=d.data(),r=mk('div','item'),w=mk('div','it'),sv=mk('button','','저장'),rs=mk('button','','복원');w.appendChild(mk('b','',fdt(b.t)));w.appendChild(mk('div','tag',(b.kind==='auto'?'자동':b.kind==='manual'?'수동':b.kind==='del'?'삭제 전':'복원·불러오기 전')+' · '+b.n+'건 · v'+(b.ver||'?')));
-  sv.onclick=async()=>{try{dlFile(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{}))}
+  sv.onclick=async()=>{try{dlFile(await bkData(b),'home-backup-'+fdt(b.t).replace(/\D/g,'')+'.json')}catch(e){$('#setm').textContent='저장 실패: '+e.message}};rs.onclick=()=>restoreSnap(rs,b);r.append(w,sv,rs);L.appendChild(r)})},()=>{$('#bklist').replaceChildren(mk('div','empty','백업 목록을 불러오지 못했어요.'))}))}
 $('#bkauto').onchange=()=>META().set({auto:$('#bkauto').checked},{merge:true});
-$('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value},{merge:true});
+$('#bkkeep').onchange=()=>META().set({keep:+$('#bkkeep').value,trim:0},{merge:true});
 setInterval(autoCheck,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoCheck()});
 $('#bknow').onclick=async()=>{$('#setm').textContent='백업 중…';let ok=false;try{ok=await makeBackup('manual')}catch(e){}$('#setm').textContent=ok?'지금 백업했어요.':'백업하지 못했어요.'};
@@ -69,7 +74,7 @@ function bkCheck(o){const no={err:'우리집 관리 백업 파일이 아니에�
   bad=ks.filter(k=>{const v=o[k];return !v||typeof v!=='object'||Array.isArray(v)||!/^[etfmcgklzvp][\w-]*$/i.test(k)||!!(need[k[0]]&&!need[k[0]](v))});
  return bad.length*2>=ks.length?no:{err:'',bad}}
 $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!col)return;
- try{const o=JSON.parse(await f.text()),c=bkCheck(o);if(c.err){$('#setm').textContent='불러오지 않았어요: '+c.err;return}const ks=Object.keys(o).filter(k=>!c.bad.includes(k)&&!bkSkip(k));await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'+(c.bad.length?' 모양이 이상한 '+c.bad.length+'건은 뺐어요.':'');setTimeout(()=>makeBackup('manual').catch(()=>{}),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
+ try{const o=JSON.parse(await f.text()),c=bkCheck(o);if(c.err){$('#setm').textContent='불러오지 않았어요: '+c.err;return}const ks=Object.keys(o).filter(k=>!c.bad.includes(k)&&!bkSkip(k));$('#setm').textContent='불러오는 중…';await makeBackup('pre');await bulk(ks.map(k=>[k,o[k]]),[]);$('#setm').textContent=ks.length+'건을 불러왔어요. (지금 데이터와 합쳐져요)'+(c.bad.length?' 모양이 이상한 '+c.bad.length+'건은 뺐어요.':'');setTimeout(()=>makeBackup('manual').catch(()=>{}),2500)}catch(err){$('#setm').textContent='불러오기 실패: '+err.message}};
 /* automatic data migration (schema versions) */
 const SCHEMA=4;
 const SCH=()=>fdb.collection('households').doc('main').collection('meta').doc('schema');
@@ -95,7 +100,9 @@ async function runMig(){if(!col||!loaded)return;
 const INB=()=>fdb.collection('households').doc('main').collection('inbox');
 const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('inbox');
 const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'카드사 카톡 알림톡 (모든 카드사)'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'카드사·은행 앱 알림 (모든 카드사 · 휴대폰 앱에서도 켜야 해요)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
-let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}};
+let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}},inbLd=false;
+/* 11.91 중계 설정을 서버에서 받기 전(인터넷 끊김)엔 빈칸이라 저장하면 주소가 지워지고, 키도 묻지 않고 새로 만들어졌음 → 받은 뒤에만 */
+const inbOk=()=>{if(bkInit&&inbLd)return true;toast('아직 서버와 연결되지 않았어요. 연결된 뒤에 눌러 주세요.');return false};
 const digits=t=>String(t||'').replace(/\D/g,'');
 const isCardMsg=t=>/\d\s*원/.test(t||'')&&/승인|결제|사용|취소|자동납부|Pay|페이/.test(t||'');
 /* 11.1 광고·안내 문자 거르기(모든 카드사를 받게 되면서): ① (광고)·수신거부·080 번호가 있으면 광고 → 버림
@@ -327,12 +334,12 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
  finally{const w=inbWait.get(d.id);if(w&&w.busy)inbWait.delete(d.id)}}
 const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- offs.push(INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};rInbCfg();
+ offs.push(INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};inbLd=s.exists||!(s.metadata&&s.metadata.fromCache);rInbCfg();
   if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'}));
  offs.push(INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data())||cxHeld(c.doc.data()))))inbNext(c.doc)});rRev(s);{const n=revDocs.length;revDocs=s.docs.filter(d=>d.data().st==='review');if(inbCfg.key&&inbCfg.relay)$('#inbst').textContent=revDocs.length?'확인할 문자 '+revDocs.length+'건':'연결 준비됨';if(loaded&&(n||revDocs.length))render()}},()=>{$('#inbst').textContent='규칙 게시 필요'}))}
-$('#inpsv').onclick=()=>{const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
+$('#inpsv').onclick=()=>{if(!inbOk())return;const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
 /* 가족 폰 알림 시험(11.39): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */
-$('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
+$('#inptest').onclick=async()=>{if(!inbOk())return;const O=$('#inptesti'),say=t=>{O.textContent=t};const u=inbCfg.push;
  if(!u){say('❌ 가족 폰 알림 주소가 비어 있어요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 위 칸에 저장해 주세요.');return}
  if(!inbCfg.key){say('❌ 수신 키가 없어요.');return}
  const me=ntDev(),tk=ntCfg().tk,ph=Object.entries(tk).filter(([k,v])=>k!==me&&!((v&&v.w)||[]).includes(me)&&/갤럭시|안드로이드|아이폰/.test((v&&v.nm)||''));
@@ -348,13 +355,13 @@ $('#inptest').onclick=async()=>{const O=$('#inptesti'),say=t=>{O.textContent=t};
   else if(/doPost/.test(t))say('❌ Apps Script에 가족 폰 알림 코드(doPost)가 없어요. 새 push-alarm.gs.txt를 붙여넣고 "새 배포"(또는 배포 관리 → 새 버전)를 해 주세요.');
   else say('❌ 예상 못 한 답이에요: '+t.slice(0,120)+'\n→ Apps Script를 웹 앱으로 배포할 때 "액세스: 모든 사용자"인지, 새 버전으로 배포했는지 확인해 주세요.')}
  catch(e){try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body});say('보냈지만 결과는 못 읽었어요. 배우자 폰에 "가족 폰 알림 시험"이 떴는지 보세요. 안 뜨면 Apps Script 배포(액세스: 모든 사용자·새 버전)를 확인해 주세요.')}catch(e2){say('❌ 주소에 연결하지 못했어요: '+(e2.message||e2))}}};
-$('#insv').onclick=()=>{const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
+$('#insv').onclick=()=>{if(!inbOk())return;const u=$('#inurl').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}INM().set({relay:u},{merge:true}).then(()=>toast('저장했어요.')).catch(inkErr)};
 // 키를 바꾸면 Apps Script RELAY_KEY도 바꾸고 폰마다 다시 연결해야 함 → 바꾸기 전에 경고 (v10.7)
 const KEY_WARN='수신 키를 새로 만들까요?\n\n새 키는 아래 두 곳에도 똑같이 넣어야 해요.\n① Apps Script 문자 중계 → 스크립트 속성 RELAY_KEY\n② 휴대폰마다 이 화면에서 "이 폰 앱에 연결" 다시 누르기\n\n하나라도 다르면 카드 문자가 들어오지 않아요.';
-$('#inkey').onclick=()=>{const had=!!inbCfg.key;if(had&&!confirm(KEY_WARN))return;
+$('#inkey').onclick=()=>{if(!inbOk())return;const had=!!inbCfg.key;if(had&&!confirm(KEY_WARN))return;
  const a=new Uint8Array(18);crypto.getRandomValues(a);const k=btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');INM().set({key:k},{merge:true}).then(()=>{toast(had?'새 수신 키를 만들었어요. RELAY_KEY를 바꾸고 폰마다 "이 폰 앱에 연결"을 다시 눌러 주세요.':'수신 키를 만들었어요.')}).catch(inkErr)};
 let tW=0;
-$('#intest').onclick=async()=>{const u=relayUrl('test','test'),st=$('#inkeyi');
+$('#intest').onclick=async()=>{if(!inbOk())return;const u=relayUrl('test','test'),st=$('#inkeyi');
  if(!u){st.textContent='❗ 중계 주소를 입력하고 "저장"을 누른 뒤, 수신 키가 있는지 확인해 주세요. (위쪽 상태가 "연결 준비됨"이 되어야 해요)';toast('중계 주소와 수신 키를 먼저 저장해 주세요.');return}
  st.textContent='⏳ 테스트를 보내는 중이에요… (최대 15초)';
  try{await fetch(u,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:'연결 테스트'})}catch(e){st.textContent='❗ 보내지 못했어요: '+e.message+' · 인터넷 연결과 중계 주소를 확인해 주세요.';return}

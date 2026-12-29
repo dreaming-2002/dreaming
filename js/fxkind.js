@@ -26,7 +26,7 @@ const fkLinked=e=>!!((e.ls&&D[e.ls])||(e.gs&&D[e.gs])||(fkOf(e)==='ins'&&!e.nl))
 let fkM=false;
 $('#fkd').innerHTML='<option value="">골라 주세요</option>'+Object.keys(FK).map(k=>'<option value="'+k+'">'+FK[k].t+'</option>').join('');
 /* 입력창을 열 때(모든 종류의 입력창에서 부름) */
-function fkOpen(e){const on=mod==='fx',k=on&&e?fkOf(e):'';fkM=false;$('#fkdw').classList.toggle('hide',!on);$('#fkd').value=k;$('#fkd').disabled=!!(on&&e&&e.ls&&D[e.ls]);$('#fba').value='';const s=e&&((e.gs&&D[e.gs])||(e.ls&&D[e.ls]));$('#fcm').value=on&&s&&s.co||'';if(on)fkUse(k)}
+function fkOpen(e){const on=mod==='fx',k=on&&e?fkOf(e):'';fkM=false;$('#fkdw').classList.toggle('hide',!on);$('#fkd').value=k;$('#fkd').disabled=!!(on&&e&&e.ls&&D[e.ls]);$('#fba').value='';const s=e&&((e.gs&&D[e.gs])||(e.ls&&D[e.ls]));$('#fcm').value=on&&s&&s.co||'';if(on)fkUse(k);else $('#fn').placeholder=mod==='cd'?'예: KB국민카드':mod==='vx'?'예: 현금 사용, 경조사비':''}
 function fkUse(k){$('#fg').value=k==='card'?'card':'ins';$('#fn').placeholder=FK[k]&&(FK[k].ph||'예: '+FK[k].nm)||'';fgc()}
 /* 항목을 직접 고르거나 바꿀 때 */
 function fkPick(k){const o=$('#fn').value.trim();if(!o||Object.values(FK).some(x=>x.nm===o))$('#fn').value=FK[k]&&FK[k].nm||(edId?o:'');
@@ -41,7 +41,7 @@ function fkVis(){fdHint();const fx=mod==='fx',k=fx?$('#fkd').value:'';$('#sheet 
  const e=edId&&D[edId],lk=!!FKLK[k]&&$('#lkx').checked,L=e&&e.ls&&D[e.ls];$('#fcmw').classList.toggle('hide',!lk||!!L);$('#fcml').textContent=(k==='ins'?'보험사':k==='tel'?'통신사':k==='ln'||k==='sv'?'금융사':'업체')+' (선택)';$('#fcm').placeholder=k==='ins'?'예: 현대해상, 메리츠':k==='tel'?'예: SK텔레콤, KT':k==='ln'||k==='sv'?'예: 국민은행':'예: 넷플릭스, 코웨이';
  $('#fbaw').classList.toggle('hide',!(lk&&k==='ln'&&!L));const h=!lk?'':L?'이율·잔액은 가입현황에서 고쳐요.':k==='sub'?'1년에 한 번 내면 저장한 뒤 가입현황에서 \'연간\'으로 바꿔 주세요.':'';$('#fkh').textContent=h;$('#fkh').classList.toggle('hide',!h)}
 /* 저장 전 확인: 대출 잔액, 같은 항목을 두 번 넣는 것(한 번 더 누르면 저장) */
-function fkCheck(k,nm){const m=lnMatch(nm),lk=$('#lkx').checked,ed=edId&&D[edId]||{};
+function fkCheck(k,nm){const m=lnMatch(nm,k),lk=$('#lkx').checked,ed=edId&&D[edId]||{};
  if(k==='ln'&&lk&&!m&&!ed.ls&&!(+$('#fba').value>0)){$('#fba').focus();toast('남은 대출 잔액을 넣어 주세요. 대략 적어도 돼요.');return false}
  if(edId||dupOk)return true;const t=TD().slice(0,7),nn=s=>(s||'').replace(/\s+/g,'').toLowerCase(),live=i=>D[i]&&!(D[i].en&&D[i].en<t);
  if((m&&D[m].fx&&live(D[m].fx))||by('f').some(i=>live(i)&&nn(D[i].nm)===nn(nm)&&fxWho(i)===fwv)){dupOk=true;toast('같은 이름의 고정비가 이미 있어요. 두 번 더해질 수 있으니 확인해 주세요. 그래도 넣으려면 저장을 한 번 더 누르세요.');return false}return true}
