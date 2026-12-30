@@ -130,7 +130,8 @@ const verNet=()=>{if(!/^https?:$/.test(location.protocol)||navigator.onLine===fa
   .then(s=>(s.match(/APP_VERSION\s*=\s*['"]([\d.]+)['"]/)||[])[1]||null).catch(()=>null).finally(()=>clearTimeout(t))};
 let vgBusy=false,vgPend=false,vgAt=0;
 // 12.1 켜 둔 화면이 스스로 바뀌어도 되는 때인지: 보고서 같은 창을 보거나 글을 적는 중이면 다음 확인 때로 미룸(적던 글이 사라지지 않게)
-const vgHold=()=>lyNow().length>0||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||[...$$('textarea')].some(t=>t.value&&t.offsetParent);
+/* 12.6 체크칸·선택칸·빈 검색칸은 한 번 누르면 계속 '고른 상태'라 새 버전이 영영 안 뜰 수 있었음 → 글이 적힌 칸만 */
+const vgHold=()=>{const a=document.activeElement||{};return lyNow().length>0||(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&!/^(checkbox|radio|button|file)$/.test(a.type))&&!!a.value||[...$$('textarea')].some(t=>t.value&&t.offsetParent)};
 async function verGate(boot){if(vgBusy)return false;if(!boot&&Date.now()-vgAt<30000)return false;vgBusy=true;vgAt=Date.now();
  try{const v=await verNet();if(!v||vCmp(v,APP_VERSION)<=0)return false;
   let k={};try{k=JSON.parse(sessionStorage.getItem('vgate')||'{}')}catch(e){}
