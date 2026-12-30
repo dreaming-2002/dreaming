@@ -116,6 +116,11 @@ const ROOT = path.join(__dirname, '..');
       const n = all('t').find(x => x.amt === 20000) || {}; is('이름·이유 저장', [n.rel, n.shop, n.why, n.to], ['아빠 친척', '작은 이모', '생일', kid]);
       setView('led'); is('같은 사람은 한 줄', new Set(kidList(kid).map(gvKey)).size, 1);
       openSheet('led'); is('지출은 사용처가 예전 자리', [el('#sp').getAttribute('list'), $('#inw').contains($('#sp')), $('#spl').textContent], ['shl', false, '사용처']); closeSheet(); }
+    // 12.5 같은 내역인지 물어보기: 수입은 받은 사람·준 사람까지 같을 때만
+    { fresh(); setView('led'); const add = (to, rel, nm) => { openSheet('led'); $('#lt [data-lt=in]').click(); $(`#tto [data-to="${to}"]`).click(); setC('용돈'); put('#a', 50000); put('#trel', rel); if (nm) put('#sp', nm); put('#s', '2027-01-04'); return save(); }, [k1, k2] = KIDS;
+      is('두 아이가 같은 분께 같은 금액', [add(k1, '할머니'), add(k2, '할머니'), add(k1, '외할머니'), add(k1, '아빠 친척', '작은이모'), add(k2, '아빠 친척', '작은이모')], [1, 1, 1, 1, 1]);
+      is('같은 아이면 한 번 물어봄', [add(k1, '할머니'), add(k2, '아빠 친척', '작은 이모')], [2, 2]); is('모두 저장', [kidList(k1).length, kidList(k2).length], [4, 3]);
+      const out = () => { openSheet('led'); $('#lt [data-lt=out]').click(); setPk('card'); put('#a', 50000); put('#sp', '예시마트'); setC('식비'); put('#s', '2027-01-04'); return save(); }; is('지출은 예전처럼', [out(), out()], [1, 2]); }
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });
