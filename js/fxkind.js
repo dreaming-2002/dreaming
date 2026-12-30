@@ -43,5 +43,5 @@ function fkVis(){fdHint();const fx=mod==='fx',k=fx?$('#fkd').value:'';$('#sheet 
 /* 저장 전 확인: 대출 잔액, 같은 항목을 두 번 넣는 것(한 번 더 누르면 저장) */
 function fkCheck(k,nm){const m=lnMatch(nm,k),lk=$('#lkx').checked,ed=edId&&D[edId]||{};
  if(k==='ln'&&lk&&!m&&!ed.ls&&!(+$('#fba').value>0)){$('#fba').focus();toast('남은 대출 잔액을 넣어 주세요. 대략 적어도 돼요.');return false}
- if(edId||dupOk)return true;const t=TD().slice(0,7),nn=s=>(s||'').replace(/\s+/g,'').toLowerCase(),live=i=>D[i]&&!(D[i].en&&D[i].en<t);
+ if(edId||dupOk)return true;const t=TD().slice(0,7),live=i=>D[i]&&!(D[i].en&&D[i].en<t);
  if((m&&D[m].fx&&live(D[m].fx))||by('f').some(i=>live(i)&&nn(D[i].nm)===nn(nm)&&fxWho(i)===fwv)){dupOk=true;toast('같은 이름의 고정비가 이미 있어요. 두 번 더해질 수 있으니 확인해 주세요. 그래도 넣으려면 저장을 한 번 더 누르세요.');return false}return true}
