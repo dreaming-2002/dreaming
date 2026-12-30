@@ -303,3 +303,13 @@ a.slnk{display:inline-block;margin-top:8px}#catl .cadd input:nth-child(2){flex:1
 @media(max-width:340px){.carw{flex-wrap:wrap}.carw input:not(.cuic){min-width:90px}#sch .nav #prev,#sch .nav #next{min-width:38px}#sch .nav #tdy{padding:0 9px;white-space:nowrap}#ttlb{padding:6px 2px}.nav #ttl{white-space:nowrap;font-size:16.5px}
 .hero small.inct,.cvs small.inct{font-size:10.5px;gap:1px;letter-spacing:-1.2px}.hero small.inct .k,.cvs small.inct .k{width:24px}.hero small.inct .k.r::after,.cvs small.inct .k.r::after{transform:translateX(7px)}.cal.money .day .mo{font-size:10.5px;letter-spacing:-.9px}}
 @media(max-width:379px){.carw{gap:4px}.carw button{padding:0 8px}.carw .cup{width:32px}.carw input:not(.cuic){padding-left:7px;padding-right:7px}.tgrow input{flex:1.6}.lkp{letter-spacing:-.45px;padding:2px 7px}.tile.row .rr{max-width:53%}.tile.row :is(.rl,.rr) small{word-break:keep-all;text-wrap:balance}}
+
+/* 11.93 가족통장: 총합계 한 줄(내려도 위에 붙음)·작은 붙여넣기 단추·줄 간격 줄여 내역 더 보이게 */
+#lkid>.card{padding-top:12px}#kdc{margin-bottom:8px}
+#kdt{position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:3;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 8px 4px 12px;border-radius:12px;background:var(--sf);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 4px 9px -5px var(--gsh);white-space:nowrap}
+#kdtl{font-size:13px;font-weight:700;color:var(--sub)}#kdta{font-size:18px;letter-spacing:-.4px;color:var(--acc)}#kdtn{font-size:12px;color:var(--sub)}
+#kpo{margin-left:auto;padding:7px 9px;border:1px solid var(--rim);border-radius:10px;background:var(--sf);color:var(--sub);font-size:12px;font-weight:600;letter-spacing:-.3px}#kpo.on{background:var(--accbg);color:var(--acc)}
+#kpd{margin:8px 0 0}#kdl .kdg{margin-top:8px}#kdl .kdy{padding:8px 12px}#kdl .kdr:not(.kdh){padding:7px 2px}#kdl .kdmo{margin-top:2px;padding:4px 2px 2px}#kdl button.kdwr{padding-top:7px;padding-bottom:7px}
+@media(max-width:379px){#kdt{gap:5px;padding-left:9px}#kdta{font-size:16px}#kpo{padding:7px}}
+#kdt::before{content:'';position:absolute;z-index:-1;left:-6px;right:-6px;bottom:50%;height:28px;background:var(--sf)}#kdt{isolation:isolate}#kdt::after{content:'';position:absolute;inset:0;z-index:-1;border-radius:12px;background:var(--sf);box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim)}
+@media(max-width:340px){#kdtn{display:none}.kdg:not(.kda) .kdr{grid-template-columns:26px minmax(0,1.1fr) minmax(0,1fr) 78px}.kdg:not(.kda) .kdr>span:nth-child(5){grid-column:4}}

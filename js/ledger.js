@@ -477,9 +477,9 @@ function rKid(){if(!['전체','가족',...WHO].includes(kdc))kdc='전체';const 
  $('#lm').replaceChildren(mk('small','','가족통장'),mk('b','',all?'기타 · 별도수입':kn+' 누적'));
  hbGen([['a','전체'],['etc','기타수입'],['own','별도수입']].map(([k,l])=>({l,v:sm(of(k)),on:kdf===k,go:()=>{kdf=k;render()}})),y+'년 받은 돈 '+won(sm(L.filter(x=>x.date.startsWith(y))))+' · 모두 '+L.length+'건');
  if(sm(L0)>=1e7)$$('#lhg3 b').forEach(b=>b.style.fontSize='13px');/* 천만 원이 넘어도 칸 안에 */
- const fn=kdf==='a'?'':' · '+INK[kdf]+'만';$('#kdt').textContent=(all?'모두가 받은 돈':kdc==='가족'?'가족이 같이 받은 돈':kn+' 통장')+fn;
- $('#kdn').textContent=kid?'받은 사람을 '+kn+'로 적으면 여기에 저절로 들어와요.':'월급은 빼고 보여요. 별도수입은 생활비 합계에 안 들어가요.';
- $('#kpd').classList.toggle('hide',!kid);if(kid)kpDraw();const T=$('#kdl');T.innerHTML='';
+ /* 11.93 제목·설명 글 대신 총합계 숫자 한 줄(사용자 2026-12-30: 언제든지 보이게 → 아래로 내려도 위에 붙어 있음). 붙여넣기는 그 줄 끝 작은 단추 */
+ $('#kdtl').textContent='총합계'+(kdf==='a'?'':' · '+INK[kdf]);$('#kdta').textContent=won(sm(L));$('#kdtn').textContent=L.length+'건';
+ $('#kpo').classList.toggle('hide',!kid);kpShow(kid&&kpOn);if(kid)kpDraw();const T=$('#kdl');T.innerHTML='';
  if(!L.length){T.appendChild(mk('div','empty',(all?'':kn+jsI(kn)+' ')+'받은 '+(kdf==='a'?'돈이':INK[kdf]+'이')+' 아직 없어요. 아래 ‘'+$('#add').textContent+'’로 넣을 수 있어요.'));return}
  /* 접히는 상자 하나: 제목·건수·합계 줄을 누르면 접기/펴기 */
  const box=(key,ti,n,a,fold,cls)=>{const op=KDO.has(key)===fold,g=mk('div','kdg'+(cls||'')+(op?'':' fold')),hd=mk('div','kdy'),b=mk('div','kdb');hd.append(mk('b','',ti),mk('span','kdn',n),mk('span','amt in',won(a)),mk('span','kdv','▾'));hd.onclick=()=>{KDO.has(key)?KDO.delete(key):KDO.add(key);g.classList.toggle('fold')};g.append(hd,b);T.appendChild(g);return b};
@@ -523,6 +523,9 @@ function kpDraw(){const B=$('#kpl');B.replaceChildren();const{ok,bad}=kpParse($(
  KIDS.forEach(k=>{const A=ok.filter(x=>x.to===k),n=A.filter(x=>!x.dup);if(!A.length)return;B.appendChild(mk('div','kph',whoNm(k)+' '+n.length+'건 · '+won(n.reduce((a,x)=>a+x.amt,0))+(A.length>n.length?' (이미 있는 '+(A.length-n.length)+'건은 뺌)':'')));
   A.forEach(x=>{const r=mk('div','kpr'+(x.dup?' dup':''));r.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[fromOf(x)||'–',x.why].filter(Boolean).join(' · ')),mk('span','amt',won(x.amt)));B.appendChild(r)})})}
 function kpSave(sets,dels){sets.forEach(([k,v])=>D[k]=v);dels.forEach(k=>delete D[k]);if(col)bulk(sets,dels).catch(()=>toast('저장하지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.'));else try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render()}
+let kpOn=false;
+function kpShow(on){$('#kpd').classList.toggle('hide',!on);$('#kpo').classList.toggle('on',on);$('#kpo').setAttribute('aria-expanded',on)}
+$('#kpo').onclick=()=>{kpOn=!kpOn;kpShow(kpOn);if(kpOn)$('#lkid').scrollIntoView({block:'start'})};
 $('#kpt').oninput=kpDraw;
 $('#kpb').onclick=()=>{const N=kpParse($('#kpt').value).ok.filter(x=>!x.dup);if(!N.length)return;const t='t'+Date.now().toString(36)+'p',S=N.map((x,i)=>[t+i,x]);kpLast=S.map(s=>s[0]);$('#kpt').value='';kpSave(S,[]);toast(N.length+'건을 넣었어요.')};
 $('#kpu').onclick=()=>{const L=kpLast.filter(i=>D[i]);kpLast=[];kpSave([],L);toast(L.length+'건을 되돌렸어요.')};

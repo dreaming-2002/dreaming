@@ -73,6 +73,21 @@ function syntaxCheck() {
     if (cal === want) console.log(`✓ [${label}] 달력: 공휴일·긴 일정·시간`);
     else fails.push(`[${label}] 달력이 다름\n      기대: ${want}\n      실제: ${cal}`);
 
+    // 가족통장(11.93): 총합계 숫자, 붙여넣기는 큰딸·작은딸일 때만 단추로 열림
+    const kidT = await page.evaluate(() => {
+      Object.keys(D).filter(k => k[0] === 't').forEach(k => delete D[k]);
+      D.tk1 = { type: 'in', amt: 30000, cat: '용돈', date: '2025-05-05', to: '큰딸', rel: '할머니' };
+      D.tk2 = { type: 'in', amt: 20000, cat: '용돈', date: '2026-05-05', to: '큰딸', rel: '삼촌' };
+      const hid = q => $(q).classList.contains('hide'), out = [];
+      setView('led'); [...document.querySelectorAll('#lv button')].find(b => b.textContent.includes('가족통장')).click();
+      setKdc('큰딸'); out.push($('#kdta').textContent, hid('#kpo'), hid('#kpd'));
+      $('#kpo').click(); out.push(hid('#kpd')); setKdc('아빠'); out.push($('#kdta').textContent, hid('#kpo'), hid('#kpd'));
+      setKdc('큰딸'); $('#kpo').click(); setKdc('전체'); return JSON.stringify(out);
+    }).catch(e => e.message);
+    const kidW = JSON.stringify(['50,000원', false, true, false, '0원', true, true]);
+    if (kidT === kidW) console.log(`✓ [${label}] 가족통장 총합계·붙여넣기 단추`);
+    else fails.push(`[${label}] 가족통장이 다름\n      기대: ${kidW}\n      실제: ${kidT}`);
+
     // 수입 받은 사람 '가족'(11.73): 누르면 용돈·기타수입이 골라지고 생활비 합계에 들어감. 큰딸은 예전처럼 별도수입
     const fam = await page.evaluate(() => {
       Object.keys(D).filter(k => k[0] === 't').forEach(k => delete D[k]);
