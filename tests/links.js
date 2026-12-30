@@ -133,6 +133,26 @@ const ROOT = path.join(__dirname, '..');
       $('#dq').value = '생일'; rDet(); is('준 이유로 찾으면 준 사람이 보임', [...$$('#dl .item b')].map(e => e.textContent), ['할머니']); dqClear(); dsv = 'c';
       const S = {}; [k1, k2].forEach((k, j) => { for (let i = 0; i < 15; i++) S['tz' + j + '_' + i] = inn(k, '아빠 친척', '예시' + i, '2027-02-07', 10000 + i) }); fresh(S);
       const d = document.createElement('div'); d.innerHTML = rpInc('2027-02'); is('별도수입이 많으면 준 사람별로 묶음', [d.querySelectorAll('tbody tr').length, d.querySelector('tfoot td:last-child').textContent, /그 외 4명/.test(d.textContent)], [12, won(300210), true]); lvw = 's'; }
+    // 휴지통(12.7): 지운 것과 같이 바뀐 것(고정비 종료·연결·일정)이 처음 그대로 돌아옴
+    { const B = 'households/main/backups/', cp = x => JSON.parse(JSON.stringify(x)), bin = () => Object.keys(__S).filter(k => k.startsWith(B + 'zt')).sort(), last = () => bin().pop() || '', wait = (ms = 20) => new Promise(r => setTimeout(r, ms));
+      const n0 = bin().length; /* 위 시험에서 지운 것 */
+      const live = () => { const o = {}; Object.keys(D).sort().forEach(k => { if (k[0] !== 'z') o[k] = cp(D[k]); }); return o; };
+      const del = async (m, i) => { openSheet(m, i); el('#del').click(); el('#del').click(); await wait(); }, back = async () => { const k = last(); if (k) trRestore(k.slice(B.length), cp(__S[k])); await wait(); };
+      const g = { nm: '예시보험', cat: '보험', co: '', amt: 30000, pd: 25, st: '2024-01-05', en: '', memo: '', ev: '', evFrom: false, fx: 'f1', rv: 'e2', ins: { k: '실손', r: '갱신', ry: 1 } };
+      const S = { g1: g, f1: fix('예시보험', 25, 30000, { gs: 'g1', kd: 'ins', ins: { k: '실손', r: '갱신', ry: 1 } }), e2: { title: '예시보험 갱신', type: 'repeat', unit: 'year', n: 1, start: '2025-01-05', cat: '보험', key: true, done: {}, memo: '가입현황 연동' },
+        l1: { k: 'loan', nm: '예시대출', b: 5000000, bd: '2027-01-05', r: 4, mt: '원리금균등', s: '2026-12-20', e: '2028-12-20', p: 5000000, d: 20, fx: 'f2', ev: 'e3' }, f2: fix('예시대출 상환', 20, 200000, { ls: 'l1', kd: 'ln' }), e3: { title: '예시대출 만기', type: 'once', start: '2028-12-20', cat: '기타', key: true, done: {}, memo: '자산·대출 연동' } };
+      for (const [m, i, n] of [['sub', 'g1', 2], ['ln', 'l1', 2], ['fx', 'f1', 1], ['sch', 'e3', 1]]) { fresh(cp(S)); await wait(); const a = live(); await del(m, i); const gone = !D[i], cnt = (__S[last()] || {}).n; await back(); is('휴지통: ' + (S[i].nm || S[i].title) + ' 지웠다 되돌리기 (' + m + ')', [gone, cnt, same(live(), a), bin().length], [true, n, true, n0]); }
+      const H = Object.fromEntries(hbSplit({ type: 'out', amt: 100000, cat: '식비', date: '2027-01-05', memo: '', shop: '예시가전', card: true }, 3, 'tq')); fresh(cp(H)); { const a = live(); await del('led', Object.keys(H)[1]); const n = by('t').length, h = __S[last()] || {}; await back(); is('휴지통: 할부 묶음', [n, h.n, h.nm, same(live(), a)], [0, 3, '예시가전 ' + won(100000), true]); }
+      // 되돌리기 전에 다른 것과 새로 이었으면 새 연결을 건드리지 않음
+      fresh(cp(S)); await del('fx', 'f1'); persist('f9', fix('예시보험', 25, 31000, { gs: 'g1', kd: 'ins', nl: true })); persist('g1', { ...D.g1, fx: 'f9', memo: '새 메모' }); await back(); is('휴지통: 그 사이 새로 이은 것은 그대로', [D.g1.fx, D.g1.memo, !!D.f1, (D.f1 || {}).gs || ''], ['f9', '새 메모', true, '']);
+      // 목록·되돌리기·비우기, 30일이 지난 것은 안 보임
+      const t1 = { type: 'out', amt: 5000, cat: '식비', date: '2027-01-05', memo: '', shop: '예시마트', card: false }; fresh({ t1: cp(t1) }); await del('led', 't1'); const old = Date.now() - 31 * 864e5; __S[B + trId0(old) + '_x'] = { at: old, nm: '옛것', k: 't', n: 1, s: '{"d":{},"u":{}}' };
+      const names = () => [...document.querySelectorAll('#trl .item b')].map(b => b.textContent); setView('set'); el('#stg [data-p=stp-trs]').click(); await wait(60); is('휴지통 목록', [names()[0], names().length, names().includes('옛것')], ['예시마트 ' + won(5000), n0 + 1, false]);
+      el('#trl .item button').click(); await wait(60); is('목록에서 되돌리기', [D.t1, names().length], [t1, n0]);
+      await del('led', 't1'); setView('set'); await wait(60); const n1 = names().length; el('#trx').click(); const n2 = names().length; el('#trx').click(); await wait(60); is('휴지통은 두 번 눌러야 비워짐', [n1, n2, names()], [n0 + 1, n0 + 1, []]); el('#stg [data-p=stp-trs]').click(); }
+    // 반복 일정 창을 연 뒤에도 다른 창엔 '반복 주기'가 없음
+    fresh({ e1: { title: '예시', type: 'repeat', unit: 'month', n: 1, start: '2027-01-15', cat: '기타', done: {}, memo: '' } });
+    is("'반복 주기'는 일정 창에만", ['sch', 'car', 'led', 'sub'].map(m => { openSheet('sch', 'e1'); closeSheet(); openSheet(m, m === 'sch' ? 'e1' : undefined); const v = !el('#rw').classList.contains('hide'); closeSheet(); return v; }), [true, false, false, false]);
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });

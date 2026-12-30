@@ -1,9 +1,24 @@
 /* 공통 도우미($, mk, persist, render, toast, 날짜 계산, 금액 입력칸) */
-/* 금액 입력칸: 쓰는 동안 1,000 처럼 자동으로 쉼표가 들어가요. 읽을 때는 숫자만 나와요. */
-(function(){const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),fm=v=>{v=String(v==null?'':v).replace(/(\d)\.\d{1,2}(?=\D*$)/,'$1')/* 11.91 '35,000.00'을 붙여넣으면 100배가 되던 것 */.replace(/[^\d]/g,'');return v===''?'':v.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+/* 금액 입력칸: 쓰는 동안 1,000 처럼 자동으로 쉼표가 들어가요. 읽을 때는 숫자만 나와요.
+   12.7 '3만'·'1만5천'·'12000+3000'도 읽음(그 전엔 숫자만 이어 붙여 3원·15원이 됨). 그런 글은 적는 동안 그대로 두고 칸을 벗어나면 계산한 금액으로 바꿈 */
+const MNU={천:1e3,백:100,십:10},MNB={만:1e4,억:1e8};
+function mnyNum(w){if(/^\d*\.?\d+$|^\d+\.$/.test(w))return +w;let all=0,sec=0,n=null;for(const m of w.matchAll(/\d+(?:\.\d+)?|[천백십만억]/g)){const k=m[0];
+  if(MNU[k]){sec+=(n==null?1:n)*MNU[k];n=null}else if(MNB[k]){all+=(sec+(n||0)||1)*MNB[k];sec=0;n=null}else n=+k}return all+sec+(n||0)}
+/* 글 → 금액. 단위·계산식이 아니면 null(예전처럼 숫자만 읽음) */
+function mnyCalc(v){const s=String(v||'').replace(/[\s,₩]|원/g,'').replace(/[×xX]/g,'*').replace(/^[+\-*]+|[+\-*]+$/g,'');if(!/\d/.test(s)||!/[천백십만억+\-*]/.test(s)||!/^[\d.천백십만억]+([+\-*][\d.천백십만억]+)*$/.test(s))return null;
+ let sum=0;for(const m of s.matchAll(/([+\-]?)([^+\-]+)/g))sum+=(m[1]==='-'?-1:1)*m[2].split('*').reduce((a,w)=>a*mnyNum(w),1);return Math.max(0,Math.round(sum))}
+(function(){const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value'),num=v=>{const c=mnyCalc(v);return c==null?String(v==null?'':v).replace(/(\d)\.\d{1,2}(?=\D*$)/,'$1')/* 11.91 '35,000.00'을 붙여넣으면 100배가 되던 것 */.replace(/[^\d]/g,''):String(c)},fm=v=>{v=num(v);return v===''?'':v.replace(/\B(?=(\d{3})+(?!\d))/g,',')};
+ /* 휴대폰 숫자 자판엔 만·천·+가 없어서, 칸을 누르고 있는 동안만 칸 위에 작은 단추를 띄움(계산 중이면 결과도) */
+ let B=null,on=null;const bar=()=>{if(B)return B;B=mk('div','mnb hide');['만','천','+'].forEach(t=>{const b=mk('button','',t);b.type='button';b.tabIndex=-1;b.setAttribute('aria-label',t==='+'?'더하기':t);b.onpointerdown=e=>e.preventDefault();b.onmousedown=e=>e.preventDefault();
+   b.onclick=()=>{const el=on;if(!el)return;const v=d.get.call(el),p=el.selectionStart==null?v.length:el.selectionStart,q=el.selectionEnd==null?p:el.selectionEnd;if(!/\d/.test(v.slice(0,p)))return;d.set.call(el,v.slice(0,p)+t+v.slice(q));try{el.setSelectionRange(p+1,p+1)}catch(e){}el.dispatchEvent(new Event('input',{bubbles:true}))};B.appendChild(b)});B.appendChild(mk('span'));document.body.appendChild(B);return B},
+  put=()=>{if(!on||!B||B.classList.contains('hide'))return;const r=on.getBoundingClientRect(),c=mnyCalc(d.get.call(on));B.lastChild.textContent=c==null?'':'= '+c.toLocaleString('ko-KR')+(on.id==='o'?' km':'원');B.style.top=r.top-B.offsetHeight-3+'px';B.style.left=Math.max(6,Math.min(r.left,innerWidth-B.offsetWidth-6))+'px'},
+  show=el=>{on=el;bar().classList.toggle('hide',!el);put()};
+ window.addEventListener('scroll',put,true);window.addEventListener('resize',put);
  window.initMoney=()=>document.querySelectorAll('input[data-money]').forEach(el=>{if(el._mn)return;el._mn=1;
-  Object.defineProperty(el,'value',{get(){return d.get.call(el).replace(/[^\d]/g,'')},set(v){d.set.call(el,fm(v))},configurable:true});
-  el.addEventListener('input',()=>{const cur=d.get.call(el),pos=el.selectionStart==null?cur.length:el.selectionStart,digits=cur.slice(0,pos).replace(/[^\d]/g,'').length,out=fm(cur);d.set.call(el,out);let p=0,c=0;while(p<out.length&&c<digits){if(/\d/.test(out[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(e){}})})})();
+  Object.defineProperty(el,'value',{get(){return num(d.get.call(el))},set(v){d.set.call(el,fm(v));if(on===el)put()},configurable:true});
+  const fin=()=>{const v=d.get.call(el),o=fm(v);if(v!==o)d.set.call(el,o)};el.addEventListener('focus',()=>show(el));el.addEventListener('blur',()=>{fin();if(on===el)show(null)});el.addEventListener('change',fin);
+  el.addEventListener('input',e=>{const cur=d.get.call(el);/* 한글을 적는 중이거나 계산식이면 건드리지 않음 */if(e.isComposing||/[ㄱ-힣+\-*×xX]/.test(cur)||/\d\.\d*$/.test(cur)){put();return}
+   const pos=el.selectionStart==null?cur.length:el.selectionStart,digits=cur.slice(0,pos).replace(/[^\d]/g,'').length,out=fm(cur);d.set.call(el,out);let p=0,c=0;while(p<out.length&&c<digits){if(/\d/.test(out[p]))c++;p++}try{el.setSelectionRange(p,p)}catch(e){}put()})})})();
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s),P=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
 const prs=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -40,10 +55,10 @@ function svDiff(was,now,doc){const u={},m={...now};let hit=false;
   if(whole)u[k]=mm;else Object.assign(u,uu);m[k]=mm});
  return{u,m,hit}}
 /* 한 번에 저장(가입현황 ↔ 가계부 ↔ 일정처럼 같이 바뀌는 것)은 한 묶음으로 보내 일부만 저장되는 일이 없게 */
-let svB=null;
+let svB=null,trB=null;/* trB: 휴지통에 담는 중(js/trash.js) — 바꾸거나 지우기 전 내용을 모음 */
 function svAdd(id,op,doc){if(!svB){const B=svB={ops:[]};B.p=new Promise((ok,no)=>queueMicrotask(()=>{svB=null;try{const bt=fdb.batch();B.ops.forEach(f=>f(bt));bt.commit().then(ok,no)}catch(e){no(e)}}))}
  const B=svB;B.ops.push(op);svGo(id,()=>B.p,doc)}
-function persist(id,doc){if(memoM)memoM.clear();const now=baseOf(base,id);
+function persist(id,doc){if(memoM)memoM.clear();if(trB&&!trB.has(id))trB.set(id,D[id]?JSON.parse(JSON.stringify(D[id])):null);const now=baseOf(base,id);
  if(!col){if(doc)D[id]=doc;else delete D[id];try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render();return}
  const ref=col.doc(id),cp=x=>JSON.parse(JSON.stringify(x)),keep=M=>{if(M)M.set(id,{o:cp(D[id])})};
  if(!doc){delete D[id];base.delete(id);if(shB)shB.delete(id);svAdd(id,b=>b.delete(ref))}
@@ -78,7 +93,9 @@ let dayAt=TD();
 function dayRoll(){const t=TD(),o=dayAt;if(t===o||$('#sheet').classList.contains('open'))return;dayAt=t;const om=o.slice(0,7);
  if(sel===o){sel=t;if(ymd(cur).startsWith(om))cur=prs(t)}if(ymd(lmo).startsWith(om))lmo=prs(t);render()}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayRoll()});setInterval(dayRoll,30000);
-function render(){memoRun(draw)}
+/* 12.7 여러 건을 한꺼번에 바꾸는 동안(rnHold)은 그리지 않음 — 반만 바뀐 것을 보고 자동 연동(autoInsLink)이 끼어들지 않게 */
+let rnHold=0;function render(){if(rnHold)return;memoRun(draw)}
+function holdRun(f){rnHold++;try{return f()}finally{if(!--rnHold)render()}}
 function draw(){applyCfg();rAlerts();rCardAl();rUncatAl();rBillAl();rRpAl();rCoAl();rUnkAl();rIncAl();rOldTxAl();rNoDtAl();rAcadAl();rFxOvAl();rCfAl();rTwinAl();rCxAl();rWdrAl();rRevAl();rLinkAl();autoInsLink();rInsAl();rInsChgAl();rVaAl();rLnAl();rYrAl();rDupAl();rBkAl();rVerAl();alFold();if(view==='sch'){rSch();rKey()}else if(view==='led'){rLed();rFx();if(lvw==='k')rKid();else if(lvw==='y')rYr();else{$('#lp').classList.remove('hide');$('#ln').classList.remove('hide')}}else if(view==='car')rCar2();else if(view==='sub')rSubAll();else if(view==='set'){rNtf();rAsk();rInc();rCco();rCarm();rCustom()}tapAll();hbFit()}
 /* 11.91 위쪽 파란 카드의 세 칸: 1,000만 원이 넘으면 숫자가 칸 밖으로 나갔음 → 넘치는 숫자만 글씨를 조금 줄여 맞춤 */
 function hbFit(){const L=[...$$('.hb3 .hb b,.cvs:not(.ev) .cvb b')].filter(b=>b.offsetParent);L.forEach(b=>{b.style.fontSize=''});
