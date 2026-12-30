@@ -60,17 +60,19 @@ function rpTrend(L,W,H0){const H=H0||190,pl=46,pr=8,pt=18,pb=22,iw=W-pl-pr,ih=H-
 const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thead><tr>'+heads.map((h,i)=>'<th class="'+al[i]+'">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr>').join('')+'</tbody>'+(tot?'<tfoot><tr>'+tot.map((c,i)=>'<td class="'+al[i]+'">'+c+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
 // v10.35: A4 한 장 분량 — 핵심만(요약 · 추이 · 분야별 · 분야별 월별 변화 · 고정비 · 카드 · 사용처). v10.45: 맨 아래 '들어온 돈' 표(rpInc) 추가
 // v10.45 들어온 돈(수입): 언제 · 누가(받은 사람) · 누구에게서(준 사람) · 얼마. 받은 사람별 합계도 한 줄로
-function rpInc(ym){const L=inList(ym);if(!L.length)return'';const tot=L.reduce((a,x)=>a+(x.amt||0),0),W={};L.forEach(x=>{const w=whoTo(x)||'미지정';W[w]=(W[w]||0)+(x.amt||0)});
- const ord=[...WHO,'가족','미지정'],ws=Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b));
- const rows=L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoNm(whoTo(x))||'–'),rpE(fromOf(x)||'–'),rpE(catX(x))+(x.why?' · '+rpE(x.why):'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']);
- return rpSec('','들어온 돈 (수입)',rpTb(['날짜','받은 사람','준 사람','분류 · 메모','금액'],rows,['l','l','l w','l w','r'],['합계','','',L.length+'건','<b>'+won(tot)+'</b>'],'sm inc')
-  +'<div class="mnote"><b>받은 사람별</b> '+ws.map(w=>rpE(whoNm(w))+' '+won(W[w])).join(' · ')+'</div>','지출 합계와 별도')}
+// 12.0(사용자 2026-12-30) 가계 수입(임금+기타)과 별도수입(아이 용돈 등 생활비 합계 밖)을 표 두 개로. 구분은 가계부와 같은 inKind
+const rpSum=a=>a.reduce((s,x)=>s+(x.amt||0),0);
+const rpWho=L=>{const W={},ord=[...WHO,'가족','미지정'];L.forEach(x=>{const w=whoTo(x)||'미지정';(W[w]=W[w]||[]).push(x)});return Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)).map(w=>({w,L:W[w],a:rpSum(W[w])}))};
+function rpInc(ym){const A=inList(ym),own=A.filter(x=>inKind(x)==='own'),hh=A.filter(x=>inKind(x)!=='own'),o=inSum(ym);
+ const tb=L=>rpTb(['날짜','받은 사람','준 사람','분류 · 메모','금액'],L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoNm(whoTo(x))||'–'),rpE(fromOf(x)||'–'),rpE(catX(x))+(x.why?' · '+rpE(x.why):'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']),['l','l','l w','l w','r'],['합계','','',L.length+'건','<b>'+won(rpSum(L))+'</b>'],'sm inc');
+ return(hh.length?rpSec('','들어온 돈 (수입)',tb(hh)+'<div class="mnote"><b>구분</b> 임금 '+won(o.wage)+' · 기타수입 '+won(o.etc)+'</div>','지출 합계와 별도'):'')
+  +(own.length?rpSec('','별도수입',tb(own)+'<div class="mnote"><b>받은 사람별</b> '+rpWho(own).map(x=>rpE(whoNm(x.w))+' '+won(x.a)).join(' · ')+'</div>','생활비가 아니라 위 수입 합계에 안 넣은 돈'.replace(hh.length?'':'위 ','')):'')}
 function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];for(let k=5;k>=0;k--){const q=ymAdd(ym,-k);six.push(!k?m:isTest(q)?rpNone(q):rpData(q))}// v10.80 LIVE0 전 달은 비교에서 뺌
  const pv=six[4],P3=six.slice(2,5).filter(x=>x.use>0),av=k=>P3.length?P3.reduce((a,x)=>a+x[k],0)/P3.length:0,a3=av('use');
  const today=TD(),live=today.slice(0,7)===ym,nD=dim(Y,M-1);
  const head='<header class="mh"><div><small>MONTHLY HOUSEHOLD FINANCE REPORT</small><h1>'+Y+'년 '+M+'월 가계 리포트</h1></div><div class="mhr"><span>대상 기간 '+Y+'.'+P(M)+'.01 – '+P(M)+'.'+nD+(live?' <b>· '+(+today.slice(8))+'일까지 집계</b>':'')+'</span><span>작성 '+today.replace(/-/g,'.')+' · 우리집 관리</span></div></header>'+(isTest(ym)?rpTestB(TEST_MSG+' 다른 달과 비교하지 않아요.'):ym===LIVE0?'<div class="mnote">첫 월간 보고서예요. 전월·평균 비교는 1월 보고서부터 나와요.</div>'/* 11.99 정식 첫 보고서라 주의(⚠) 표시 없이 */:'');
  const SI=rpInc(ym);
- if(!(m.use>0))return head+'<div class="mempty">이 달에는 아직 기록된 지출이 없습니다.</div>'+(SI?SI.replace('<i></i>','<i>01</i>'):'');
+ if(!(m.use>0))return head+'<div class="mempty">이 달에는 아직 기록된 지출이 없습니다.</div>'+(()=>{let k=0;return SI.replace(/<i><\/i>/g,()=>'<i>'+P(++k)+'</i>')})();
  const fr=m.fx/m.use*100,pfr=pv.use?pv.fx/pv.use*100:null;
  /* 01 요약 */
  const kp=(l,v,s,c)=>'<div class="mk'+(c?' '+c:'')+'"><small>'+l+'</small><b>'+v+'</b><em>'+s+'</em></div>';
@@ -149,10 +151,14 @@ function rpBal(W,H,labels,V,C){const pl=40,pr=6,pt=10,pb=16,iw=W-pl-pr,ih=H-pt-p
   if(C[i]!=null)pts.push(cx.toFixed(1)+','+(y0-sc(C[i])).toFixed(1));s+='<text x="'+cx+'" y="'+(H-3)+'" text-anchor="middle">'+rpE(l)+'</text>'});
  if(pts.length>1)s+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#14204F" stroke-width="1.6" stroke-dasharray="4 2"/>';pts.forEach(p=>{const[x,y]=p.split(',');s+='<circle cx="'+x+'" cy="'+y+'" r="2.2" fill="#14204F"/>'});
  return rpSvg(W,H,s)}
-function rpYear2(Y,ms,A){const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),inc=H.reduce((s,h)=>s+h.tot,0),pay=A.reduce((s,x)=>s+x.pay,0),use=A.reduce((s,x)=>s+x.use,0),df=inc-pay;
+const rpMs=M=>M.length>=12?'매달':M.length>5?M.length+'개월':M.join('·')+'월';
+// 12.0 연간 별도수입: 받은 사람별 합계(수입 총액·비교에는 안 들어감)
+function rpOwnY(Y,ms){const L=inList(Y+'-').filter(x=>inKind(x)==='own'&&!(ms[+x.date.slice(5,7)-1]||{}).fut);if(!L.length)return{a:0,h:''};const a=rpSum(L);
+ return{a,h:rpBox('별도수입 (연간)',rpTbl(['받은 사람','건수','금액','들어온 달'],rpWho(L).map(x=>{const M=[...new Set(x.L.map(y=>+y.date.slice(5,7)))];return[rpE(whoNm(x.w)),x.L.length+'건','<b>'+won(x.a)+'</b>',rpMs(M)]}),['left','right','right','left'],['합계',L.length+'건',won(a),'']),'tb')}}
+function rpYear2(Y,ms,A){const own=rpOwnY(Y,ms);const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),inc=H.reduce((s,h)=>s+h.tot,0),pay=A.reduce((s,x)=>s+x.pay,0),use=A.reduce((s,x)=>s+x.use,0),df=inc-pay;
  const sg=v=>(v<0?'−':'+')+won(Math.abs(v)),sgc=v=>'<span style="color:'+(v<0?RP.up:RP.dn)+'">'+sg(v)+'</span>';
  const head=rpHead('HOME FINANCE · ANNUAL REPORT · 2',Y+'년 수입 · 지출 비교',inc?{t:'연간 '+(df<0?'마이너스':'플러스'),c:df<0?RP.up:RP.dn}:null);
- if(!inc)return head+'<div class="rs" style="margin-top:40px;text-align:center;color:#6B7280;padding:60px 0">'+Y+'년에 기록된 수입이 없어요.<br>KB스타뱅킹 입금 자동 인식이나 가계부 \'+ 수입 추가\'로 들어온 돈이 쌓이면 여기서 지출과 비교해요.</div><div class="rf"><b>2 / 2쪽</b></div>';
+ if(!inc)return head+'<div class="rs" style="margin-top:40px;text-align:center;color:#6B7280;padding:60px 0">'+Y+'년에 기록된 수입이 없어요.<br>KB스타뱅킹 입금 자동 인식이나 가계부 \'+ 수입 추가\'로 들어온 돈이 쌓이면 여기서 지출과 비교해요.</div>'+own.h+'<div class="rf"><b>2 / 2쪽</b></div>';
  const rows=[],dv=[],cv=[],pM=[],mM=[];let cum=0;
  ms.forEach((x,i)=>{const h=H[i];if(!(x.has||h.tot>0)){rows.push([(i+1)+'월','-','-','-','-','-']);dv.push(null);cv.push(null);return}
   const d=h.tot-x.pay;cum+=d;dv.push(d);cv.push(cum);(d>=0?pM:mM).push(i+1);
@@ -161,7 +167,8 @@ function rpYear2(Y,ms,A){const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),
  const CT={},CN={},CM={};H.forEach((h,i)=>Object.entries(h.cat).forEach(([k,v])=>{CT[k]=(CT[k]||0)+v;(CM[k]=CM[k]||[]).push(i+1)}));
  by('t').forEach(i=>{const x=D[i];if(hhIn(x)&&x.date&&x.date.startsWith(Y+'-')&&!(ms[+x.date.slice(5,7)-1]||{}).fut){const c=x.cat||'기타';CN[c]=(CN[c]||0)+1}});
  const ord=LC.in.filter(k=>CT[k]).concat(Object.keys(CT).filter(k=>!LC.in.includes(k)));
- const catRows=ord.map(k=>[rpE(catNm(k,'in'))+(RP_BON.includes(k)?' <small style="color:#9CA3AF">상여</small>':''),(CN[k]||0)+'건','<b>'+won(CT[k])+'</b>',(CT[k]/inc*100).toFixed(0)+'%',(CM[k].length>=12?'매달':CM[k].join('·')+'월')]);
+ /* 12.0 분류가 8개를 넘으면 큰 것 7개 + '그 외' 한 줄(A4 한 쪽에 맞게) */const ot=ord.length>8?ord.slice().sort((a,b)=>CT[b]-CT[a]).slice(7):[],oa=ot.reduce((s,k)=>s+CT[k],0);
+ const catRows=ord.filter(k=>!ot.includes(k)).map(k=>[rpE(catNm(k,'in'))+(RP_BON.includes(k)?' <small style="color:#9CA3AF">상여</small>':''),(CN[k]||0)+'건','<b>'+won(CT[k])+'</b>',(CT[k]/inc*100).toFixed(0)+'%',rpMs(CM[k])]);if(ot.length)catRows.push(['그 외 '+ot.length+'개',ot.reduce((s,k)=>s+(CN[k]||0),0)+'건','<b>'+won(oa)+'</b>',(oa/inc*100).toFixed(0)+'%','']);
  const bon=RP_BON.reduce((s,k)=>s+(CT[k]||0),0),reg=inc-bon,nL=Math.max(1,pM.length+mM.length);
  const B=[];
  B.push('<b>'+Y+'년 총액</b>: 들어온 돈 <b>'+won(inc)+'</b>, 통장에서 나간 돈(결제금액) <b>'+won(pay)+'</b> → 연간 <b>'+sgc(df)+'</b>'+(df<0?' 모자랐어요.':' 남았어요.'));
@@ -170,13 +177,13 @@ function rpYear2(Y,ms,A){const H=ms.map(x=>x.fut?{tot:0,cat:{},n:0}:rpHh(x.ym)),
  B.push('월평균: 수입 '+won(inc/nL)+' · 결제금액 '+won(pay/nL)+' · 사용금액 '+won(use/nL)+' (사용금액 기준 연간 차이 '+sgc(inc-use)+').');
  const lab=ms.map((x,i)=>(i+1)+'월');
  return head
- +'<div class="rkr">'+rpKpi('연간 수입 총액',won(inc),'아이들 통장 돈 제외')+rpKpi('연간 결제금액 (나간 돈)',won(pay),'사용금액 '+won(use))+rpKpi('수입 − 결제금액',sgc(df),'수입의 '+Math.round(Math.abs(df)/inc*100)+'% '+(df<0?'부족':'남음'))+rpKpi('플러스 · 마이너스 달',pM.length+'개월 · '+mM.length+'개월',bon?'상여 빼면 '+sg(reg-pay):'상여 없음')+'</div>'
+ +'<div class="rkr">'+rpKpi('연간 수입 총액',won(inc),own.a?'별도수입 '+won(own.a)+' 제외':'임금 + 기타수입')+rpKpi('연간 결제금액 (나간 돈)',won(pay),'사용금액 '+won(use))+rpKpi('수입 − 결제금액',sgc(df),'수입의 '+Math.round(Math.abs(df)/inc*100)+'% '+(df<0?'부족':'남음'))+rpKpi('플러스 · 마이너스 달',pM.length+'개월 · '+mM.length+'개월',bon?'상여 빼면 '+sg(reg-pay):'상여 없음')+'</div>'
  +rpBox('핵심 요약','<ul>'+B.map(x=>'<li>'+x+'</li>').join('')+'</ul>','sum')
  +'<div class="rg2">'+rpBox('월별 수입 · 결제금액','<div class="lg"><i style="background:'+RP.dn+'"></i>수입 <i style="background:'+RP.bl+'"></i>결제금액</div>'+rpGroup(350,150,lab.map(l=>l.replace('월','')),H.map(h=>h.tot),ms.map(x=>x.pay),RP.dn,RP.bl))
  +rpBox('달마다 남은 돈 · 누적','<div class="lg"><i style="background:'+RP.dn+'"></i>플러스 <i style="background:'+RP.up+'"></i>마이너스 <i style="background:#14204F"></i>누적(점선)</div>'+rpBal(350,150,lab.map(l=>l.replace('월','')),dv,cv))+'</div>'
  +rpBox('월별 비교표',rpTbl(['월','수입','결제금액','차이','누적',rpE(catNm('급여','in'))+' 말고 들어온 돈'],rows,['left','right','right','right','right','left'],['합계',won(inc),won(pay),'<b>'+sgc(df)+'</b>','-',bon?'상여 '+won(bon):'-']),'tb')
- +rpBox('수입 분류별 (연간)',rpTbl(['분류','건수','금액','비중','들어온 달'],catRows,['left','right','right','right','left'],['합계',ord.reduce((s,k)=>s+(CN[k]||0),0)+'건',won(inc),'100%','']))
- +'<div class="rf"><b>2 / 2쪽</b> · 수입 = 가계부에 기록된 들어온 돈(KB 입금 자동 인식 + 직접 입력). 받은 사람이 '+(rpE(KIDS.map(whoNm).join('·'))||'아이')+'인 돈은 아이들 통장 몫이라 뺐어요. 결제금액 = 그 달 통장에서 빠져나간 돈(카드는 전월 사용분, 대출 상환·적금 포함). 상여 = 명절보너스·평가급·소급분.</div>'}
+ +(own.h?'<div class="rg2">':'')+rpBox('수입 분류별 (연간)',rpTbl(['분류','건수','금액','비중','들어온 달'],catRows,['left','right','right','right','left'],['합계',ord.reduce((s,k)=>s+(CN[k]||0),0)+'건',won(inc),'100%','']),'tb')+(own.h?own.h+'</div>':'')
+ +'<div class="rf"><b>2 / 2쪽</b> · 수입 = 가계부에 기록된 들어온 돈(KB 입금 자동 인식 + 직접 입력). 별도수입(아이 용돈처럼 생활비에 안 들어가는 돈)은 수입 총액과 비교에서 뺐어요. 결제금액 = 그 달 통장에서 빠져나간 돈(카드는 전월 사용분, 대출 상환·적금 포함). 상여 = 명절보너스·평가급·소급분.</div>'}
 let rpMode='m',rpYm='',rpPrint=false;
 function rpDraw(){const w=$('#rptw');if(!w)return;const M=rpMode==='m';$('#rpt-t').textContent=M?(+rpYm.slice(0,4))+'년 '+(+rpYm.slice(5))+'월':rpYm.slice(0,4)+'년';$('#rpt-m').classList.toggle('on',M);$('#rpt-y').classList.toggle('on',!M);
  let h;try{h=memoRun(()=>M?rpMonth(rpYm):rpYear(+rpYm.slice(0,4)))}catch(e){h='<div class="rs" style="margin-top:40px">보고서를 만들지 못했어요: '+rpE(e.message)+'</div>'}const pg=$('#rpt-pg'),P=String(h).split(RP_PG);pg.classList.toggle('mo',M);pg.innerHTML=P[0];$$('#rptw .rpt-pg2').forEach(x=>x.parentNode.removeChild(x));let at=pg;P.slice(1).forEach(x=>{const d=mk('div','rpt-pg rpt-pg2');d.innerHTML=x;at.after(d);at=d})}
