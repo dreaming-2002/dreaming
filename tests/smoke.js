@@ -90,10 +90,14 @@ function syntaxCheck() {
       // 한 해 안은 1월부터(11.95), 월 이름은 한 번만
       D.tk3 = { ...D.tk1, date: '2025-02-10' }; D.tk4 = { ...D.tk1, date: '2025-05-20' }; render();
       out.push([...document.querySelectorAll('#kdl .kdmg>b, #kdl .kdm')].map(x => x.textContent).join(' '));
+      // 이번 달은 맨 위에 한 칸 더(12.2), 아래 목록에도 그대로. 지난해를 볼 땐 없음
+      out.push(!!$('#kdl .kdnow')); const ty = TD().slice(0, 4), tm = TD().slice(5, 7);
+      D.tk5 = { ...D.tk1, date: ty + '-' + tm + '-01' }; D.tk6 = { ...D.tk1, date: ty + '-' + (tm === '01' ? '02' : '01') + '-01' }; delete D.tk2;
+      kdY = ty; render(); const g = $('#kdl').firstChild; out.push(g.querySelector('.kdy b').textContent === '이번 달 · ' + +tm + '월', g.querySelectorAll('.kdr').length, document.querySelectorAll('#kdl .kdr').length);
       kdY = null; setKdc('전체'); return JSON.stringify(out);
     }).catch(e => e.message);
     const kidW = JSON.stringify(['50,000원', false, true, false, '0원', true, true,
-      '2026년1건20,000원', '2025년1건30,000원', '👪 2025년 준 사람별1건30,000원', '50,000원', true, '👪 준 사람별2건50,000원', '2026년1건20,000원/2025년1건30,000원', '2025년', '2월 10일 5월 5일 20일']);
+      '2026년1건20,000원', '2025년1건30,000원', '👪 2025년 준 사람별1건30,000원', '50,000원', true, '👪 준 사람별2건50,000원', '2026년1건20,000원/2025년1건30,000원', '2025년', '2월 10일 5월 5일 20일', false, true, 1, 3]);
     if (kidT === kidW) console.log(`✓ [${label}] 가족통장 총합계·붙여넣기 단추`);
     else fails.push(`[${label}] 가족통장이 다름\n      기대: ${kidW}\n      실제: ${kidT}`);
 
