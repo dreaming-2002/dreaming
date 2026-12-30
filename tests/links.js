@@ -121,6 +121,18 @@ const ROOT = path.join(__dirname, '..');
       is('두 아이가 같은 분께 같은 금액', [add(k1, '할머니'), add(k2, '할머니'), add(k1, '외할머니'), add(k1, '아빠 친척', '작은이모'), add(k2, '아빠 친척', '작은이모')], [1, 1, 1, 1, 1]);
       is('같은 아이면 한 번 물어봄', [add(k1, '할머니'), add(k2, '아빠 친척', '작은 이모')], [2, 2]); is('모두 저장', [kidList(k1).length, kidList(k2).length], [4, 3]);
       const out = () => { openSheet('led'); $('#lt [data-lt=out]').click(); setPk('card'); put('#a', 50000); put('#sp', '예시마트'); setC('식비'); put('#s', '2027-01-04'); return save(); }; is('지출은 예전처럼', [out(), out()], [1, 2]); }
+    // 12.6 가족통장 점검: 이름이 같다고 지출 ↔ 수입이 바뀌지 않음, 고른 분류·보던 달 유지, 고친 내역 다시 붙여넣기, 별도수입이 많은 달의 보고서
+    { const [k1, k2] = KIDS, inn = (to, rel, shop, date, amt, o) => ({ type: 'in', cat: '용돈', amt, to, date, rel, shop, memo: '', card: false, hh: false, ...o });
+      fresh({ t1: inn(k1, '아빠 친척', '작은이모', '2026-05-05', 30000), t2: { type: 'out', cat: '식비', amt: 5000, date: '2026-12-02', shop: '예시식당', memo: '', card: true }, t3: inn(WHO[0], '', '예시식당', '2026-12-05', 5000, { cat: '기타' }), t4: inn(WHO[0], '', '예시회사', '2026-12-20', 3000000, { cat: '급여' }) }); setView('led'); lvw = 's'; render();
+      openSheet('led'); put('#sp', '작은이모'); is('친척에게 준 돈은 지출 그대로', [lt, pkCur()], ['out', 'cash']); put('#sp', '예시회사'); is('월급 주는 곳은 수입으로', lt, 'in'); closeSheet();
+      is('환불 입금이 있어도 가게 분류 기억', guessCat('예시식당'), '식비');
+      kdc = k1; lvw = 'k'; kdY = null; render(); const m0 = ymd(lmo); kidAdd(); put('#c', '경조사'); put('#sp', '예시식당'); is('가게와 이름이 같아도 수입, 고른 분류 그대로', [lt, $('#c').value], ['in', '경조사']); put('#a', 1000); put('#s', '2024-03-01'); save();
+      is('지난 해 것을 넣으면 그 해를 보여 주고 가계부 달은 그대로', [$('#kyt').textContent, ymd(lmo)], ['2024년', m0]); kdY = null;
+      is('준 사람을 고친 내역은 다시 붙여넣어도 빼기', kpParse('[' + whoNm(k1) + ']\n2026-05-05 | 친가 작은 이모 | 30,000 | 어린이날').ok.map(x => !!x.dup), [true]);
+      lvw = 'd'; dper = 'm'; lmo = prs('2026-12-01'); dsv = 'd'; persist('t5', inn(k1, '할머니', '', '2026-12-05', 40000, { why: '생일' })); render(); is('일자별 수입 합계는 별도수입 빼고', $('#dl .cth span').textContent, '지출 · 수입 +' + won(3000000) + ' · 별도수입 +' + won(45000));
+      $('#dq').value = '생일'; rDet(); is('준 이유로 찾으면 준 사람이 보임', [...$$('#dl .item b')].map(e => e.textContent), ['할머니']); dqClear(); dsv = 'c';
+      const S = {}; [k1, k2].forEach((k, j) => { for (let i = 0; i < 15; i++) S['tz' + j + '_' + i] = inn(k, '아빠 친척', '예시' + i, '2027-02-07', 10000 + i) }); fresh(S);
+      const d = document.createElement('div'); d.innerHTML = rpInc('2027-02'); is('별도수입이 많으면 준 사람별로 묶음', [d.querySelectorAll('tbody tr').length, d.querySelector('tfoot td:last-child').textContent, /그 외 4명/.test(d.textContent)], [12, won(300210), true]); lvw = 's'; }
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });

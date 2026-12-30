@@ -63,10 +63,13 @@ const rpTb=(heads,rows,al,tot,cls)=>'<table class="mt'+(cls?' '+cls:'')+'"><thea
 // 12.0(사용자 2026-12-30) 가계 수입(임금+기타)과 별도수입(아이 용돈 등 생활비 합계 밖)을 표 두 개로. 구분은 가계부와 같은 inKind
 const rpSum=a=>a.reduce((s,x)=>s+(x.amt||0),0);
 const rpWho=L=>{const W={},ord=[...WHO,'가족','미지정'];L.forEach(x=>{const w=whoTo(x)||'미지정';(W[w]=W[w]||[]).push(x)});return Object.keys(W).sort((a,b)=>ord.indexOf(a)-ord.indexOf(b)).map(w=>({w,L:W[w],a:rpSum(W[w])}))};
+/* 12.6 별도수입이 많은 달(설날에 두 아이가 여러 분께 받음)은 한 줄씩 쓰면 글씨가 아주 작아지거나 2쪽으로 넘어감 → 12건을 넘으면 준 사람별 한 줄로 */
+function rpOwnW(L){const M=new Map();L.forEach(x=>{const k=gvKey(x);if(!M.has(k))M.set(k,[]);M.get(k).push(x)});const G=[...M.values()].sort((a,b)=>rpSum(b)-rpSum(a)),T=G.length>12?G.slice(0,11):G,R=G.slice(T.length).flat(),row=(n,A)=>[n,rpWho(A).map(x=>rpE(whoNm(x.w))+' '+won(x.a)).join(' · '),A.length+'건','<b>'+won(rpSum(A))+'</b>'];
+ return rpTb(['준 사람','받은 사람별','건수','금액'],T.map(A=>row(rpE(fromOf(A[0])||'–'),A)).concat(R.length?[row('그 외 '+(G.length-T.length)+'명',R)]:[]),['l w','l w','r','r'],['합계','',L.length+'건','<b>'+won(rpSum(L))+'</b>'],'sm inc')}
 function rpInc(ym){const A=inList(ym),own=A.filter(x=>inKind(x)==='own'),hh=A.filter(x=>inKind(x)!=='own'),o=inSum(ym);
  const tb=L=>rpTb(['날짜','받은 사람','준 사람','분류 · 메모','금액'],L.map(x=>[x.date.slice(5).replace('-','.'),rpE(whoNm(whoTo(x))||'–'),rpE(fromOf(x)||'–'),rpE(catX(x))+(x.why?' · '+rpE(x.why):'')+(x.memo?' <span class="mz">'+rpE(x.memo.length>14?x.memo.slice(0,14)+'…':x.memo)+'</span>':''),'<b>'+won(x.amt)+'</b>']),['l','l','l w','l w','r'],['합계','','',L.length+'건','<b>'+won(rpSum(L))+'</b>'],'sm inc');
  return(hh.length?rpSec('','들어온 돈 (수입)',tb(hh)+'<div class="mnote"><b>구분</b> 임금 '+won(o.wage)+' · 기타수입 '+won(o.etc)+'</div>','지출 합계와 별도'):'')
-  +(own.length?rpSec('','별도수입',tb(own)+'<div class="mnote"><b>받은 사람별</b> '+rpWho(own).map(x=>rpE(whoNm(x.w))+' '+won(x.a)).join(' · ')+'</div>','생활비가 아니라 위 수입 합계에 안 넣은 돈'.replace(hh.length?'':'위 ','')):'')}
+  +(own.length?rpSec('','별도수입',(own.length>12?rpOwnW(own):tb(own))+'<div class="mnote"><b>받은 사람별</b> '+rpWho(own).map(x=>rpE(whoNm(x.w))+' '+won(x.a)).join(' · ')+'</div>','생활비가 아니라 위 수입 합계에 안 넣은 돈'.replace(hh.length?'':'위 ','')):'')}
 function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];for(let k=5;k>=0;k--){const q=ymAdd(ym,-k);six.push(!k?m:isTest(q)?rpNone(q):rpData(q))}// v10.80 LIVE0 전 달은 비교에서 뺌
  const pv=six[4],P3=six.slice(2,5).filter(x=>x.use>0),av=k=>P3.length?P3.reduce((a,x)=>a+x[k],0)/P3.length:0,a3=av('use');
  const today=TD(),live=today.slice(0,7)===ym,nD=dim(Y,M-1);
@@ -107,7 +110,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  const big=m.fix.slice().sort((a,b)=>b.a-a.a).slice(0,3);
  const S5=m.fix.length?rpSec('05','고정비 분석',rpTb(['구분','건수','금액','비중'],kRow,['l','r','r','r'],['합계',m.fix.length+'건','<b>'+won(m.fx)+'</b>',pv.fx?rpD(m.fx,pv.fx):'–'],'sm')
   +'<div class="mnote"><b>큰 항목</b> '+big.map(x=>rpE(x.it.nm)+' '+rpMan(x.a)).join(' · ')+(isTest(prevYm(ym))?'':'<br><b>전월 대비</b> '+(chg.length?chg.slice(0,3).join(' · ')+(chg.length>3?' 외 '+(chg.length-3)+'건':''):'신규·종료·금액 변경 없음'))+'</div>',isTest(prevYm(ym))?'':'전월 대비 = 합계 줄'):'';
- const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제 · 카드 고정비는 고정비 분석에'):'')
+ const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm.length>14?c.it.nm.slice(0,14)+'…':c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제 · 카드 고정비는 고정비 분석에'):'')
   +(shR.length?rpSec(m.cards.length?'07':'06','상위 사용처',rpTb(['사용처','건수','금액','비중'],shR.slice(0,5).map(([k,v])=>[rpE(k.length>12?k.slice(0,12)+'…':k),v.n+'건',won(v.a),(v.a/shT*100).toFixed(0)+'%']),['l','r','r','r'],null,'sm'),'세부내역 기준'):'');
  let n=0;const num=h=>h.replace(/<i>(\d\d)?<\/i>/,()=>'<i>'+P(++n)+'</i>');
  const g2=(x,y)=>x&&y?'<div class="mg2 eq">'+x+y+'</div>':(x||y);

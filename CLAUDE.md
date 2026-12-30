@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **12.5** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **12.6** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~)·`tests/settings.js`(설정에서 바꾸는 목록, 11.88~)·`tests/links.js`(이어진 항목 저장, 11.91~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -274,9 +274,12 @@
 - **복지카드대금 입금 = 기타수입(11.98, 사용자 2026-12-30)**: 복지카드로 쓴 돈의 환급. 임금 '복지포인트'로 넣지 말 것. 카드 지출은 지우거나 줄이지 않고 들어온 달의 수입으로만.
 - **월간 보고서는 2026-12부터(11.99, 사용자 2026-12-30)**: 1월 중순 카드 마감이 끝나면 12월 보고서가 첫 정식 보고서로 나옴. 그 달 쓴 돈은 사용금액 기준, 12월에 나간 11월분 카드값은 확인용. 12월 보고서에 '테스트'·⚠ 표시를 다시 넣지 말 것.
 - **같은 수입 내역(12.5, 사용자 2026-12-30 '받는 주체가 다르잖아')**: 직접 입력의 '이미 있어요' 확인은 `ledSame`(js/sheet.js). 수입은 날짜·금액에 받은 사람·준 사람까지 같을 때만 물어봄. 두 딸이 같은 분께 같은 금액을 받는 일이 흔함.
+- **이름이 같다고 지출 ↔ 수입을 바꾸지 말 것(12.6)**: 친척·가게 이름은 양쪽에 다 나옴. 사용처 칸에서 저절로 수입으로 바꾸는 것은 임금 분류로 들어온 곳뿐. 수입 이름의 분류는 `inCatOf`, 가게 분류는 `shopMap`(지출 우선).
+- **세부내역·보고서의 수입 글(12.6)**: 수입 합계엔 별도수입을 넣지 않고 따로 적음(`inTx2`). 보고서 안 작은 그림은 '모든 svg를 칸 너비로' 규칙(css/report.css)에 걸리니 크기를 따로 정할 것.
 - **코드 줄이기는 보류(사용자 2026-12-29)**: 사용자가 말하기 전엔 시작하지 말 것.
 
 ### 사용자 확인 대기
+- 12.6: 오늘 '현금'으로 넣은 돈 중 친척에게 준 것이 수입으로 들어가지 않았는지, 반대로 받은 돈이 지출로 들어가지 않았는지 한 번 볼 것(12.5까지 이름이 같으면 저절로 바뀌었음).
 - 12.3~12.4: '준 사람 이름 | 준 이유' 나란한 칸으로 딸 용돈을 직접 넣기 편한지. 친척 이름 목록은 만들지 않고 사용자가 직접 적음(짐작해서 넣지 말 것).
 - 12.1: 컴퓨터에 켜 둔 화면이 다음 배포 때 5분 안에 저절로 바뀌는지.
 - 12.0: 월간·연간 보고서의 '별도수입' 칸 모양이 괜찮은지.
