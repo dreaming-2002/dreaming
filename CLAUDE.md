@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **12.7** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **12.8** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~)·`tests/settings.js`(설정에서 바꾸는 목록, 11.88~)·`tests/links.js`(이어진 항목 저장, 11.91~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -90,7 +90,7 @@
 - 보험료 통장 자동이체(v11.20): KB 출금 알림 → 보험 고정비 `cf[ym]={d,a,s,b:1}`(b=통장), 금액이 다른 갱신형은 `q:1` → 위쪽 알림에서 확인하면 지워짐. 11.37부터 이 알림(`rInsChgAl`)은 모든 고정비(통장·카드·청주페이, 카드 항목·대출 연동·직접 확인 제외)의 실제 금액 ≠ 그 달 금액이면 '새 금액으로 바꿀까요?'(사용자 2026-12-20: 고정비가 제대로 빠졌는지·가격 인상 확인용). '이번 달만'=`cf.ok`. 별도 항목(관리비·현금·청주페이)은 확인 대상 아님(사용자). 보험사 인식은 `INSCO`(js/cards.js, KB 화면 줄임말도 알아봄, 11.21) — 거래 이름은 `cf.n`, 합산 출금은 합계가 맞는 여러 건을 모두 확인. 거래 이름 뒤 번호는 보험사에 따라 매달 바뀌거나 그대로임. 고정비 쪽은 가입현황 '업체' 또는 이름에 보험사가 있어야 함(없으면 금액이 같을 때만). **11.85**: KB 지로출금 이름이 넓은 숫자+'우'+월뿐인 곳은 `UWOO`로 읽고(앞 번호가 이름표 `cf.n`), 보험사가 같으면 1,000원 이하 차이(`INSSM`)는 확인+물어봄. 갱신 시점 `ins.rm`은 '갱신됐어요'·주기 버튼(`insNewAmt` rn=true)일 때만 저장 — 작은 차이·'새 금액만'은 금액만. **11.87(사용자 2026-12-29: 실비는 갱신 때 크게 오름)**: 금액보다 거래 이름을 먼저 믿음 — 가장 최근 `cf.n`이나 `kw`(보험 '결제 알림 사용처')가 이 보험 하나와만 맞으면 3배까지 확인+갱신인지 물어봄. 이름을 모르면 같은 보험사 갱신형 중에서 고르게 함(`WDASK`, `wdLook`), 고르면 이름을 기억.
 
 ## 4. 핵심 헬퍼 (`js/` — 위치는 §1-1 참고)
-`persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFx, endFxPaid, endFxL, fxStop, fxBack, cySwap, lnToF, lnBase, lnRun, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, prevYm, ymAdd, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
+`persist, by, D, curV, fxFromG, gSyncF, fSyncG, endFxPaid, fxStop, fxBack, cySwap, lnToF, lnBase, lnRun, insDone, insRen, insPe, peFb, insTx, insPh, readIns, insVis, gAmt, prevYm, ymAdd, dueOf(ym,일)=그 달 납부일, nn=이름 비교, TD(), toast, mk, $, $$, lnOpen, lnCalc, setLn, lnYN, openSheet(mod,id), closeSheet, goTo(m,id), lkList, lkPills, lkRender, lkHist, hintify, mpOpen/mpDraw(월 선택 달력), handleInbox/isCardMsg/parseCard/CHANNELS`
 - `openSheet` 저장 핸들러는 `mod`별 분기: sub / fx / ln / cd / vx / car / led / sch.
 - `autoInsLink`, `rInsAl`, `fSyncG`는 `f.ls`(대출/적금 연동 고정비)를 보험으로 오인하지 않도록 `!f.ls` 가드가 있음.
 - `AUTOK` Set = `autoInsLink` 재진입 방지.
@@ -104,7 +104,7 @@
 | 기타 자산 | N | N |
 - 입력창 스위치: `#lnev`(일정 연동), `#lnfx`(가계부 연동), `#lnpd`(납부일).
 - 가계부 반영은 **이번 달부터**(과거 달 출금 기록은 만들지 않음).
-- 가계부 고정비를 고치면 자산·대출의 월 상환액·납부일로 역동기화(`fSyncG`). 자산·대출 삭제/연동 해제 → 고정비는 지난달까지만 남김(`endFxL`), 이번 달 시작분이면 삭제. 고정비 삭제 → 자산·대출은 유지하고 연결만 해제.
+- 가계부 고정비를 고치면 자산·대출의 월 상환액·납부일로 역동기화(`fSyncG`). 자산·대출 삭제/연동 해제 → 고정비는 지난달까지만 남김(`fxStop`), 이번 달 시작분이면 삭제. 고정비 삭제 → 자산·대출은 유지하고 연결만 해제.
 - 일정의 만기일을 일정에서 직접 고쳐도 자산·대출 만기일은 안 바뀜(자산·대출이 기준).
 
 ## 6. 보험(가입현황) 규칙
@@ -280,10 +280,10 @@
 - **체크카드·카드사·이용 기간(12.7, 사용자 2026-12-30)**: 체크카드는 쓴 날 바로 결제. 신용카드 이용 기간은 1일~말일로 고정, 같은 카드사 카드가 여러 장이어도 카드사 합계만 보면 됨 → 카드별로 나누거나 이용 기간 설정을 만들자고 다시 제안하지 말 것.
 - **금액 칸(12.7)**: 새 금액 칸도 `data-money`를 붙이면 만·천·+가 됨. 한글을 적는 중에 칸 내용을 바꾸면 휴대폰에서 글자가 깨지므로 `input`에서 다시 쓰지 말 것.
 - **세부내역·보고서의 수입 글(12.6)**: 수입 합계엔 별도수입을 넣지 않고 따로 적음(`inTx2`). 보고서 안 작은 그림은 '모든 svg를 칸 너비로' 규칙(css/report.css)에 걸리니 크기를 따로 정할 것.
-- **코드 줄이기는 보류(사용자 2026-12-29)**: 사용자가 말하기 전엔 시작하지 말 것.
+- **코드 줄이기(12.8, 사용자 2026-12-30 '아무 영향 없이 줄일 수 있는 부분만')**: 한 번도 안 쓰이는 것만 뺌(738KB → 719KB). 남은 것은 모두 쓰이고 똑같이 되풀이되는 코드는 1%가 안 됨 → 먼저 또 줄이자고 하지 말 것. 안 쓰는 것처럼 보여도 남길 것: css `p-*`·`spd*`(글자를 이어 붙여 씀), `IR0`·`irKeep`, `unk*`, `MIG[4]`, `meta/inbox`의 `on`·`on2`, `kp*`, `#cimg` 모양(차 사진). 새로 뺄 때는 전후 화면을 도구로 비교할 것(프로젝트 파일 audit-tools/slim-1231/).
 
 ### 사용자 확인 대기
-- 12.7: 체크카드의 실제 알림 글은 못 봄(글에 '체크'가 있다고 가정, 없으면 신용카드로 들어감 → 입력창 스위치로 바꾸고 원문 받기). 휴대폰에서 만·천·+ 단추 위치가 편한지, 휴지통 되돌리기가 두 폰에서 되는지.
+- 12.7: 휴대폰에서 만·천·+ 단추 위치가 편한지, 휴지통 되돌리기가 두 폰에서 되는지. 체크카드는 지금 없어서 안 씀(사용자 2026-12-30) — 알림 원문을 달라고 하지 말 것. 생기면 글에 '체크'가 있어야 알아봄.
 - 12.6: 오늘 '현금'으로 넣은 돈 중 친척에게 준 것이 수입으로 들어가지 않았는지, 반대로 받은 돈이 지출로 들어가지 않았는지 한 번 볼 것(12.5까지 이름이 같으면 저절로 바뀌었음).
 - 12.3~12.4: '준 사람 이름 | 준 이유' 나란한 칸으로 딸 용돈을 직접 넣기 편한지. 친척 이름 목록은 만들지 않고 사용자가 직접 적음(짐작해서 넣지 말 것).
 - 12.1: 컴퓨터에 켜 둔 화면이 다음 배포 때 5분 안에 저절로 바뀌는지.

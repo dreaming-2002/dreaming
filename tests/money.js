@@ -378,8 +378,11 @@ async function check(months) {
   await page.addInitScript({ path: path.join(ROOT, 'stub.js') });
   await page.addInitScript(fakeStore);
   await page.goto('file://' + path.join(ROOT, 'index.html'));
-  await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded && inbCfg.on.push, null, { timeout: 15000 }); // 문자 받는 설정까지 읽은 뒤
+  await page.waitForFunction(() => typeof loaded !== 'undefined' && loaded && inbLd, null, { timeout: 15000 }); // 문자 받는 설정까지 읽은 뒤
   const { ok, bad } = await page.evaluate(check, MONTHS);
+  // 12.8 해가 바뀌는 밤, 시계가 조금 늦은 기기
+  await page.clock.setFixedTime(new Date('2026-12-31T23:59:30+09:00'));
+  const ny = await page.evaluate(() => [mdDt(1, 1), mdDt(12, 31), mdDt(1, 2)].join()); (ny === '2027-01-01,2026-12-31,2026-01-02' ? ok : bad).push("12/31 밤에 온 '1/1' 알림은 새해로" + (ny.startsWith('2027') ? '' : ' → ' + ny));
   await browser.close();
   ok.forEach(x => console.log('✓ ' + x));
   if (bad.length) { console.error('\n✗ 돈 계산이 틀림'); bad.forEach(x => console.error('  - ' + x)); process.exit(1); }

@@ -1,5 +1,4 @@
 /* 차계부 탭(정비 기록·소모품 주기·차량 사진) */
-let TC={'엔진오일':'#D97706','미션오일':'#DC2626','브레이크오일':'#7C3AED','타이어':'#2563EB','브레이크패드':'#0891B2','구동벨트':'#16A34A','점화플러그·코일':'#DB2777','기타':'#64748B'};
 const CAR={'소나타':'<svg viewBox="0 0 220 90"><path d="M12 66V60C12 55 16 52 24 51L52 46C62 37 74 29 94 27H132C150 27 164 38 176 46L200 51C207 53 210 57 210 63V66Z" fill="#F4F7FF"/><path d="M71 44C79 36 89 31 99 31H128C140 31 150 39 158 46Z" fill="#7FA6E6"/><path d="M99 31V45M128 31V45" stroke="#F4F7FF" stroke-width="3"/><path d="M200 53L209 55V60L199 58Z" fill="#FFD65A"/><path d="M12 57L19 55V60L12 61Z" fill="#E5484D"/><circle cx="56" cy="67" r="13" fill="#141B30"/><circle cx="56" cy="67" r="6.5" fill="#C9D3EA"/><circle cx="166" cy="67" r="13" fill="#141B30"/><circle cx="166" cy="67" r="6.5" fill="#C9D3EA"/></svg>','i30':'<svg viewBox="0 0 220 90"><path d="M12 66V58C12 54 16 52 24 51L50 47C58 36 70 28 90 27H138C152 27 160 35 166 46L198 51C206 53 210 57 210 63V66Z" fill="#F4F7FF"/><path d="M62 45C68 36 78 31 91 31H136C146 31 152 37 158 46Z" fill="#7FA6E6"/><path d="M114 31V45" stroke="#F4F7FF" stroke-width="3"/><path d="M198 53L209 55V60L197 58Z" fill="#FFD65A"/><path d="M12 56L19 54V60L12 61Z" fill="#E5484D"/><circle cx="54" cy="67" r="13" fill="#141B30"/><circle cx="54" cy="67" r="6.5" fill="#C9D3EA"/><circle cx="164" cy="67" r="13" fill="#141B30"/><circle cx="164" cy="67" r="6.5" fill="#C9D3EA"/></svg>','투싼':'<svg viewBox="0 0 220 90"><path d="M12 70V52C12 46 16 43 22 42L46 40L58 25C62 21 66 20 72 20H150C158 20 162 23 166 29L174 42L198 47C206 49 210 53 210 59V70Z" fill="#F4F7FF"/><path d="M66 38L73 26H148C152 26 155 28 158 32L164 38Z" fill="#7FA6E6"/><path d="M110 26V38" stroke="#F4F7FF" stroke-width="3"/><path d="M72 17H150" stroke="#C9D3EA" stroke-width="3"/><path d="M199 50L209 52V58L198 56Z" fill="#FFD65A"/><path d="M12 54L19 52V59L12 60Z" fill="#E5484D"/><circle cx="58" cy="71" r="14" fill="#141B30"/><circle cx="58" cy="71" r="7" fill="#C9D3EA"/><circle cx="166" cy="71" r="14" fill="#141B30"/><circle cx="166" cy="71" r="7" fill="#C9D3EA"/></svg>'};
 /* 11.56 정비 품목 아이콘(파란 선 그림, 없는 품목은 렌치). 품목마다 다른 색은 쓰지 않음 — 색은 시기 표시에만: 지남 빨강 / 곧(1,000km·30일 이내) 주황 / 여유 파랑 */
 const CARI={'엔진오일':'<path d="M12 3s6 7 6 11.5a6 6 0 0 1-12 0C6 10 12 3 12 3z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
@@ -20,14 +19,13 @@ const carSoon=x=>(x.rem!=null&&x.rem<=1000)||(x.dr!=null&&x.dr<=30);
 /* car */
 let TAGS=['엔진오일','미션오일','브레이크오일','타이어','브레이크패드','구동벨트','점화플러그·코일','기타'];
 let REF={'엔진오일':10000,'미션오일':60000,'브레이크오일':50000,'타이어':60000,'브레이크패드':50000,'구동벨트':100000,'점화플러그·코일':100000};
-const TAGS0=TAGS.slice(),TC0={...TC},REF0={...REF},MO0={'엔진오일':12,'브레이크오일':24};
+const TAGS0=TAGS.slice(),REF0={...REF},MO0={'엔진오일':12,'브레이크오일':24};
 let MO={...MO0},HID=[];
-const TPAL=['#0EA5E9','#14B8A6','#F97316','#A855F7','#EC4899','#84CC16','#EAB308','#06B6D4','#F43F5E'];
 const TPRE=[{n:'와이퍼',km:0,mo:12},{n:'배터리',km:0,mo:48},{n:'에어컨필터',km:15000,mo:12},{n:'엔진 에어필터',km:20000,mo:12},{n:'냉각수',km:40000,mo:24},{n:'타이어 위치교환',km:10000,mo:6},{n:'휠 얼라인먼트',km:20000,mo:0},{n:'연료필터',km:40000,mo:0}];
 const addMo=(d,n)=>{const[a,b,c]=d.split('-').map(Number);return ymd(new Date(a,b-1+n,Math.min(c,new Date(a,b+n,0).getDate())))};
 function applyCfg(){const c=D['zCfg']||{},it=c.items||[],ov=c.ov||{};
  TAGS=TAGS0.filter(t=>t!=='기타').concat(it.map(x=>x.n).filter(n=>!TAGS0.includes(n)),['기타']);
- TC={...TC0};REF={...REF0};MO={...MO0};it.forEach(x=>{TC[x.n]=x.c;REF[x.n]=x.km||0;MO[x.n]=x.mo||0});
+ REF={...REF0};MO={...MO0};it.forEach(x=>{REF[x.n]=x.km||0;MO[x.n]=x.mo||0});
  Object.keys(ov).forEach(t=>{if(ov[t].km!=null)REF[t]=ov[t].km;if(ov[t].mo!=null)MO[t]=ov[t].mo});HID=c.hid||[]}
 /* 11.70 직접 정한 km 주기인지: 정했으면 기록 평균보다 먼저 씀(사용자가 고친 값이 안 쓰이던 것). k=km 칸을 직접 고침 표시.
    k가 없는 예전 자료는 개월만 고쳐도 km가 함께 저장됐으므로 기본값·추천값과 다를 때만 직접 정한 것으로 봄 */
@@ -43,10 +41,10 @@ function rTgm(){const L=$('#tgl');if(!L)return;L.innerHTML='';const c=cfgGet(),a
   k.oninput=()=>{k.dataset.e='1'};k.onchange=()=>sv(true);k.onblur=()=>{if(k.dataset.e)sv(true)};m.onchange=()=>sv(kmOwn(t));// 보이는 숫자를 그대로 다시 적어도(change가 안 옴) 직접 정한 것으로
   b.onclick=()=>{const cc=cfgGet();if(isC)cc.items=cc.items.filter(y=>y.n!==t);else if(hid)cc.hid=cc.hid.filter(y=>y!==t);else cc.hid.push(t);tgSave(cc)};
   const ku=mk('span','tgu','km'),mu=mk('span','tgu','개월');r.append(nm,k,ku,m,mu,b);L.appendChild(r)});
- const pr=mk('div','pre');pr.style.marginTop='10px';TPRE.filter(p=>!TAGS.includes(p.n)).forEach(p=>{const b=mk('button','','+ '+p.n);b.onclick=()=>{const cc=cfgGet();cc.items.push({n:p.n,km:p.km,mo:p.mo,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc)};pr.appendChild(b)});
+ const pr=mk('div','pre');pr.style.marginTop='10px';TPRE.filter(p=>!TAGS.includes(p.n)).forEach(p=>{const b=mk('button','','+ '+p.n);b.onclick=()=>{const cc=cfgGet();cc.items.push({...p});tgSave(cc)};pr.appendChild(b)});
  if(pr.children.length){L.appendChild(mk('div','tag','추천 항목 (누르면 바로 추가)'));L.appendChild(pr)}
  const ad=mk('div','tgrow'),n=mk('input'),k=mk('input'),m=mk('input'),b=mk('button','','추가');n.placeholder='새 항목';n.maxLength=20;k.type='text';k.inputMode='numeric';k.placeholder='km';m.type='text';m.inputMode='numeric';m.placeholder='개월';
- b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0,c:TPAL[cc.items.length%TPAL.length]});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
+ b.onclick=()=>{const nm=n.value.trim();if(!nm){n.focus();return}if(TAGS.includes(nm)){toast('이미 있는 항목이에요.');return}const cc=cfgGet();cc.items.push({n:nm,km:parseInt(k.value.replace(/[^\d]/g,''))||0,mo:parseInt(m.value)||0});tgSave(cc);toast(nm+' 항목을 추가했어요.')};
  n.style.flex='2';ad.append(n,k,mk('span','tgu','km'),m,mk('span','tgu','개월'),b);L.appendChild(mk('div','tag','직접 추가'));L.appendChild(ad)}
 const VID={'소나타':'vS','i30':'vI','투싼':'vT'};
 /* 차량 관리 (v11.2): zCfg.cars=[{k,nm,s,h}] — k=기록(c.veh)에 저장되는 값(옛 차 3대는 이름 그대로, 새 차는 'n…'), nm=보이는 이름(바꿔도 기록은 안 고침), s=그림(CAR 키), h=보관(차 선택에서만 숨김). 주행거리 문서 vidOf, 사진 photoId */
@@ -84,8 +82,7 @@ function dotVis(){const on=[...$$('#tg .on')].some(b=>b.textContent==='타이어
 const sd2=d=>d.slice(2).replace(/-/g,'.');
 function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=mk('button',x.k===cvh?'on':'',x.nm||x.k);b.onclick=()=>{cvh=x.k;hf='전체';render()};return b}));
  const L=by('c').map(i=>({id:i,...D[i]})).filter(x=>x.veh===cvh).sort((a,b)=>(a.km||0)-(b.km||0)||(a.date<b.date?-1:1));
- const ov=D[vidOf(cvh)],hv=ov&&ov.km>0,kd=L.filter(x=>x.date&&x.km>0).map(x=>({date:x.date,km:x.km}));if(hv)kd.push({date:ov.date,km:ov.km});kd.sort((a,b)=>a.date<b.date?-1:1);let pd=0,est=0;
- const mxk=Math.max(0,...L.map(x=>x.km||0));est=hv?Math.max(ov.km,mxk):mxk;
+ const ov=D[vidOf(cvh)],hv=ov&&ov.km>0,mxk=Math.max(0,...L.map(x=>x.km||0)),est=hv?Math.max(ov.km,mxk):mxk;
  const dl=L.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=dl[dl.length-1];
  $('#cm').innerHTML=est?fm(est)+'<i>km</i>':'-';$('#cvl').textContent=hv?'현재 주행거리 · 직접 입력':est?'마지막 정비 기록 기준 · 지금 주행거리는 ＋추가에서':'지금 주행거리는 ＋추가 → 🚗 주행거리';
  $('#ce').textContent=ld?sd2(ld.date):'-';$('#cd').textContent=hv?' · 입력 '+sd2(ov.date)+' ('+dd(TD(),ov.date)+'일 전)':'';$('#ck').textContent=L.length+'건';
@@ -93,7 +90,7 @@ function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=m
  const R=[];TAGS.filter(t=>t!=='기타'&&!HID.includes(t)).forEach(t=>{const H=L.filter(x=>(x.items||[]).includes(t)&&(x.km>0||x.date));if(!H.length)return;
   const HK=H.filter(x=>x.km>0),lk=HK.length?HK[HK.length-1]:null,set=kmOwn(t),avg=!set&&HK.length>1,own=set||avg,iv=avg?(lk.km-HK[0].km)/(HK.length-1):(REF[t]||0),nk=lk&&iv>0?lk.km+iv:null,rem=nk!=null&&est?nk-est:null;
   const HD=H.filter(x=>x.date).sort((a,b)=>a.date<b.date?-1:1),ld=HD.length?HD[HD.length-1]:null,mo=MO[t]||0,nd=mo>0&&ld?addMo(ld.date,mo):null,dr=nd?dd(nd,TD()):null;
-  if(nk==null&&nd==null)return;const kd=rem!=null?rem/(pd>0?pd:40):null,sc=Math.min(kd==null?1e9:kd,dr==null?1e9:dr);
+  if(nk==null&&nd==null)return;const sc=Math.min(rem==null?1e9:rem/40,dr==null?1e9:dr);// 하루 40km로 보고 가까운 것부터
   R.push({t,last:lk||ld,ld,lk,own,avg,iv,nk,rem,mo,nd,dr,sc})});
  R.sort((a,b)=>a.sc-b.sc);
  const TD2=L.filter(x=>x.dot&&dotInfo(x.dot)).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1).pop();
@@ -101,10 +98,9 @@ function rCar2(){carFix();$('#vs').replaceChildren(...carAct().map(x=>{const b=m
  const tR=R.some(x=>x.t==='타이어');
  if(TD2&&!tR){const i=dotInfo(TD2.dot),old=i.mo>=60,k=tile('var(--acc)',()=>openSheet('car',TD2.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row','nost','cpt');if(old)k.classList.add('late');k.append(carIc('타이어'),LB,RB);LB.appendChild(mk('div','tn','타이어 연식'));LB.appendChild(mk('small','','DOT '+TD2.dot+' · '+i.ym+' 제조'));RB.appendChild(mk('div','tbig'+(old?' late':''),i.age+' 지남'));if(old)RB.appendChild(mk('small','late','5년 넘음 · 점검 권장'));cg.appendChild(k)}
  R.forEach(x=>{const kmTxt=x.rem==null?null:x.rem<=0?fm(-x.rem)+'km 지남':fm(x.rem)+'km 남음',dTxt=x.dr==null?null:x.dr<=0?(x.dr===0?'오늘까지':(-x.dr)+'일 지남'):x.dr>=60?'약 '+Math.round(x.dr/30)+'개월 남음':x.dr+'일 남음';
-  const kd=x.rem!=null?x.rem/(pd>0?pd:40):1e9,useD=dTxt!=null&&(kmTxt==null||x.dr<kd),late=(x.rem!=null&&x.rem<=0)||(x.dr!=null&&x.dr<=0),k=tile('var(--acc)'),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row','nost','cpt');if(late||carSoon(x))k.classList.add(late?'late':'soon');k.append(carIc(x.t),LB,RB);LB.appendChild(mk('div','tn',x.t));
+  const useD=dTxt!=null&&(kmTxt==null||x.dr<x.rem/40),late=(x.rem!=null&&x.rem<=0)||(x.dr!=null&&x.dr<=0),k=tile('var(--acc)'),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row','nost','cpt');if(late||carSoon(x))k.classList.add(late?'late':'soon');k.append(carIc(x.t),LB,RB);LB.appendChild(mk('div','tn',x.t));
   RB.appendChild(mk('div','tbig'+(late?' late':''),useD?dTxt:(kmTxt||('다음 '+fm(x.nk)+'km'))));
   const sub=useD?kmTxt:dTxt;if(sub)RB.appendChild(mk('small','',sub));
-  if(!useD&&x.rem!=null&&x.rem>0&&pd>0){const d=new Date();d.setDate(d.getDate()+Math.round(x.rem/pd));RB.appendChild(mk('small','','예상 '+d.getFullYear()+'.'+(d.getMonth()+1)))}
   LB.appendChild(mk('small','','마지막 '+(x.lk?fm(x.lk.km)+'km':'')+(x.ld?(x.lk?' ':'')+'('+sd2(x.ld.date)+')':'')));
   LB.appendChild(mk('small','','주기 '+(x.iv>0?(x.avg?'평균 ':'')+fm(x.iv)+'km':'')+(x.iv>0&&x.mo>0?' · ':'')+(x.mo>0?x.mo+'개월':'')+(x.own?'':' (참고값)')));
   if(x.t==='타이어'&&TD2){const i=dotInfo(TD2.dot),old=i.mo>=60;LB.appendChild(mk('small',old?'late':'','타이어 제조 '+i.age+(old?' · 점검 권장':' 지남')))}cg.appendChild(k)});C.appendChild(cg);rTgm();

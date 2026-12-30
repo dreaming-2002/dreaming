@@ -12,7 +12,7 @@ const coNm=k=>(CARDCO.find(c=>c.k===k)||{}).nm||'';
 const coDef=k=>(CARDCO.find(c=>c.k===k)||{}).d||14;
 const itCo=it=>it.co||coKey(it.nm);
 // 카드 이름이 없는 문자는 KB(예전부터), 11.70 '[예시카드]'처럼 모르는 카드 이름이 적혀 있으면 '모름'
-const smsCo=t=>/삼성/.test(t||'')?'ss':/\[[^\]\n]{1,14}카드\s*\]/.test(unInvS(t))?'':'kb';
+const smsCo=t=>/삼성/.test(t||'')?'ss':/\[[^\]\n]{1,14}카드\s*\]/.test(unInv(t))?'':'kb';
 const txCo=t=>t.cn||coKey(t.raw)||(t.src==='sms'?smsCo(t.raw):t.src==='kakao'?'ss':'');
 const bmOf=t=>t.bm||t.date.slice(0,7);
 const cActS=(c,m)=>m>=c.st&&(!c.en||m<=c.en);
@@ -41,7 +41,7 @@ const bnumOf=()=>(D['zCfg']||{}).bnum||{};
 function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s)||/승인|취소/.test(s.replace(/결제\s*예정/g,'')))return null;
  // 11.1 '결제 12:30'처럼 시각이 있는 건 결제 알림(체크카드 등) — 명세서·대금·예정·청구 말이 있을 때만 결제예정으로
  if(/\d{1,2}:\d{2}/.test(s)&&!/명세서|카드\s*대금|결제\s*예정|청구|출금\s*예정|납부\s*하실/.test(s))return null;
- if(typeof adHard==='function'&&(adHard(s)||adSoft(s)))return null;
+ if(adHard(s)||adSoft(s))return null;
  const i=s.search(BILL_RE),am=s.slice(i).match(/([\d,]{2,})\s*원/)||s.match(/([\d,]{2,})\s*원/);if(!am)return null;const amt=Math.round(+am[1].replace(/,/g,''));if(!(amt>=0))return null;
  let co=coKey(s);if(!co){const dg=digits(s),bn=bnumOf();for(const k in bn){const w=String(bn[k]||'').trim(),n=digits(w);if(n.length>=7?dg.includes(n):w&&s.includes(w)){co=k;break}}}
  const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1;let mo=0;
@@ -54,8 +54,8 @@ function parseBill(t){const s=String(t||'').replace(/\r/g,'');if(!BILL_RE.test(s
  return{amt,co,ym:y+'-'+P(mo),...(wd?{wd}:{}),who}}
 // 11.26 같은 카드사 결제예정 문자라도 글이 다르면(나·배우자 각자 카드, 받는 사람 이름이 다름) 따로 저장해 합침, 글이 똑같으면(가족카드처럼 두 폰에 같은 문자) 한 번만
 // (사용자 2026-12-20: 삼성카드 알림서비스 300원+300원=600원). 키 = 받는 사람('홍*동#' — 붙여넣기처럼 제목이 빠져도 같은 사람이면 한 건), 이름이 없으면 글 지문('#…')
-function billKey(s){const w=billWho(s);if(w)return w+'#';const t=unInvS(s).replace(/\[?Web발신\]?/gi,'').replace(/\s+/g,'');let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return '#'+h.toString(36)}
-const unInvS=s=>typeof unInv==='function'?unInv(s):s,billLb=(k,i)=>k.split('#')[0]||'문자'+(i+1);
+function billKey(s){const w=billWho(s);if(w)return w+'#';const t=unInv(s).replace(/\[?Web발신\]?/gi,'').replace(/\s+/g,'');let h=5381;for(let i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return '#'+h.toString(36)}
+const billLb=(k,i)=>k.split('#')[0]||'문자'+(i+1);
 function billWho(s){const m=String(s).match(/([가-힣]{1,2}[*＊]+[가-힣]{0,2}|[가-힣]{2,4})\s*님/);return m&&!/고객|회원|카드/.test(m[1])?m[1].replace(/＊/g,'*'):''}
 // 결제예정 문자를 그 카드 항목의 그 달 청구액으로 저장 (쓰기 1번)
 function applyBill(r){const L=by('f').filter(i=>D[i].g==='card'&&cPayS(D[i],r.ym)).sort(cByM(r.ym)),id=r.co?L.find(i=>itCo(D[i])===r.co):(L.length===1?L[0]:'');
@@ -115,7 +115,7 @@ function clAuto(c,id,ym){if(!billCmp(ym)||clOf(c,ym))return c;const b=billOf({id
 // 마감할 카드: 통장 출금(wd)이 있으면 바로, 결제예정 문자만 있으면 결제월 19일부터(now=false면 문자도)
 function clRows(ym,wdOnly){const L=[];if(!billCmp(ym))return L;by('f').forEach(i=>{const c=D[i];if(c.g!=='card'||!cPayS(c,ym)||clOf(c,ym))return;const b=billOf({id:i,...c},ym);if(!b||b.src==='직접 입력'||b.ok||(wdOnly&&!b.wd))return;const df=b.a-expOf({id:i,...c},ym);if(billOff(df))L.push({i,c,b,df})});return L}
 // 마감 고르기: 청구할인(차액 전부 '카드할인') / 다른 이유(보정 금액 직접, 사용에 더할 ±금액) — 알림·입력창 같이 씀
-function clPick(i,ym,b,df,done){const W=mk('div','clp'),pk=mk('div','pk'),ex=b.a-df,o=clOf(D[i],ym);
+function clPick(i,ym,b,df,done){const W=mk('div','clp'),pk=mk('div','pk'),o=clOf(D[i],ym);
  const bb=mk('button',!o||o.w!=='etc'&&o.k!=='t'?'rec':''),be=mk('button',o&&o.w==='etc'?'rec':'');
  bb.append(df<0?'청구할인':'연회비·이자 등',mk('small','',"사용에 '"+(df<0?'카드할인':'연회비·이자 등')+"' "+(df<0?'−':'+')+won(Math.abs(df))));be.append('다른 이유',mk('small','','보정 금액 직접 입력'));
  const ir=mk('div','sinp clin hide'),inp=document.createElement('input');inp.type='text';inp.inputMode='numeric';inp.placeholder='예: -12000 (할인은 −)';inp.value=o&&o.a!=null?String(o.a):String(df);const sv=mk('button','','저장');ir.append(inp,sv);
@@ -242,16 +242,13 @@ const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.am
 const IR0={t:60000,o:200000,b:300000,g:1000000},IR=()=>({...IR0,...((D['zCfg']||{}).ir||{})});
 function irKeep(){if(!verOld()&&!(D['zCfg']||{}).ir)persist('zCfg',{...(D['zCfg']||{}),ir:{...IR0}})}
 function holiNear(ds){const t=prs(ds),y=+ds.slice(0,4);return[[y,1,1],[y,8,15],[y+1,1,1]].some(a=>{const h=lun2sol(...a);if(!h)return false;const g=(prs(h)-t)/864e5;return g>=0&&g<=IW.h})}// 11.89 설·추석은 음력 표로 계산(2070년까지)
-function salRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat==='급여'&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
-// v10.67 최근 초과근무수당 3건 가운데 값 → 12·1월 월초/월말에 그보다 2배 넘게 큰 입금은 소급분으로 봄
-function otRef(w){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat==='초과근무수당'&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
-function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,ds=String(dp.date||TD()),d=+ds.slice(8,10),mo=+ds.slice(5,7),S=salRef(r&&r.w),R=IR(),big=S?a>=S*0.3:a>=R.g,W=IW,edge=d<=W.ob||d>=W.oa;
+/* 그곳에서 들어온 그 분류의 최근 3건 가운데 값: 급여=기준 월급, 초과근무수당=12·1월 월초/월말에 그보다 2배 넘게 큰 입금은 소급분으로 봄(v10.67) */
+function incMid(w,cat){const L=by('t').map(i=>D[i]).filter(x=>x.type==='in'&&x.cat===cat&&(!w||String(x.shop||'').toUpperCase().includes(String(w).toUpperCase()))).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3).map(x=>x.amt||0).sort((a,b)=>a-b);return L.length?L[Math.floor(L.length/2)]:0}
+function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;const a=dp.amt||0,ds=String(dp.date||TD()),d=+ds.slice(8,10),mo=+ds.slice(5,7),S=incMid(r&&r.w,'급여'),R=IR(),big=S?a>=S*0.3:a>=R.g,W=IW,edge=d<=W.ob||d>=W.oa;
  if(a<=R.t)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=W.a&&d<=W.b)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&W.p.includes(mo))return '평가급';
- if(a>=R.b&&W.s.includes(mo)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=R.o&&edge)return '초과근무수당';if(a>=R.b&&W.s.includes(mo)){const O=otRef(r&&r.w);if(mo===W.s[0]&&O&&a<=O*2)return '기타';return '소급분'}return '기타'}// 11.47 12월 중순에 평소 초과수당만 한 돈은 사전정산일 수 있어 물어봄
+ if(a>=R.b&&W.s.includes(mo)&&edge){const O=incMid(r&&r.w,'초과근무수당');if(O&&a>O*2)return '소급분'}if(a>=R.o&&edge)return '초과근무수당';if(a>=R.b&&W.s.includes(mo)){const O=incMid(r&&r.w,'초과근무수당');if(mo===W.s[0]&&O&&a<=O*2)return '기타';return '소급분'}return '기타'}// 11.47 12월 중순에 평소 초과수당만 한 돈은 사전정산일 수 있어 물어봄
 function depDoc(dp,c,ask,to){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:to||toDef(c)};if(o.cat==='기타'){if(!ask&&isWelf(dp))o.hh=true;else o.ic=true}if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
-// 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
-// 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 /* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
 const TXFIX=new Set();
 /* 잘못 들어간 사용처: 카드 이름만, 또는 11.41 '- 승인일시: …' 같은 항목 줄(신한카드 새 문자 형식) */
@@ -263,12 +260,14 @@ function fixCardTx(){if(!loaded||verOld())return;by('t').forEach(i=>{const x=D[i
   const ok0=y.cat&&y.cat!=='의료'&&y.cat!=='미분류',u={shop:r.shop,fx2:APP_VERSION};if(!ok0)u.cat=guessCat(r.shop)||'미분류';else if(CLBL.test(unInv(y.shop))){const g=guessCat(r.shop);if(g)u.cat=g}// 11.41 항목 줄 사용처로 잡힌 분류는 새 사용처로 다시(못 고르면 그대로)
  tx.update(ref,u);return true})
  .then(ok=>{if(ok)toast('📩 '+r.shop+' '+won(x.amt)+' · 사용처를 원문대로 고쳤어요')}).catch(()=>{})})}
+// 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 function rOldTxAl(){fixCardTx();if(!loaded||(view!=='led'&&view!=='sch'))return;const lim=ymd(new Date(Date.now()-60*864e5));const L=by('t').filter(i=>{const x=D[i];return x.auto&&x.type==='out'&&x.date>=lim&&badShop(x.shop)&&!(x.raw&&!TXFIX.has(i))});if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','⚠️ 사용처가 카드 이름으로 들어간 내역 '+L.length+'건 · 사용처를 고쳐 주세요'));w.appendChild(mk('div','tag','알림 원문이 남아 있지 않아 자동으로 고치지 못했어요. 눌러서 사용처를 바꿔 주세요.'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')+' · '+(x.shop||'')+' · '+catX(x)));const bt=mk('button','','고치기');bt.onclick=()=>openSheet('led',i);r.append(s,bt);w.appendChild(r)});$('#alerts').appendChild(w)}
 /* 11.75 날짜가 없는 내역(망가진 자료): 어느 달 합계에도 안 들어가므로 알려 주고 고치게 함 */
 function rNoDtAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>!D[i].date);if(!L.length)return;const w=mk('div','alert');w.appendChild(mk('b','','📅 날짜가 없는 내역 '+L.length+'건 · 날짜를 넣어 주세요'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||catX(x)||'내역')+' '+won(x.amt)),b=mk('button','','고치기');s.appendChild(mk('small','','날짜를 넣기 전에는 합계에 안 들어가요'));b.onclick=()=>openSheet('led',i);r.append(s,b);w.appendChild(r)});$('#alerts').appendChild(w)}
+// 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||'입금')+' '+won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')));const sel=mk('select');sel.style.width='auto';
@@ -281,7 +280,6 @@ function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList()
   put(K,[['급여',catNm('급여','in')+' (나눔)'],['=급여','늘 '+catNm('급여','in')],...LCV.in.filter(c=>c!=='급여').map(c=>[c,catNm(c,'in')])],v);if(!K.value)K.value='급여';K.onchange=rInc;const dt=toDef(K.value);put(T,[['',whoNm(dt)+' 수입'],...W.filter(([k])=>k!==dt).map(([k,t])=>[k,t+' 수입'])],tv);if(T.selectedIndex<0)T.value='';put(B,W,BTO);B.onchange=()=>cfgSet({bto:B.value},'앞으로 은행 입금은 '+whoNm(B.value)+' 수입으로 넣어요.')}
  {const n=$('#inir');if(n)n.textContent=(D['zCfg']||{}).ir?'✓ 금액 기준이 우리 집 앱 자료에 저장돼 있어요.':'금액 기준을 앱 자료로 옮기는 중이에요.'}}
 $('#inca').onclick=()=>{const w=$('#incn').value.trim(),cv=$('#incc').value||'급여',fix=cv==='=급여',c=fix?'급여':cv,to=$('#incw').value;if(!w){$('#incn').focus();return}if(incList().some(r=>r.w.toUpperCase()===w.toUpperCase())){toast('이미 있어요.');return}incSave([...incList(),{w,c,...(fix?{fix:1}:{}),...(to?{to}:{})}]);$('#incn').value='';toast(w+' 입금은 '+catNm(c,'in')+'(으)로 넣어요.')};
-// 가계부 맨 위: 그 달 들어온 돈과 남는 돈(들어온 돈 − 결제금액)
 /* 11.20 보험료 통장 자동이체(KB스타뱅킹 출금 알림) → 가계부 보험 고정비에 '✓ 결제 확인'(cf[YYYY-MM], b:1=통장). 새 지출로는 안 넣음.
    알림엔 'OO화재 1101'처럼 보험사 + 매달 바뀌는 숫자가 붙음(사용자 2026-12-20) → 숫자는 무시하고 보험사 이름 + 금액으로 짝을 찾음.
    비갱신형=금액이 같아야, 갱신형(실비 등)=±10%(갱신 달이면 ±30%) 안이면 그 보험으로 넣고 금액이 다르면 q:1 → 위쪽 알림에서 한 번 물어봄.
@@ -316,8 +314,8 @@ function parseWdr(t){const s=wN(t).replace(/\r/g,'').replace(/입출금/g,'');if
 // 지난달까지 이 보험에 들어온 거래 이름('보험사통합001'처럼 매달 같은 번호면 금액이 같은 보험끼리 구분에 씀)
 const insLastN=id=>{const c=(D[id]||{}).cf||{},k=Object.keys(c).filter(m=>c[m]&&c[m].n).sort().pop();return k?c[k].n:''};
 // 짝 찾기: 앞뒤 달의 보험 고정비 중 납부일 ±10일, 아직 확인 안 된 것
-function insHitW(w,date){if(!w||!(w.amt>0)||!w.co.length)return null;const ym0=date.slice(0,7),due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
- [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>fxList(ym).forEach(({it,v})=>{if(it.g!=='ins'||it.ls||pcOf(it,ym)||lpOf(it,ym))return;const g=Math.abs(dd(date,due(ym,v.d)));if(g<=10)C.push({id:it.id,x:D[it.id],a:v.a,d:v.d,ym,gap:g})}));
+function insHitW(w,date){if(!w||!(w.amt>0)||!w.co.length)return null;const ym0=date.slice(0,7),C=[];
+ [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>fxList(ym).forEach(({it,v})=>{if(it.g!=='ins'||it.ls||pcOf(it,ym)||lpOf(it,ym))return;const g=Math.abs(dd(date,dueOf(ym,v.d)));if(g<=10)C.push({id:it.id,x:D[it.id],a:v.a,d:v.d,ym,gap:g})}));
  const K=C.filter(o=>fxCoK(o.x).some(k=>w.co.includes(k))),U=C.filter(o=>!fxCoK(o.x).length&&(k=>k==='ins'||k==='etc'&&!o.x.kd)(fkOf(o.x)));// 보험사를 모르는 항목은 금액이 같을 때만(11.91 학원비·용돈처럼 보험이 아닌 것은 빼고 → bkHit이 물어봄)
  const dup=[...K,...U].find(o=>{const c=cfV(o.id,o.ym);return c&&c.d===date&&(c.mt||c.a)===w.amt&&wdSame({b:c.bl,h:c.h},w)});if(dup)return{dup:true,o:dup};/* 11.86 잔액·시각이 다르면 같은 금액의 다른 보험 */
  const free=o=>!cfV(o.id,o.ym),sn=o=>w.lb&&insLastN(o.id)===w.lb?0:1,ex=[...K,...U].filter(o=>free(o)&&o.a===w.amt).sort((a,b)=>sn(a)-sn(b)||(U.includes(a)-U.includes(b))||a.gap-b.gap)[0];if(ex)return{o:ex,ym:ex.ym};
@@ -349,8 +347,7 @@ function wdNm(t,amt){const n=wN(unInv(t)).replace(/입출금/g,'').split('\n').m
   .replace(/-?\d{1,3}(,\d{3})+\s*원?|\d+\s*원/g,' ').replace(new RegExp('(?<!\\d)'+amt+'(?!\\d)','g'),' ').replace(/[가-힣]+\*[가-힣*]*\s*(고객)?(님|회원님)?|[가-힣]{2,4}\s*(고객)?님/g,' ')
   .replace(/(?:스마트폰|(?<![가-힣A-Za-z])인터넷|자동|지로|CMS|대체|타행|당행|전자금융|폰뱅킹|오픈뱅킹|오픈|공동망|펌뱅킹|펌|FBS|\s)*(?:출금|이체|납부)(?:되었습니다|됐습니다|완료)?/gi,' ').replace(/(?<![A-Za-z가-힣])(CMS|FBS|지로)(?![A-Za-z가-힣])/gi,' ').replace(/[:：|·,]/g,' ').replace(/\s+/g,' ').trim()).filter(l=>/[A-Za-z가-힣]/.test(l));return(n.pop()||'').slice(0,30)}
 function bkHit(t,date){const w=parseWdr(t);if(!w||/체크|승인|취소|예정|이벤트|광고|한도/.test(t))return null;const nm=wdNm(t,w.amt),key=bkKey(nm),ok=key.length>=2,ym0=date.slice(0,7),C=[];w.nm=nm;
- const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return m+'-'+P(Math.min(d,dim(y,mo-1)))};
- [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>fxList(ym).forEach(({it,v})=>{const x=D[it.id];if(!x||x.g==='card'||x.va||pcOf(it,ym)||lpOf(it,ym))return;const gap=Math.abs(dd(date,due(ym,v.d)));if(gap>10)return;
+ [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>fxList(ym).forEach(({it,v})=>{const x=D[it.id];if(!x||x.g==='card'||x.va||pcOf(it,ym)||lpOf(it,ym))return;const gap=Math.abs(dd(date,dueOf(ym,v.d)));if(gap>10)return;
   const kn=ok&&Object.values(x.cf||{}).some(c=>c&&c.b&&c.n&&bkKey(c.n)===key);C.push({id:it.id,x:it,a:v.a,d:v.d,ym,gap,nm:kn||(ok&&nmHit(it,nm,false)),no:ok&&(x.kx||[]).includes(key),ins:fkOf(x)==='ins',kin:fxKin({id:it.id,x:it},nm)})}));
  const dup=C.find(o=>{const c=cfV(o.id,o.ym);return c&&!cfHand(c)&&c.a===w.amt&&Math.abs(dd(c.d,date))<=(c.b?0:1)&&(c.b?bkKey(c.n||'')===key&&wdSame({b:c.bl,h:c.h},w):o.nm||o.gap<=5)});if(dup)return{dup:true,o:dup,w};
  const free=o=>{const c=cfV(o.id,o.ym);return!c||cfHand(c)&&amtNear(c.a,w.amt)},near=(a,b)=>(a.a!==w.amt)-(b.a!==w.amt)||Math.abs(a.a-w.amt)-Math.abs(b.a-w.amt)||a.gap-b.gap,F=C.filter(o=>free(o)&&o.a>0),hit=o=>({o,ym:o.ym,q:o.a!==w.amt&&!o.x.ls,w});

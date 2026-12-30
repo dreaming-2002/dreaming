@@ -11,7 +11,6 @@
 --pR:#6636C4;--pRb:#F0E9FF;--pRr:#DCCDFA;--pO:#96500A;--pOb:#FFF0DC;--pOr:#F5DCB8;--pG:#0B6B4A;--pGb:#DFF5EA;--pGr:#BCE5D1;--pS:#4B5871;--pSb:#EDF0F6;--pSr:#D9DFEA;
 --d1:#2338A8;--d2:#4361EE;--d3:#7C97FF;--d4:#AEBEFF;--d5:#D3DAEA;--inG:#116A33;--mcm:100%}  /* 보험 표시(글씨/바탕/테두리): R 갱신형 보라 · O 납입 중 주황 · G 납입 완료 초록 · S 보장 중 회색 */
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--sub:#9AA7C0;--mk:#fff;--mc:62%;--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--sheen:rgba(74,108,235,.6);--hrim:rgba(120,148,240,.4);--glow:rgba(80,120,245,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent;--pR:#CDB8FF;--pRb:#2C2650;--pRr:#483C7C;--pO:#F4C78C;--pOb:#372A22;--pOr:#5C4630;--pG:#93DDBD;--pGb:#18352F;--pGr:#28564A;--pS:#B7C2D8;--pSb:#232C42;--pSr:#3A4662;--d1:#C3CEFF;--d2:#8EA5FF;--d3:#5F7DF5;--d4:#4157B8;--d5:#3A4766;--inG:#5EDB95;--mcm:55%}}
-:root[data-theme="dark"]{--sub:#9AA7C0;--mk:#fff;--mc:62%;--g1:#2A3A8C;--g2:#172157;--g3:#2438A0;--g4:#3F5FD8;--sheen:rgba(74,108,235,.6);--hrim:rgba(120,148,240,.4);--glow:rgba(80,120,245,.5);--gsh:rgba(0,0,0,.6);--rim:#33436F;--tint:#192240;--trk:#0F1629;--chipc:#A9BCFF;--sf:#1B2440;--edge:rgba(255,255,255,.12);--ring:transparent;--pR:#CDB8FF;--pRb:#2C2650;--pRr:#483C7C;--pO:#F4C78C;--pOb:#372A22;--pOr:#5C4630;--pG:#93DDBD;--pGb:#18352F;--pGr:#28564A;--pS:#B7C2D8;--pSb:#232C42;--pSr:#3A4662;--d1:#C3CEFF;--d2:#8EA5FF;--d3:#5F7DF5;--d4:#4157B8;--d5:#3A4766;--inG:#5EDB95;--mcm:55%}
 
 /* 위쪽 큰 카드: 흰 빛줄기 없이 밝은 파랑·짙은 파랑이 부드럽게 이어지는 광택 (11.53, 사용자: 하얀 줄은 빼고 광택 느낌만) */
 .hero{background:linear-gradient(160deg,var(--g1) 0%,var(--g2) 46%,var(--g3) 82%,var(--g4) 118%);box-shadow:inset 0 1px 0 var(--hrim),inset 0 -1px 0 var(--hrim),0 22px 36px -18px var(--gsh),0 4px 10px -5px var(--gsh)}
@@ -88,14 +87,14 @@ main .pre button.on{color:#fff;border-color:transparent;background:linear-gradie
 /* 색 타일: 왼쪽 굵은 색 줄 대신 작은 색 점 */
 .tile:not(.nost){border-left:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 3%,var(--sf)) 40%,color-mix(in srgb,var(--c) 7%,var(--sf)));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px color-mix(in srgb,var(--c) 22%,var(--sf)),0 4px 9px -5px var(--gsh)}
 .tile:not(.nost):hover{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 5%,var(--sf)) 40%,color-mix(in srgb,var(--c) 11%,var(--sf)))}
-.tile.row:not(.nost) .tn::before,.tile.big:not(.nost) .tl::before,.pre#kcf .kd::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:.08em;background:var(--c,#888)}
+.tile.row:not(.nost) .tn::before,.tile.big:not(.nost) .tl::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:.08em;background:var(--c,#888)}
 #cl .tile.nost,#cc .tile.nost{border-left:0;background:linear-gradient(180deg,var(--sf) 45%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 0 0 1px var(--rim),0 3px 7px -4px var(--gsh)}
 .ovs{border-left:0}.tgrow b{border-left:0;padding-left:0}
 /* 흰 버튼 */
-#sheet .pre button:not(.on),#sheet #tg button:not(.on),#sheet .btns #cx,#mpw button:not(.on),#addw button,#ucw .pre button:not(.on),.stg button,.sbt button,.sinp button,#outb,.rpbt button,button.cnf:not(.on),#dqb,.tile>button,.tile .trow2>button,.tgrow button,.alert button,#bklist button,.stp>button:not(.pri),.stp :not(.seg)>button:not(.slnk):not(.on):not(.pri),#key button:not(.item),#dpb:not(.on),#dqw button:not(.on),.dqh button,#kpb,#prs{border-color:var(--rim);background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 3px 7px -4px var(--gsh)}
+#sheet .pre button:not(.on),#sheet #tg button:not(.on),#sheet .btns #cx,#mpw button:not(.on),#addw button,.stg button,.sbt button,.sinp button,#outb,.rpbt button,button.cnf:not(.on),#dqb,.tile>button,.tile .trow2>button,.tgrow button,.alert button,#bklist button,.stp>button:not(.pri),.stp :not(.seg)>button:not(.slnk):not(.on):not(.pri),#key button:not(.item),#dpb:not(.on),#dqw button:not(.on),.dqh button,#kpb,#prs{border-color:var(--rim);background:linear-gradient(180deg,var(--sf) 35%,var(--tint));box-shadow:inset 0 1px 0 var(--edge),0 3px 7px -4px var(--gsh)}
 #addw #adg button{border-left-width:1px;border-left-color:var(--rim)}
 /* 고른 버튼 */
-#sheet .pre button.on,#sheet #tg button.on,#mpw #mpg button.on,#ucw .pre button.on,button.cnf.on,.stp .chs.on,.vaok{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--b2),var(--b3));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 9px -4px var(--gsh)}
+#sheet .pre button.on,#sheet #tg button.on,#mpw #mpg button.on,button.cnf.on,.vaok{color:#fff;border-color:transparent;background:linear-gradient(180deg,var(--b2),var(--b3));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 9px -4px var(--gsh)}
 #mpw #mpg button.on{background:linear-gradient(180deg,var(--b2),var(--b3))!important}
 .stg button.on{border-color:var(--acc);background:linear-gradient(180deg,var(--sf),var(--accbg))}.sbt button.wide{background:linear-gradient(180deg,var(--sf),var(--accbg))}
 #sheet .seg{background:var(--trk);box-shadow:inset 0 1.5px 3px rgba(20,30,70,.13)}
@@ -151,11 +150,11 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .u3r b{min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u3m{flex:1 1 0;min-width:44px;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.u3r .amt{flex:none;font-size:14px;font-weight:700}
 .u3r.sb{padding:7px 0 7px 10px}.u3r.sb+.u3r.sb,.u3r+.u3r.sb{border-top:0}.u3r.sb .amt{font-weight:500}
 /* 달력 결제·사용금액: 날짜·금액 가운데, 들어온 돈만 있는 날 연두, 칸은 평평하고 연하게(많을수록 진하게) */
-.cal.money .day{align-items:center;padding:4px 1px 5px;border:1.5px solid transparent;background-clip:padding-box}
+.cal.money .day{align-items:center;border:1.5px solid transparent;background-clip:padding-box}
 #sch .cal.money .day .n{align-self:center}
 .cal.money .day .mo,.cal.money .day .mi,.cal.money .day .mn{width:100%;text-align:center}
-.cal.money .day .mo{font-size:12px;letter-spacing:-.5px;line-height:1.25;color:color-mix(in srgb,var(--mc) var(--mcm),#fff)}
-.cal.money .day .mi{font-size:10.5px;line-height:1.25;color:var(--inG)}.cal.money .day .mn{font-size:9.5px;line-height:1.15}
+.cal.money .day .mo{font-size:12px;letter-spacing:-.5px;color:color-mix(in srgb,var(--mc) var(--mcm),#fff)}
+.cal.money .day .mi{font-size:10.5px;color:var(--inG)}.cal.money .day .mn{font-size:9.5px}
 .cal.money .day.has{background:linear-gradient(180deg,color-mix(in srgb,var(--mc) calc(var(--h,8%)*.45),var(--sf)),color-mix(in srgb,var(--mc) calc(var(--h,8%)*1.05),var(--sf)));background-clip:padding-box;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--mc) 10%,transparent)}
 .cal.money .day.inc:not(.has){background:linear-gradient(180deg,color-mix(in srgb,#16A34A 5%,var(--sf)),color-mix(in srgb,#16A34A 14%,var(--sf)));background-clip:padding-box;box-shadow:inset 0 0 0 1px color-mix(in srgb,#16A34A 14%,transparent)}
 .cal.money .day.inc:not(.has) .mi{font-size:12px;letter-spacing:-.5px}
@@ -189,7 +188,7 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 @media(max-width:379px){.hero.h3 .hb3:not(.two) .hb{padding-left:7px;padding-right:5px}.hero.h3 .hb3:not(.two) .hb b{font-size:13.6px}}
 .tli.ckr>span:nth-child(2){flex:1;text-align:left;white-space:normal}
 .ssw label{min-width:0;white-space:nowrap}
-@media(max-width:379px){.unr{gap:6px}.unr select{padding:0 19px 0 8px;letter-spacing:-.4px;background-position:right 7px center,0 0}.ssw{padding-left:11px}.ssw label{gap:8px;letter-spacing:-.4px}.ssw select{padding:0 23px 0 11px;letter-spacing:-.4px}.ssw label small,.ssw label .hint{letter-spacing:-.8px}}
+@media(max-width:379px){.unr{gap:6px}.unr select{padding:0 19px 0 8px;letter-spacing:-.4px;background-position:right 7px center,0 0}.ssw{padding-left:11px}.ssw label{gap:8px;letter-spacing:-.4px}.ssw select{padding:0 23px 0 11px;letter-spacing:-.4px}.ssw label small{letter-spacing:-.8px}}
 
 /* 11.59 폭이 좁은 휴대폰(360px): 위쪽 세 칸 글씨·세부내역 버튼 줄·합계가 칸 밖으로 넘치지 않게 */
 @media(max-width:379px){#lhb .hb3 .hb small:not(.inct),#lhg .hb3 .hb small:not(.inct){letter-spacing:-.9px}.hero small.inct,.cvs small.inct{gap:2px;letter-spacing:-1px}.hero small.inct .k,.cvs small.inct .k{width:27px}.hero small.inct .k.r::after,.cvs small.inct .k.r::after{transform:translateX(10px)}
@@ -257,7 +256,7 @@ button.dcr{flex-direction:row;align-items:center;gap:12px}
 .yrr.yrt .ym small{display:block;font-size:10.5px;font-weight:500;color:var(--sub);white-space:nowrap}
 .yrr.yra{border-top:1px solid var(--line,#EEF0F3)}
 /* ===== 11.74 가족통장(기타·별도수입) — 사람 고르기 한 줄, 준 사람 줄을 누르면 내역, 구분 표시 ===== */
-#kdc{width:100%;gap:2px;margin-bottom:12px}#kdc button{flex:1 1 0;min-width:0;padding:8px 0;font-size:13px;letter-spacing:-.4px}
+#kdc{width:100%;gap:2px}#kdc button{flex:1 1 0;min-width:0;padding:8px 0;font-size:13px;letter-spacing:-.4px}
 button.kdwr,.kdwi{width:100%;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}button.kdwr{border-top:1px solid var(--line);color:var(--ink)}button.kdwr:first-child{border-top:0}button.kdwr:disabled{cursor:default}
 button.kdwr.go:not(:disabled)::after{content:'';flex:none;width:6px;height:6px;margin:0 4px 0 2px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(-45deg)}button.kdwr[aria-expanded]::after{transform:rotate(45deg)!important}button.kdwr[aria-expanded=true]::after{transform:rotate(-135deg)!important}
 .kdwl{padding:0 2px 8px 36px}.kdwi{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px;padding:7px 0;font-size:13px;color:var(--sub)}.kdwi+.kdwi{border-top:1px dashed var(--line)}.kdwi span:nth-child(2){color:var(--ink);overflow-wrap:anywhere}
@@ -295,7 +294,7 @@ a.slnk{display:inline-block;margin-top:8px}#catl .cadd input:nth-child(2){flex:1
 /* 좁은 휴대폰에서 하루 1,000만 원이 넘는 날 '만' 끝이 1~2px 잘리던 것(칸 안쪽 여백에 보임) */
 .cal.money .day .mo{overflow:visible}
 /* 어두운 화면에서 날짜·시간 칸의 달력 그림이 안 보이던 것 */
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(input[type=date],input[type=time]){color-scheme:dark}}:root[data-theme="dark"] :is(input[type=date],input[type=time]){color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(input[type=date],input[type=time]){color-scheme:dark}}
 /* 카드 이름이 길면 결제일 줄이 화면 밖으로 나가던 것 */
 .cco label small{min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* 휴대폰 '화면 크게'(폭 320px): 달력 제목 두 줄·임금 스위치·달력 금액·가족 이름 칸 */

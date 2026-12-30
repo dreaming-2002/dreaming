@@ -98,6 +98,11 @@ const ROOT = path.join(__dirname, '..');
     { fresh({ fk: { nm: '예시카드', g: 'card', co: 'kb', st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }], p: { '2026-12': 900000 } }, t1: { type: 'out', card: true, cn: 'kb', amt: 400000, cat: '식비', shop: '예시마트', date: '2026-12-10' } });
       const rp = () => { rpBusy = 0; rpChk(); return (D.zNtf || {}).rp && D.zNtf.rp.ym; }, a = [rp()]; persist('fk', { ...D.fk, bl: { '2027-01': { a: 380000, at: '2027-01-09' } } }); a.push(rp()); setCl('fk', '2027-01', 'b', { w: 'dc' }); a.push(rp());
       is('12월 보고서는 카드 마감 뒤에', a.map(x => x || ''), ['', '', '2026-12']); const m = rpData('2026-12'), h = rpMonth('2026-12'); is('12월 쓴 돈·나간 돈', [m.use, m.pay], [380000, 900000]); is('12월 보고서 글', [/첫 월간 보고서예요/.test(h), /⚠/.test(h), /확인용/.test(h), /확인용/.test(rpMonth('2027-01'))], [true, false, true, false]); }
+    // 12.8 보고서 '카드별 청구' 표시(통장 출금인데 '직접 입력'으로 나오던 것), 0원뿐인 달의 비율(NaN%)
+    { const C = (co, o) => ({ nm: '예시' + co, g: 'card', co, st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }], ...o }), M = '2027-01', t = amt => ({ type: 'out', card: false, amt, cat: '식비', shop: '예시마트', date: M + '-05', memo: '' });
+      fresh({ fa: C('kb', { wd: { [M]: { a: 1000, d: M + '-14', L: [{ d: M + '-14', a: 1000 }] } } }), fb: C('ss', { bl: { [M]: { a: 2000, at: M + '-09' } } }), fc: C('hd', { p: { [M]: 3000 } }), t1: t(5000) });
+      const d = document.createElement('div'); d.innerHTML = rpMonth(M); is('보고서 카드별 청구 표시', [...d.querySelectorAll('.mk2')].map(e => e.textContent).sort(), ['문자 확인', '직접 입력', '통장 출금']);
+      fresh({ t1: t(0) }); setView('led'); lvw = 'd'; dsv = 'c'; dper = 'm'; render(); const x = $('#dl').textContent; is('0원뿐인 달의 분류별 합계', [/식비/.test(x), /NaN|Infinity/.test(x)], [true, false]); lvw = 's'; }
     // 12.0 보고서: 수입(임금+기타)과 별도수입은 따로, 수입 합계는 가계부와 같음
     { const kid = KIDS[0], inn = (cat, amt, to, date, o) => ({ type: 'in', cat, amt, to, date, shop: '예시', memo: '', ...o });
       fresh({ f1: fix('예시보험', 5, 50000), t1: inn('급여', 3000000, WHO[0], '2027-01-10'), t2: inn('기타', 100000, WHO[0], '2027-01-05'), t3: inn('용돈', 70000, kid, '2027-01-06'), t4: inn('용돈', 30000, kid, '2027-01-07', { hh: true }) });

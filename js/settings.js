@@ -79,7 +79,7 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f|
 const SCHEMA=4;
 const SCH=()=>fdb.collection('households').doc('main').collection('meta').doc('schema');
 /* 데이터 구조가 바뀔 때마다 아래에 "이전 버전 → 새 버전" 변환 규칙을 추가해요. 규칙은 {sets:[[id,문서]...],dels:[id...]} 를 돌려줘요. */
-const MIG={3:work=>({sets:[],dels:[]}),
+const MIG={
  4:work=>{const sets=[];Object.keys(work).forEach(k=>{const d=work[k];if(k[0]!=='f'||d.g!=='ins'||d.ins)return;const t=(d.nm||'')+' '+(d.nt||''),ins={};
   const ks=[['실손',/실비|실손/],['암',/암/],['3대질병',/3대질병/],['운전자',/운전자/],['어린이',/어린이/],['배상책임',/배상책임/]].filter(([n,re])=>re.test(t)).map(x=>x[0]);if(ks.length)ins.k=ks.join('+');
   if(d.nm0)ins.r='갱신';else if(/20년납|10년납|무해지/.test(t))ins.r='비갱신';
@@ -99,8 +99,8 @@ async function runMig(){if(!col||!loaded)return;
 /* automatic message receiving (phone -> relay -> Firestore inbox -> this app) */
 const INB=()=>fdb.collection('households').doc('main').collection('inbox');
 const INM=()=>fdb.collection('households').doc('main').collection('meta').doc('inbox');
-const CHANNELS=[{id:'sms',name:'문자(SMS)',from:['1588-1688'],hint:'카드사 문자 (폰마다 읽을 카드는 휴대폰 앱에서 골라요)'},{id:'kakao',name:'카카오톡 알림톡',from:[],hint:'카드사 카톡 알림톡 (모든 카드사)'},{id:'push',name:'카드 앱 푸시 알림',from:[],hint:'카드사·은행 앱 알림 (모든 카드사 · 휴대폰 앱에서도 켜야 해요)'},{id:'bank',name:'KB스타뱅킹 입금 알림',from:[],hint:'정한 보낸 사람의 입금만 수입으로 넣어요 (아래 "은행 입금 → 수입")'}];
-let inbCfg={key:'',relay:'',on:{sms:true,kakao:false,push:false,bank:true}},inbLd=false;
+const CHANNELS=[{id:'sms',from:['1588-1688']},{id:'kakao',from:[]},{id:'push',from:[]},{id:'bank',from:[]}];// 문자·카톡·카드 앱·은행 앱(모두 받음, 읽을지는 폰마다 휴대폰 앱에서)
+let inbCfg={key:'',relay:''},inbLd=false;
 /* 11.91 중계 설정을 서버에서 받기 전(인터넷 끊김)엔 빈칸이라 저장하면 주소가 지워지고, 키도 묻지 않고 새로 만들어졌음 → 받은 뒤에만 */
 const inbOk=()=>{if(bkInit&&inbLd)return true;toast('아직 서버와 연결되지 않았어요. 연결된 뒤에 눌러 주세요.');return false};
 const digits=t=>String(t||'').replace(/\D/g,'');
@@ -130,10 +130,7 @@ const relayUrl=(src,from)=>inbCfg.relay&&inbCfg.key?inbCfg.relay+(inbCfg.relay.i
 function rInbCfg(){if(document.activeElement!==$('#inurl'))$('#inurl').value=inbCfg.relay||'';if(document.activeElement!==$('#inpush'))$('#inpush').value=inbCfg.push||'';
  $('#inkeyi').textContent=inbCfg.key?'수신 키가 있어요. 키를 새로 만들면 Apps Script RELAY_KEY를 바꾸고, 폰마다 "이 폰 앱에 연결"을 다시 눌러야 해요.':'먼저 "수신 키 만들기"를 눌러 주세요.';
  $('#inbst').textContent=!(inbCfg.key&&inbCfg.relay)?'설정 필요':revDocs.length?'확인할 문자 '+revDocs.length+'건':'연결 준비됨';
- const B=$('#inchan');B.innerHTML='';rAppBox();
- CHANNELS.forEach(c=>{const r=mk('div','chn'),h=mk('div','chh'),on=!!inbCfg.on[c.id];
-  const tg=mk('button','chs'+(on?' on':''),on?'켜짐':'꺼짐');tg.onclick=()=>INM().set({on2:{...inbCfg.on,[c.id]:!on}},{merge:true}).then(()=>{if(!on)reprocess()}).catch(inkErr);
-  h.append(mk('b','',c.name),tg);r.append(h,mk('div','tag',c.hint));B.appendChild(r);})}
+ rAppBox()}
 /* 휴대폰 앱(v10.63, android/): 앱이 알림을 읽어 같은 중계로 보냄.
    '이 폰 앱에 연결' = dreamhome://setup?r=중계주소&k=수신키[&p=가족 폰 알림 주소&d=이 기기 알림 id(v10.90)] (앱이 받아서 이 폰에 저장). 폰마다 읽을 카드는 앱 화면에서 */
 const APK_URL='https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk';
@@ -147,7 +144,6 @@ function rAppBox(){const B=$('#appbox');if(!B)return;B.innerHTML='';const ok=!!(
  c.disabled=!ok;c.onclick=()=>appGo('dreamhome://setup?r='+encodeURIComponent(inbCfg.relay)+'&k='+encodeURIComponent(inbCfg.key)+(inbCfg.push?'&p='+encodeURIComponent(inbCfg.push)+'&d='+encodeURIComponent(ntDev()):''));o.onclick=()=>appGo('dreamhome://setup');sb.append(c,o);B.appendChild(sb);
  B.appendChild(mk('div','tag',ok?'처음 한 번: 설치 → "이 폰 앱에 연결" → 앱에서 알림 읽기 허용 · 읽을 카드 고르기':'아래 "중계 설정"에 주소와 수신 키가 있어야 연결할 수 있어요.'));
  if(!INAPP){const a=mk('a','slnk','설치 파일(APK) 받기');a.href=APK_URL;B.appendChild(a)}}
-// 'https://script.google.com/macros/s/긴ID/exec?key=..&src=sms' → 'script.google.com/…/exec · sms'
 function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.data().st);if(!L.length)B.appendChild(mk('div','empty','확인이 필요한 문자가 없어요.'));
  L.forEach(d=>{const m=d.data(),r=mk('div','item'),w=mk('div','it');w.appendChild(mk('b','',(m.text||'').replace(/\s+/g,' ').slice(0,60)));w.appendChild(mk('div','tag',(m.why||'')+' · '+(m.src||'')));
   const add=mk('button','','거래로 추가'),del=mk('button','','삭제');add.onclick=()=>revAdd(m.text,[d.ref],inbDay(m));del.onclick=()=>d.ref.delete();r.append(w,add,del);B.appendChild(r)})}
@@ -156,7 +152,7 @@ function rRev(s){const B=$('#inbrev');B.innerHTML='';const L=s.docs.filter(d=>d.
 const OFFWHY='이 수신 채널이 꺼져 있어요',OFFALL={sms:false,kakao:false,push:false,bank:false};
 // 10.64: 받을 종류는 폰마다 휴대폰 앱에서 고름 → 웹 쪽 켜짐/꺼짐은 없애고 모두 받음(예전 on2 값은 그대로 둠, 꺼져서 보류됐던 문자도 이어서 처리)
 const ALLON={sms:true,kakao:true,push:true,bank:true};
-const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&!!inbCfg.on[m.src];
+const offHeld=m=>m.st==='review'&&m.why===OFFWHY&&CHANNELS.some(c=>c.id===m.src);
 let inbLock=false;
 // v10.91 같은 결제가 두 번 들어오는 것 막기: 같은 날·금액·사용처면 문서 id가 같게(서버 트랜잭션이 '이미 있음'을 확인) → 두 폰(가족카드)·문자+카톡이 거의 동시에 와도 1건
 const txId=(date,amt,shop)=>{let h=5381;const k=date+'|'+amt+'|'+shop;for(let i=0;i<k.length;i++)h=((h*33)^k.charCodeAt(i))>>>0;return 'ta'+date.replace(/-/g,'')+'_'+amt+'_'+h.toString(36)};
@@ -184,14 +180,15 @@ const cfHand=c=>!!(c&&c.m&&!c.pt&&c.s==='직접 확인');
 /* 11.86 같은 날·같은 금액이 이미 확인됐어도 다른 결제인지(큰딸·작은딸 요금이 같을 때 두 번째가 빠지던 것): 시각이 5분 넘게 다르거나 누적금액이 딱 이번 금액만큼 차이 나면 다른 결제.
    시각이 5분 안으로 다르면 같은 금액의 아직 안 낸 고정비(sib)가 있을 때만. 모르면 예전처럼 같은 알림 */
 const cfOth=(c,r,sib)=>{const g=c.h&&r.time?Math.abs(twMin(c.h)-twMin(r.time)):0,u=c.u&&r.cum;if(u&&c.u===r.cum&&g<=5)return false;return g>5||!!u&&Math.abs(c.u-r.cum)===r.amt||g>0&&!!sib};
+const dueOf=(m,d)=>{const[y,mo]=m.split('-').map(Number);return m+'-'+P(Math.min(d,dim(y,mo-1)))};// 그 달의 납부일(31일은 말일로)
 // 결제 확인에 남기는 시각·누적(cfOth가 봄) — 자동 수신과 붙여넣기가 같이 씀
 const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{}),...(r.bk?{bk:1}:{}),...(r.dc?{dc:1}:{})});// bk=토스로 통장에서 바로 나감(11.90)
 function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card),mine=(o,L)=>L?!o.pc:r.dc?(o.pc?!co||itCo(D[o.pc])===co:!lpOf(o.x,o.ym)):r.bk?!o.pc&&!(!o.vx&&lpOf(o.x,o.ym)):!!o.pc&&(!co||itCo(D[o.pc])===co);// 12.7 체크카드 알림은 통장으로 내는 것·같은 카드사 카드로 내는 것 둘 다
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
- const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
+ const C=[];
  [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it,ym),ym}));vxList(ym).filter(x=>!x.au).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
  /* 11.63 일부만 포인트로 낸 달: 카드로 나간 나머지 금액의 알림이면 그 달 확인에 합침 */C.forEach(o=>{const c=cfV(o.id,o.ym);if(c&&c.pt>0&&c.a>0){o.a=c.a;o.pt=ptWait(c)}});
- C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
+ C.forEach(o=>o.gap=Math.abs(dd(date,dueOf(o.ym,o.d))));
  // 네이버·쿠팡처럼 여러 가지를 사는 곳은 이름이 맞아도 금액이 비슷할 때만(네이버멤버십 ↔ 네이버 장보기)
  const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)&&(!askShop(shop)||amtNear(o.a,r.amt))),A0=C.filter(o=>!N.includes(o)&&o.gap<=(o.vx?1:5)&&o.a===r.amt&&mine(o,local)&&(o.kin=fxKin(o,shop,local))!=='n');// 손으로 적은 현금 항목은 금액이 겹치기 쉬워 같은 날·하루 차이만
  // 11.75 이름은 같아도 금액이 2배 넘게 많거나 1/3도 안 되면 다른 결제일 수 있어 물어봄(관리비처럼 매달 다른 것은 빼고)
@@ -277,7 +274,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
  try{
   if(m.src==='test'){await d.ref.delete();clearTimeout(tW);$('#inkeyi').textContent='✅ 연결 테스트 성공 · '+new Date().toLocaleTimeString('ko-KR');toast('연결 테스트 성공! 휴대폰 → 앱까지 이어졌어요.');return}
   const ch=CHANNELS.find(c=>c.id===m.src);
-  if(!ch||!inbCfg.on[ch.id])return hold(OFFWHY);
+  if(!ch)return hold(OFFWHY);
   {const fr=[...ch.from,...(ch.id==='sms'?Object.values(bnumOf()):[])];if(ch.from.length&&!fr.some(f=>digits(f)&&digits(m.from).includes(digits(f))))return hold('허용된 발신번호가 아니에요')}
   if(m.src==='bank'){
    if(wdrNo(m.text))return hold(WDRNO);
@@ -286,7 +283,7 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
     if(p.k==='ask')return hold(WDASK);if(p.k==='why')return hold(p.why);if(p.k==='dup'||p.k==='drop'){await d.ref.delete();return}
     const U=p.k==='ins'?insUpd(p.w,p.date,p.h):[[p.h.o.id,p.h.ym,bkCf(p.h,p.h.o,p.date)]],ms=p.k==='ins'?insWMsg(p.w,p.h):bkMsg(p.h,p.h.o);
     await fdb.runTransaction(async tx=>{U.forEach(([id,ym,v])=>tx.update(ITEMS().doc(id),{['cf.'+ym]:v}));tx.delete(d.ref)});U.forEach(u=>cfPut(...u));toast(ms);return}
-   const dp=parseDep(m.text);if(!dp){if(isWdr(m.text)||!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
+   const dp=parseDep(m.text);if(!dp){if(!/입금/.test(m.text||'')){await d.ref.delete();return}return hold('입금 알림으로 읽지 못했어요')}
    dp.date=dp.date||day;const r=incPick(dp,m.text),date=dp.date;if(!r){await d.ref.delete();toast('입금 '+won(dp.amt)+(dp.from?' ('+dp.from+')':'')+'은 정한 보낸 사람이 아니라서 넣지 않았어요.');return}
    const tid=txId(date,dp.amt,'in|'+(dp.from||'')),ic=r.c;await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(tid));if(!depDup(dp,date)&&!ex.exists)tx.set(ITEMS().doc(tid),depDoc(dp,ic,r.ask,r.to));tx.delete(d.ref)});toast('💰 '+(dp.from||'입금')+' '+won(dp.amt)+(r.ask?' · 회사 입금 같아요. 위쪽 알림에서 확인해 주세요':' → 수입('+catNm(ic,'in')+')'));return}
   if(adHard(m.text)){await d.ref.delete();return}
@@ -332,10 +329,9 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
   if(added)toast('📩 '+shop+' '+won(r.amt)+' 자동 입력 · '+(cat==='미분류'?'분류 확인 필요':catNm(cat)))}
  catch(e){if(netErr(e)){inbRetry(d.ref);return}hold(ERRWHY+': '+e.message)}
  finally{const w=inbWait.get(d.id);if(w&&w.busy)inbWait.delete(d.id)}}
-const reprocess=()=>INB().get().then(s=>s.docs.forEach(d=>{if(d.data().st==='review')d.ref.update({st:firebase.firestore.FieldValue.delete()})}));
 function startInbox(){
- offs.push(INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||'',on:{...ALLON}};inbLd=s.exists||!(s.metadata&&s.metadata.fromCache);rInbCfg();
-  if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:{...inbCfg.on},on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'}));
+ offs.push(INM().onSnapshot(s=>{const m=s.exists?s.data():{};inbCfg={key:m.key||'',relay:m.relay||'',push:m.push||''};inbLd=s.exists||!(s.metadata&&s.metadata.fromCache);rInbCfg();
+  if(s.exists&&!m.on2&&!inbLock&&!verOld()){inbLock=true;INM().set({on2:ALLON,on:OFFALL},{merge:true}).catch(()=>{inbLock=false})}if(s.metadata.hasPendingWrites)$('#inkeyi').textContent='⏳ 서버에 저장하는 중이에요. 오래 걸리면 Firestore 규칙을 확인해 주세요.'},()=>{$('#inbst').textContent='규칙 게시 필요'}));
  offs.push(INB().onSnapshot(s=>{s.docChanges().forEach(c=>{if(c.type==='added'||(c.type==='modified'&&(!c.doc.data().st||offHeld(c.doc.data())||cxHeld(c.doc.data()))))inbNext(c.doc)});rRev(s);{const n=revDocs.length;revDocs=s.docs.filter(d=>d.data().st==='review');if(inbCfg.key&&inbCfg.relay)$('#inbst').textContent=revDocs.length?'확인할 문자 '+revDocs.length+'건':'연결 준비됨';if(loaded&&(n||revDocs.length))render()}},()=>{$('#inbst').textContent='규칙 게시 필요'}))}
 $('#inpsv').onclick=()=>{if(!inbOk())return;const u=$('#inpush').value.trim();if(u&&!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){toast('Apps Script 웹 앱 주소(…/exec) 형식이 아니에요.');return}if(u&&u===inbCfg.relay){toast('문자 중계 주소와 같아요. 일정 알림 Apps Script를 웹 앱으로 배포한 주소를 넣어 주세요.');return}INM().set({push:u},{merge:true}).then(()=>toast(u?'저장했어요. 폰마다 "이 폰 앱에 연결"을 한 번 더 눌러 주세요.':'지웠어요.')).catch(inkErr)};
 /* 가족 폰 알림 시험(11.39): 앱 대신 이 화면에서 같은 주소로 보내 봄 → 서버 쪽(주소·Apps Script 새 코드·받을 휴대폰 등록)이 되는지 확인 */

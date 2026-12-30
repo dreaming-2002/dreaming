@@ -3,13 +3,9 @@
 @media(min-width:1024px){
 #app{grid-template-columns:232px 1fr}
 main{max-width:1480px;padding:22px 32px 60px}
-/* 파란 큰 숫자 상자: 큰 숫자는 왼쪽, 작은 숫자들은 오른쪽 한 줄 → 세로 길이 줄임 */
+/* 파란 카드: 안쪽 줄은 모두 한 줄 전체 */
 .hero{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:28px;padding:20px 26px}
 .hero>*{grid-column:1/-1}
-.hero>.big{grid-column:1;margin:4px 0 2px}
-.hero>.hs{grid-column:2;justify-self:end;gap:36px;text-align:right}
-.hero>.hs.hide{display:none}
-#car .hero>.hs{margin-right:170px}
 /* 가계부: 결제금액·사용금액 버튼 나란히 */
 /* v10.78 세 칸 한 줄로 바뀌어 PC도 같은 모양(넓게) */
 #lhb .hb3{gap:14px}#lhb .hb3 .hb{padding:12px 16px}#lhb .hb3 .hb b{font-size:20px}#lhg .hb3{gap:14px}#lhg .hb3 .hb{padding:12px 16px}#lhg .hb3 .hb b{font-size:20px}
@@ -39,7 +35,7 @@ main{max-width:1480px;padding:22px 32px 60px}
 @media(min-width:1024px){.dqr,.dqp{max-width:520px}#dsv button{padding:8px 22px}}
 
 /* v10.83 PC: 차계부·가입현황 세 칸 카드 */
-@media(min-width:1024px){.hero.h3{display:block}.hero.h3 .hb3{gap:14px}.hero.h3 .hb3 .hb{padding:12px 16px}.hero.h3 .hb3 .hb b{font-size:20px}#car .hero.h3>.hs{margin-right:0}}
+@media(min-width:1024px){.hero.h3{display:block}.hero.h3 .hb3{gap:14px}.hero.h3 .hb3 .hb{padding:12px 16px}.hero.h3 .hb3 .hb b{font-size:20px}}
 #cdl>.ksug{grid-column:1/-1}/* v11.19 안 정한 자동이체 안내는 한 줄 전체 */
 /* v11.29 세부내역 일자별 타일: PC에선 두 칸 */
 @media(min-width:1024px){#dl:has(>.dday){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-items:start}#dl:has(>.dday)>:not(.dday){grid-column:1/-1}}

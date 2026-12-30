@@ -76,7 +76,7 @@ function kBar(C,n){const pages=Math.max(1,Math.ceil(n/kps));if(kpg>=pages){kpg=p
 function rKey(){$$('#km button').forEach(b=>b.classList.toggle('on',b.dataset.k===kmode));{const open=!!kmode;$('#kcf').classList.toggle('hide',!open);$('#key').classList.toggle('hide',!open);$('#km').closest('.card').classList.toggle('kmin',!open);{const kb=$('#km [data-k="key"]'),t0=TD();let nk=0,nx=null,td=null;/* 11.71 일정 보기에선 오늘 일정이 바로 아래 칸에 있으니 여기엔 다음 일정(없으면 오늘 것) */by('e').sort(evSrt).forEach(i=>{const n=nextOcc(D[i],t0);if(!n)return;nk++;const d=dd(n,t0),o={d,ti:evTi(D[i])};if(calv==='ev'&&!d)td=td||o;else if(!nx||d<nx.d)nx=o});nx=nx||td;kb.innerHTML='';kb.appendChild(mk('span','kmt','주요 일정'+(nk?' '+nk+'건':'')));if(!open&&nx)kb.appendChild(mk('span','kmn',(nx.d===0?'오늘':'D-'+nx.d)+' · '+nx.ti))}if(!open){$('#kcount').textContent='';return}}const kf=$('#kcf');kf.innerHTML='';['전체',...EC.filter(c=>by('e').some(i=>(D[i].cat||'기타')===c))].forEach(c=>{const b=mk('button',c===kcat?'on':'',(ECI[c]?ECI[c]+' ':'')+c);b.onclick=()=>{kcat=c;rKey()};kf.appendChild(b)});const t=TD(),K=[];by('e').forEach(id=>{const e=D[id];if(kcat!=='전체'&&(e.cat||'기타')!==kcat)return;const n=nextOcc(e,t);if(n)K.push({id,e,n,d:dd(n,t)})});K.sort((a,b)=>a.d-b.d||evSrt(a.id,b.id));{const sg=kmode+'|'+kcat;if(sg!==ksig){kpg=0;ksig=sg}}const KP=K.slice(kpg*kps,kpg*kps+kps);
  const C=$('#key');C.innerHTML='';$('#kcount').textContent=K.length?K.length+'건':'';
  if(!K.length){C.appendChild(mk('div','empty','다가오는 일정이 없어요. 달력에서 날짜를 눌러 일정을 추가해 보세요.'));return}
- const g=mk('div','tg1'),W='일월화수목금토',F=s=>{const q=prs(s);return q.getFullYear()+'.'+(q.getMonth()+1)+'.'+q.getDate()+' ('+W[q.getDay()]+')'};
+ const W='일월화수목금토',F=s=>{const q=prs(s);return q.getFullYear()+'.'+(q.getMonth()+1)+'.'+q.getDate()+' ('+W[q.getDay()]+')'};
  (kcat==='전체'?[null]:[kcat]).forEach(cn=>{const KK=cn?KP.filter(x=>(x.e.cat||'기타')===cn):KP;if(!KK.length)return;if(cn)C.appendChild(mk('div','dh',cn+' · '+KK.length+'건'));const g=mk('div','tg1');KK.forEach(x=>{const prog=x.e.type==='range'&&x.e.start<t,k=tile(ECC[x.e.cat]||ECC['기타'],()=>openSheet('sch',x.id)),LB=mk('div','rl'),RB=mk('div','rr');k.classList.add('row','uic');k.append(icS(ECI[x.e.cat]||'🗓️'),LB,RB);LB.appendChild(mk('div','tn',evTi(x.e)));
   {const bg=mk('div','tbig',prog?'진행 중':x.d===0?'D-day':'D-'+x.d);if(prog||x.d<=7)bg.style.color='var(--warn)';else if(x.d<=30)bg.style.color='#EA580C';RB.appendChild(bg)}RB.appendChild(mk('small','',prog?'~ '+F(x.e.end||x.e.start):F(x.n)));
   const tg=tagOf(x.e);if(tg)LB.appendChild(mk('small','',tg));
@@ -174,10 +174,10 @@ function rSch(){const t=TD(),ids=by('e'),y=cur.getFullYear(),m=cur.getMonth(),ym
  b.append(h,mk('b','',n?[...dl.map(id=>evTi(D[id])),...cp.map(x=>x.nm+(x.va?'':' 출금'))].join(' · '):'일정이 없어요'));
  if(go){b.setAttribute('aria-expanded',!!op);b.onclick=()=>{evo=!evo;render()}}S.appendChild(b);if(op)fill($('#evl'));
  }
-function item(id,s,up){const e=D[id],key=keyOf(e,s),dn=(e.done||{})[key],r=mk('div','item uic'),c=mk('button','ck'+(dn?' on':''),dn?'✓':'');c.setAttribute('aria-label','완료 표시');c.onclick=()=>mark(id,key);
+function item(id,s){const e=D[id],key=keyOf(e,s),dn=(e.done||{})[key],r=mk('div','item uic'),c=mk('button','ck'+(dn?' on':''),dn?'✓':'');c.setAttribute('aria-label','완료 표시');c.onclick=()=>mark(id,key);
  const w=mk('div','it'+(dn?' dn':''));w.appendChild(mk('b','',(e.key?'★ ':'')+evTi(e)));const tg=[tagOf(e),mShow(e.memo)].filter(Boolean).join(' · ');
- if(tg||up)w.appendChild(mk('div','tag',(up?s.slice(5).replace('-','/')+' · ':'')+tg));w.onclick=()=>openSheet('sch',id);r.append(icS(ECI[e.cat]||'🗓️'),w);
- if(up){const k=dd(s,TD());r.appendChild(mk('div','dd',k===0?'D-day':'D-'+k))}r.appendChild(c);return r}
+ if(tg)w.appendChild(mk('div','tag',tg));w.onclick=()=>openSheet('sch',id);r.append(icS(ECI[e.cat]||'🗓️'),w);
+ r.appendChild(c);return r}
 const lnEv=id=>!!id&&(by('l').some(i=>D[i].ev===id)||(D[id]&&D[id].memo==='자산·대출 연동'));
 const evLk=id=>lnEv(id)||!!id&&(by('g').some(i=>D[i].rv===id)||by('k').some(i=>D[i].ev===id));/* 11.91 보험 갱신·카드 유효기간 일정도 이미 이어진 것 */
 function skVis(){const x=$('#ecat').value==='주요행사'||evLk(edId);$('#skw').classList.toggle('hide',x);if(x)$('#sk').checked=false}

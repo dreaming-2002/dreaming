@@ -24,6 +24,7 @@ const ymd=d=>d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
 const prs=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const dd=(a,b)=>Math.round((prs(a)-prs(b))/864e5),dim=(y,m)=>new Date(y,m+1,0).getDate();
 const fm=n=>Math.round(n).toLocaleString('ko-KR'),won=n=>fm(n)+'원',TD=()=>ymd(new Date());
+const nn=t=>(t||'').replace(/\s+/g,'').toLowerCase();// 이름 비교용(빈칸·대소문자 무시)
 const UN={day:'일',week:'주',month:'개월',year:'년'},UE={day:'매일',week:'매주',month:'매월',year:'매년'};
 // v10.49 지출 분류 정리: 예전 분류 → 새 분류(불러올 때 화면용으로만 바꿈, 고쳐 저장할 때 새 이름으로 저장)
 const CATMAP={'카페·간식':'식비','교통':'교통·차량','주유·차량':'교통·차량','관리비':'주거·통신','쇼핑':'생활·쇼핑','생활용품':'생활·쇼핑','문화·여가':'여가·여행','현금':'기타'};
@@ -59,7 +60,7 @@ let svB=null,trB=null;/* trB: 휴지통에 담는 중(js/trash.js) — 바꾸거
 function svAdd(id,op,doc){if(!svB){const B=svB={ops:[]};B.p=new Promise((ok,no)=>queueMicrotask(()=>{svB=null;try{const bt=fdb.batch();B.ops.forEach(f=>f(bt));bt.commit().then(ok,no)}catch(e){no(e)}}))}
  const B=svB;B.ops.push(op);svGo(id,()=>B.p,doc)}
 function persist(id,doc){if(memoM)memoM.clear();if(trB&&!trB.has(id))trB.set(id,D[id]?JSON.parse(JSON.stringify(D[id])):null);const now=baseOf(base,id);
- if(!col){if(doc)D[id]=doc;else delete D[id];try{localStorage.setItem('sch',JSON.stringify(D))}catch(e){}render();return}
+ if(!col){if(doc)D[id]=doc;else delete D[id];render();return}
  const ref=col.doc(id),cp=x=>JSON.parse(JSON.stringify(x)),keep=M=>{if(M)M.set(id,{o:cp(D[id])})};
  if(!doc){delete D[id];base.delete(id);if(shB)shB.delete(id);svAdd(id,b=>b.delete(ref))}
  else if(!now){const c=cp(doc);D[id]=doc;keep(base);keep(shB);svAdd(id,b=>b.set(ref,c),doc)}
