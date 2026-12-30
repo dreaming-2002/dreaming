@@ -68,7 +68,7 @@ function rpInc(ym){const L=inList(ym);if(!L.length)return'';const tot=L.reduce((
 function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];for(let k=5;k>=0;k--){const q=ymAdd(ym,-k);six.push(!k?m:isTest(q)?rpNone(q):rpData(q))}// v10.80 LIVE0 전 달은 비교에서 뺌
  const pv=six[4],P3=six.slice(2,5).filter(x=>x.use>0),av=k=>P3.length?P3.reduce((a,x)=>a+x[k],0)/P3.length:0,a3=av('use');
  const today=TD(),live=today.slice(0,7)===ym,nD=dim(Y,M-1);
- const head='<header class="mh"><div><small>MONTHLY HOUSEHOLD FINANCE REPORT</small><h1>'+Y+'년 '+M+'월 가계 리포트</h1></div><div class="mhr"><span>대상 기간 '+Y+'.'+P(M)+'.01 – '+P(M)+'.'+nD+(live?' <b>· '+(+today.slice(8))+'일까지 집계</b>':'')+'</span><span>작성 '+today.replace(/-/g,'.')+' · 우리집 관리</span></div></header>'+(isTest(ym)?rpTestB(TEST_MSG+' 다른 달과 비교하지 않아요.'):ym===LIVE0?rpTestB('2026년 12월부터 기록해서 전월·평균 비교는 1월부터 나와요.'):'');
+ const head='<header class="mh"><div><small>MONTHLY HOUSEHOLD FINANCE REPORT</small><h1>'+Y+'년 '+M+'월 가계 리포트</h1></div><div class="mhr"><span>대상 기간 '+Y+'.'+P(M)+'.01 – '+P(M)+'.'+nD+(live?' <b>· '+(+today.slice(8))+'일까지 집계</b>':'')+'</span><span>작성 '+today.replace(/-/g,'.')+' · 우리집 관리</span></div></header>'+(isTest(ym)?rpTestB(TEST_MSG+' 다른 달과 비교하지 않아요.'):ym===LIVE0?'<div class="mnote">첫 월간 보고서예요. 전월·평균 비교는 1월 보고서부터 나와요.</div>'/* 11.99 정식 첫 보고서라 주의(⚠) 표시 없이 */:'');
  const SI=rpInc(ym);
  if(!(m.use>0))return head+'<div class="mempty">이 달에는 아직 기록된 지출이 없습니다.</div>'+(SI?SI.replace('<i></i>','<i>01</i>'):'');
  const fr=m.fx/m.use*100,pfr=pv.use?pv.fx/pv.use*100:null;
@@ -77,7 +77,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  const K='<div class="mkr">'+kp('총지출 (사용 기준'+(live?' · '+(+today.slice(8))+'일까지':'')+')',won(m.use),'전월 '+rpD(m.use,pv.use)+' · 3개월 '+rpD(m.use,a3),'kp1')
   +kp('고정비',won(m.fx),'총지출의 '+fr.toFixed(1)+'%'+(pfr!=null?' · 전월 '+pfr.toFixed(1)+'%':''))
   +kp('변동지출 (카드·별도)',won(m.var),'전월 '+rpD(m.var,pv.var)+' · 3개월 '+rpD(m.var,av('var')))
-  +kp('통장 출금 (결제 기준)',won(m.pay),'카드는 '+mmOf(prevYm(ym))+'월 사용분')+'</div>';
+  +kp('통장 출금 (결제 기준)',won(m.pay),'카드는 '+mmOf(prevYm(ym))+'월 사용분'+(ym===LIVE0?' · 확인용':''))+'</div>';
  const C3={};P3.forEach(x=>Object.entries(x.cat).forEach(([k,v])=>C3[k]=(C3[k]||0)+v/P3.length));
  const T=[];
  T.push('총지출은 <b>'+won(m.use)+'</b>'+(isTest(prevYm(ym))?'':'으로 전월 대비 '+(pv.use?rpPcT(m.use,pv.use):'비교 불가'))+(P3.length?', 직전 '+P3.length+'개월 평균 대비 '+rpPcT(m.use,a3):'')+'입니다. 고정비 비중은 <b>'+fr.toFixed(1)+'%</b>'+(pfr!=null?'(전월 '+pfr.toFixed(1)+'%)':'')+'입니다.'+(live?' 진행 중인 달이라 이후 결제분은 아직 반영 전입니다.':''));
@@ -105,7 +105,7 @@ function rpMonth(ym){const Y=+ym.slice(0,4),M=+ym.slice(5),m=rpData(ym),six=[];f
  const big=m.fix.slice().sort((a,b)=>b.a-a.a).slice(0,3);
  const S5=m.fix.length?rpSec('05','고정비 분석',rpTb(['구분','건수','금액','비중'],kRow,['l','r','r','r'],['합계',m.fix.length+'건','<b>'+won(m.fx)+'</b>',pv.fx?rpD(m.fx,pv.fx):'–'],'sm')
   +'<div class="mnote"><b>큰 항목</b> '+big.map(x=>rpE(x.it.nm)+' '+rpMan(x.a)).join(' · ')+(isTest(prevYm(ym))?'':'<br><b>전월 대비</b> '+(chg.length?chg.slice(0,3).join(' · ')+(chg.length>3?' 외 '+(chg.length-3)+'건':''):'신규·종료·금액 변경 없음'))+'</div>',isTest(prevYm(ym))?'':'전월 대비 = 합계 줄'):'';
- const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제 · 카드 고정비는 05번'):'')
+ const S6=(m.cards.length?rpSec('06','카드별 청구',rpTb(['카드','이번 달 결제','이번 달 사용'],m.cards.map(c=>[rpE(c.it.nm)+(c.bill?'<small class="mk2">'+(c.bill.src==='결제예정 문자'?'문자 확인':'직접 입력')+'</small>':''),'<b>'+won(c.p)+'</b>',won(c.u)]),['l','r','r'],['합계','<b>'+won(m.cp)+'</b>',won(m.cu)],'sm'),'사용분은 '+mmOf(ymAdd(ym,1))+'월 결제 · 카드 고정비는 고정비 분석에'):'')
   +(shR.length?rpSec(m.cards.length?'07':'06','상위 사용처',rpTb(['사용처','건수','금액','비중'],shR.slice(0,5).map(([k,v])=>[rpE(k.length>12?k.slice(0,12)+'…':k),v.n+'건',won(v.a),(v.a/shT*100).toFixed(0)+'%']),['l','r','r','r'],null,'sm'),'세부내역 기준'):'');
  let n=0;const num=h=>h.replace(/<i>(\d\d)?<\/i>/,()=>'<i>'+P(++n)+'</i>');
  const g2=(x,y)=>x&&y?'<div class="mg2 eq">'+x+y+'</div>':(x||y);

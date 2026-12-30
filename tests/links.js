@@ -94,6 +94,10 @@ const ROOT = path.join(__dirname, '..');
     openSheet('led'); put('#a', '35,000.00'); is('소수점까지 붙여넣은 금액', el('#a').value, '35000'); closeSheet();
     // 중계 설정을 서버에서 받기 전(인터넷 끊김)에는 수신 키를 새로 만들거나 주소를 지우지 않음
     { const P = 'households/main/meta/inbox', at = JSON.stringify(__S[P] || null); inbLd = false; el('#inkey').click(); el('#inurl').value = ''; el('#insv').click(); await new Promise(r => setTimeout(r, 30)); is('연결 전엔 수신 키·중계 주소 그대로', JSON.stringify(__S[P] || null), at); inbLd = true; }
+    // 11.99 첫 월간 보고서(2026-12): 카드 마감이 끝나야 나오고, 쓴 돈은 사용 기준(11월분 카드값은 '통장 출금'에만)
+    { fresh({ fk: { nm: '예시카드', g: 'card', co: 'kb', st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }], p: { '2026-12': 900000 } }, t1: { type: 'out', card: true, cn: 'kb', amt: 400000, cat: '식비', shop: '예시마트', date: '2026-12-10' } });
+      const rp = () => { rpBusy = 0; rpChk(); return (D.zNtf || {}).rp && D.zNtf.rp.ym; }, a = [rp()]; persist('fk', { ...D.fk, bl: { '2027-01': { a: 380000, at: '2027-01-09' } } }); a.push(rp()); setCl('fk', '2027-01', 'b', { w: 'dc' }); a.push(rp());
+      is('12월 보고서는 카드 마감 뒤에', a.map(x => x || ''), ['', '', '2026-12']); const m = rpData('2026-12'), h = rpMonth('2026-12'); is('12월 쓴 돈·나간 돈', [m.use, m.pay], [380000, 900000]); is('12월 보고서 글', [/첫 월간 보고서예요/.test(h), /⚠/.test(h), /확인용/.test(h), /확인용/.test(rpMonth('2027-01'))], [true, false, true, false]); }
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });
