@@ -98,6 +98,13 @@ const ROOT = path.join(__dirname, '..');
     { fresh({ fk: { nm: '예시카드', g: 'card', co: 'kb', st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }], p: { '2026-12': 900000 } }, t1: { type: 'out', card: true, cn: 'kb', amt: 400000, cat: '식비', shop: '예시마트', date: '2026-12-10' } });
       const rp = () => { rpBusy = 0; rpChk(); return (D.zNtf || {}).rp && D.zNtf.rp.ym; }, a = [rp()]; persist('fk', { ...D.fk, bl: { '2027-01': { a: 380000, at: '2027-01-09' } } }); a.push(rp()); setCl('fk', '2027-01', 'b', { w: 'dc' }); a.push(rp());
       is('12월 보고서는 카드 마감 뒤에', a.map(x => x || ''), ['', '', '2026-12']); const m = rpData('2026-12'), h = rpMonth('2026-12'); is('12월 쓴 돈·나간 돈', [m.use, m.pay], [380000, 900000]); is('12월 보고서 글', [/첫 월간 보고서예요/.test(h), /⚠/.test(h), /확인용/.test(h), /확인용/.test(rpMonth('2027-01'))], [true, false, true, false]); }
+    // 12.0 보고서: 수입(임금+기타)과 별도수입은 따로, 수입 합계는 가계부와 같음
+    { const kid = KIDS[0], inn = (cat, amt, to, date, o) => ({ type: 'in', cat, amt, to, date, shop: '예시', memo: '', ...o });
+      fresh({ f1: fix('예시보험', 5, 50000), t1: inn('급여', 3000000, WHO[0], '2027-01-10'), t2: inn('기타', 100000, WHO[0], '2027-01-05'), t3: inn('용돈', 70000, kid, '2027-01-06'), t4: inn('용돈', 30000, kid, '2027-01-07', { hh: true }) });
+      const secs = () => { const d = document.createElement('div'); d.innerHTML = rpInc('2027-01'); return [...d.querySelectorAll('.ms')].map(x => [x.querySelector('h3').childNodes[1].textContent, x.querySelectorAll('tbody tr').length, x.querySelector('tfoot td:last-child').textContent]); };
+      is('월간 보고서 수입·별도수입', secs(), [['들어온 돈 (수입)', 3, won(3130000)], ['별도수입', 1, won(70000)]]); is('수입 합계 = 가계부', inSum('2027-01').tot, 3130000);
+      const y = rpYear(2027); is('연간 보고서 별도수입', [/별도수입 \(연간\)/.test(y), y.includes('별도수입 ' + won(70000) + ' 제외')], [true, true]);
+      persist('t3', null); is('별도수입이 없으면 칸도 없음', [secs().length, /별도수입 \(연간\)/.test(rpYear(2027))], [1, false]); }
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });
