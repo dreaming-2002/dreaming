@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **11.96** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **11.98** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~)·`tests/settings.js`(설정에서 바꾸는 목록, 11.88~)·`tests/links.js`(이어진 항목 저장, 11.91~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -271,9 +271,11 @@
 - **아동수당은 받은 사람 '가족'(11.92, 사용자 2026-12-30)**: 은행 입금의 받은 사람 기본값은 늘 `toDef(분류)`로 정할 것(`BTO`를 바로 쓰지 말 것). 자동·붙여넣기·직접 입력 모두 같게.
 - **가족통장(11.93, 사용자 2026-12-30)**: 제목·설명 글은 쓸데없다고 해서 뺌 — 다시 넣지 말 것. 총합계 숫자는 늘 보이게. 11.94: 연도 상자를 눌러 펼치는 것이 번거롭다고 해서 한 해씩 넘겨 보는 방식이 기본. 11.95: 내역은 시안 B(한 건 한 줄), 달은 1월 → 12월 차례(새 달이 위인 것은 '보기가 나빠') — 되돌리지 말 것.
 - **사용과 결제(11.96, 사용자 2026-12-30)**: 다른 점은 돈이 빠지는 때. 현금·청주페이·통장은 쓴 달에 사용·결제 둘 다, 신용카드는 쓴 달엔 사용만, 다음 달엔 결제만. 지난달에서 넘어온 카드값은 `p`(결제액)로만 넣고 `u`(사용액)에 적지 말 것. 그 달 금액이 없는 카드 줄은 접어 둠(`cardIdle`, 사용·결제 보기 따로).
+- **복지카드대금 입금 = 기타수입(11.98, 사용자 2026-12-30)**: 복지카드로 쓴 돈의 환급. 임금 '복지포인트'로 넣지 말 것. 카드 지출은 지우거나 줄이지 않고 들어온 달의 수입으로만.
 - **코드 줄이기는 보류(사용자 2026-12-29)**: 사용자가 말하기 전엔 시작하지 말 것.
 
 ### 사용자 확인 대기
+- 11.98: '복지카드대금' 입금 알림의 실제 글은 못 봄 — 첫 입금이 저절로 들어오는지. 예전에 '복지포인트'로 직접 넣기로 한 돈(2~3월)과 같은 돈이면 손으로 또 넣지 않게.
 - 11.96: 위쪽 알림 '12월 결제금액, 어느 카드인지'에서 KB로 옮겼는지. 옛 합계 금액에 현대·삼성·농협 몫이 섞여 두 번 셈됐을 수 있음(그만큼 빼고 넣어야 함).
 - 11.95: 가족통장 내역 한 줄 모양에서 달 합계·누적이 빠진 것이 괜찮은지.
 - 11.94: 가족통장 연도 넘기기·'준 사람별' 메뉴가 쓰기 편한지(사용자 '한번 만들어줘봐').

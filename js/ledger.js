@@ -169,7 +169,7 @@ function pbSplit(t){const Q=[],R=[];let bk=null;const end=()=>{if(bk)Q.push(bk.j
   if(ts){end();card();R.push(l);return}if(mk0)end();if(ti||bd&&!bk){end();card();bk=[]}
   if(!bk){R.push(l);return}bk.push(l);if(/잔액/.test(l))end()});end();card();return Q}
 /* 11.90 붙여넣은 통장 알림 한 건 → 확인 줄. 판단은 자동 수신과 같은 wdPlan·incPick */
-const isBkMsg=t=>!/승인|취소|체크/.test(t)&&!LOCALPAY.test(t)&&!parseBill(t)&&(isWdr(t)||!!parseDep(t));
+const isBkMsg=t=>!/승인|취소|체크/.test(t)&&!LOCALPAY.test(t)&&(!parseBill(t)||WELF.test(t)&&!isWdr(t))&&(isWdr(t)||!!parseDep(t));
 const pbWd=p=>p.k==='ins'?insUpd(p.w,p.date,p.h):p.k==='bk'?[[p.h.o.id,p.h.ym,bkCf(p.h,p.h.o,p.date)]]:[];
 const pbPut=U=>U.forEach(([id,ym,v])=>persist(id,{...D[id],cf:{...(D[id].cf||{}),[ym]:v}}));
 const wdTx=p=>p.k==='card'?coNm(p.cw.co)+' 카드값 출금':p.k==='ins'?insWMsg(p.w,p.h):bkMsg(p.h,p.h.o);
@@ -229,7 +229,7 @@ function pbAsk(t,date){$('#pbl').replaceChildren(wdRow(t,date,pbEnd));toast('어
 /* 붙여넣은 글이 카드값 출금·결제예정이면 반영하고 그 카드 항목을 보여 줌 */
 function pbCard(o,ym){if(o.why)return;inbDone();closeSheet();lvw='s';lmo=prs(ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}
 /* 통장 알림 한 건 */
-function pbBank(t,day){if(!isWdr(t)){const dp=parseDep(t),r=incPick(dp,t);setPk('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;setC(r?r.c:'기타');if(r&&(r.to||r.c==='아동수당')){ttoDraw(r.to||toDef(r.c));if(!hhT)hhSet(hhDef());hhVis()}toast(r?'입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.':'정한 보낸 사람이 아니에요. 수입이면 분류를 골라 저장하세요.');return}
+function pbBank(t,day){if(!isWdr(t)){const dp=parseDep(t),r=incPick(dp,t);setPk('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;setC(r?r.c:'기타');if(r&&(r.to||r.c==='아동수당')){ttoDraw(r.to||toDef(r.c));if(!hhT)hhSet(hhDef());hhVis()}if(r&&r.c==='기타'&&isWelf(dp)&&!hhT){hhT=true;hhSet('1');hhVis()}toast(r?'입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.':'정한 보낸 사람이 아니에요. 수입이면 분류를 골라 저장하세요.');return}
  const p=wdPlan(t,day);if(p.k==='card'){const o=applyWd(p.cw);toast(wdMsg(o));pbCard(o,p.cw.date.slice(0,7));return}
  if(p.k==='ask'){pbAsk(t,p.date);return}if(p.k==='why'){toast(p.why);return}if(p.k==='dup'){toast('이미 확인된 출금이에요.');inbDone();return}
  if(p.k!=='drop'){pbPut(pbWd(p));toast(wdTx(p));pbEnd();return}

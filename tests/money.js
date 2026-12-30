@@ -130,6 +130,7 @@ async function check(months) {
   await one('통장 출금 여러 건을 한꺼번에 붙여넣기(같은 금액 2건 포함)', [paste(wdr(200000, 10, '예시미술학원'), wdr(33000, 10, '예시통신', 900000), wdr(33000, 10, '예시통신', 867000, '09:11'))], 0, { ...fixed, after: () => !!cf('fb1') && !!cf('fb2') && !!cf('fb3') });
   await one('통장 알림·카드 문자·토스를 섞어 붙여넣기', [paste(wdr(200000, 10, '예시미술학원'), meal, tossP(8000, 'KB국민은행', '예시문구'), depo(500000, 11, '예시팀 수당'), wdr(77000, 12, '홍길동'), tossP(9000, '삼성카드', '예시서점')), () => { pbRows.filter(r => r.on && !r.cat).forEach(r => r.cat = '미분류'); saveBatch(); }], 20900,
     { ...fixed, after: () => !!cf('fb1') && by('t').filter(i => D[i].type === 'in' && D[i].amt === 500000 && D[i].cat === '초과근무수당').length === 1 && by('t').some(i => D[i].amt === 8000 && !D[i].card && !D[i].lp) && !by('t').some(i => [9000, 77000].includes(D[i].amt)) });
+  await one('복지카드대금 입금은 기타수입으로 바로', [depo(150000, 11, '복지카드대금')], 0, { after: () => { const L = by('t').map(i => D[i]).filter(x => x.type === 'in'); return L.length === 1 && L[0].amt === 150000 && inKind(L[0]) === 'etc' && !L[0].ic; } });
   await one('입금 여러 건 붙여넣기: 모르는 사람은 체크 해제', [paste(depo(500000, 11, '예시팀 수당'), depo(30000, 11, '홍길동'))], 0, { after: () => by('t').filter(i => D[i].type === 'in').length === 1 });
   await one('취소 문자 한 건 붙여넣기는 원래 결제를 지움', [meal, paste(kb(12900, 23, '19:40', '김밥나라', { cancel: 1 })), save], 0);
   await one('짝을 모르는 취소는 지출로 넣지 않음', [paste(kb(7000, 23, '19:40', '예시없음', { cancel: 1 }))], 0, { after: () => rows() === 'cx-' && !$('#a').value && shut() });
