@@ -85,6 +85,13 @@ const ROOT = path.join(__dirname, '..');
       openSheet('led'); $('#pt').value = K + '\n\n' + K.replace(/100,000/g, '110,000'); $('#prs').onclick(); saveBatch(); is('아동수당 여러 건 붙여넣기', [...find(100000), ...find(110000)].map(to), [ok, ok]); closeSheet();
       openSheet('led'); setLt('in'); const pk = v => { $('#c').value = v; $('#c').dispatchEvent(new Event('change')); }; pk('아동수당'); const a = toVal(); pk('부수입'); is('직접 입력: 아동수당을 골랐다가 바꿈', [a, toVal()], ['가족', '아빠']); closeSheet();
       persist('tkidalw', depDoc({ amt: 120000, from: '예시시청', date: TD() }, '기타', true)); view = 'led'; render(); const s = [...document.querySelectorAll('#alerts .arow')].find(x => x.textContent.includes('예시시청')).querySelector('select'); s.value = '아동수당'; s.onchange(); is('애매한 입금에서 아동수당을 고름', to(D.tkidalw), ok); setView('set'); }
+    // 복지카드대금(11.98): 묻지 않고 기타수입. 받은 사람 기본이 엄마여도 기타수입, 결제예정 문자로 안 읽힘
+    { const K = '입금 123,000원\n김*수님 01/25 09:10 123456-**-**1234 복지카드대금 전자금융입금 123,000 잔액-1,000,000', to = o => [o.cat, o.shop, o.hh, !!o.ic, inKind(o)], ok = ['기타', '복지카드대금', true, false, 'etc'], find = a => by('t').map(i => D[i]).filter(x => x.type === 'in' && x.amt === a);
+      const b0 = BTO; cfgSet({ bto: '엄마' }); const dp = parseDep(K), r = incPick(dp, K); is('복지카드대금 자동 입력', to(depDoc(dp, r.c, r.ask, r.to)), ok);
+      openSheet('led'); $('#pt').value = K; $('#prs').onclick(); is('복지카드대금 한 건 붙여넣기', [lt, $('#a').value, $('#c').value, $('#sp').value, $('#thh .on').dataset.h], ['in', '123000', '기타', '복지카드대금', '1']); $('#sv').click(); is('복지카드대금 저장', find(123000).map(to), [ok]); closeSheet();
+      openSheet('led'); $('#pt').value = K.replace(/123,000/g, '124,000') + '\n\n' + K.replace(/123,000/g, '125,000'); $('#prs').onclick(); saveBatch(); is('복지카드대금 여러 건 붙여넣기', [...find(124000), ...find(125000)].map(to), [ok, ok]); closeSheet();
+      const inc = incList(); incSave([...inc, { w: '복지카드', c: '복지포인트' }]); is('따로 등록했으면 그 분류', incPick(dp, K).c, '복지포인트'); incSave(inc);
+      is('다른 입금은 그대로', [incPick({ from: '홍길동', amt: 1 }, '홍길동'), isBkMsg('[KB국민카드]김*수님 02/14 카드대금 100,000원(02/03기준)')], [null, false]); cfgSet({ bto: b0 }); setView('set'); }
     type($('#incb'), '엄마'); is('기본 받은 사람', [BTO, depDoc({ amt: 1 }, '기타').to], ['엄마', '엄마']);
 
     // 카드 마감

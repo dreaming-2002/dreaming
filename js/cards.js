@@ -222,14 +222,17 @@ const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');retur
 // 11.92 아동수당은 받은 사람이 늘 '가족'(사용자 2026-12-30), 나머지는 설정의 기본(BTO). 등록한 곳에 받은 사람을 따로 정했으면 그쪽이 먼저
 const toDef=c=>c==='아동수당'?'가족':BTO;
 const KIDALW=/아동\s*수당/,isKidAlw=(dp,t)=>KIDALW.test(String((dp&&dp.from)||'')+' '+String(t||''));
+/* 11.98 '복지카드대금' 입금(사용자 2026-12-30): 복지카드로 쓴 돈이 나중에 돌아오는 것 → 등록 안 했어도 분류 '기타'·기타수입(hh:true)으로 바로 넣고 묻지 않음.
+   설정에 '복지…'로 따로 등록한 곳이 있으면 그쪽이 먼저. 글에 '카드대금'이 있어 결제예정 문자로 읽히지 않게 isBkMsg에서도 봄 */
+const WELF=/복지\s*카드/,isWelf=(dp,t)=>WELF.test(String((dp&&dp.from)||'')+' '+String(t||''));
 /* 11.47 보낸 사람 이름이 바뀌는 회사 입금(사용자 2026-12-22: '예시2팀 수당'=초과근무수당, 연말엔 1월분이 12월에 사전정산으로 들어옴)
    이름에 '수당'이 있으면 등록 안 했어도·날짜와 상관없이 초과근무수당. 회사 느낌만 나는 이름(WORKNM)은 '기타'+ic+ask → 위쪽 '애매한 입금'에서 확인. 사람 이름 입금은 예전처럼 넣지 않음 */
 const OTHALW=/(육아|양육|부모|가족|출산|구직|실업|연차|장애|참전|퇴직)[가-힣]*\s*수당/,WORKNM=/수당|급여|급료|상여|성과급|평가급|시간외|초과근무|여비|출장|팀(?![가-힣])|본부|사업소|부서|공사|공단|재단|법인|주식회사|\(주\)|㈜|(^|\s)주\)|협회|체육회|체육센터|스포츠센터|[시구군도]청(?![가-힣])/;
 function incNm(dp){const s=String((dp&&dp.from)||'');if(OTHALW.test(s))return '';if(/출장\s*(비|여비|수당)|여비/.test(s))return '출장비';if(/명절|설\s*(상여|보너스|수당)|추석/.test(s)&&/수당|상여|보너스|휴가비/.test(s))return '명절보너스';if(/평가급|성과급/.test(s))return '평가급';if(/소급/.test(s))return '소급분';return /수당|초과\s*근무|시간외/.test(s)?'초과근무수당':''}
-// 입금 하나의 분류 → {c:분류, ask:등록 안 한 회사 느낌 이름} 또는 null(넣지 않음). 순서: 아동수당 → 급여가 아닌 등록 규칙 → 이름 → 등록한 회사(금액·날짜) → 회사 느낌 이름
+// 입금 하나의 분류 → {c:분류, ask:등록 안 한 회사 느낌 이름} 또는 null(넣지 않음). 순서: 아동수당 → 복지카드대금 → 급여가 아닌 등록 규칙 → 이름 → 등록한 회사(금액·날짜) → 회사 느낌 이름
 /* 11.88 등록한 곳은 받은 사람(r.to)과 '늘 급여'(r.fix, 금액·날짜로 안 나눔)도 정할 수 있음 */
 function incPick(dp,t){const p=incPickC(dp,t),r=p&&incRule(dp,t);return p&&r&&WHO.includes(r.to)?{...p,to:r.to}:p}
-function incPickC(dp,t){if(isKidAlw(dp,t))return{c:'아동수당'};const r=incRule(dp,t);if(r&&(r.c!=='급여'||r.fix))return{c:r.c};const n=incNm(dp);if(n)return{c:n};if(r)return{c:incCat(r,dp)};return WORKNM.test(String((dp&&dp.from)||''))?{c:'기타',ask:true}:null}
+function incPickC(dp,t){if(isKidAlw(dp,t))return{c:'아동수당'};const r=incRule(dp,t);if(isWelf(dp,t)&&!(r&&/복지/.test(r.w)))return{c:'기타'};if(r&&(r.c!=='급여'||r.fix))return{c:r.c};const n=incNm(dp);if(n)return{c:n};if(r)return{c:incCat(r,dp)};return WORKNM.test(String((dp&&dp.from)||''))?{c:'기타',ask:true}:null}
 const incSave=a=>persist('zCfg',{...(D['zCfg']||{}),inc:a});
 const depDup=(dp,date)=>by('t').some(k=>{const x=D[k];return x.type==='in'&&x.amt===dp.amt&&x.date===date&&(x.shop||'')===(dp.from||'')});
 // 급여로 등록한 곳(회사) 입금 나누기(사용자 규칙 2026-12-13). 기준 월급 = 같은 곳에서 들어온 최근 '급여' 3건의 가운데 값(분류를 고치면 그대로 배움)
@@ -246,7 +249,7 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
  if(a<=R.t)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=W.a&&d<=W.b)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&W.p.includes(mo))return '평가급';
  if(a>=R.b&&W.s.includes(mo)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=R.o&&edge)return '초과근무수당';if(a>=R.b&&W.s.includes(mo)){const O=otRef(r&&r.w);if(mo===W.s[0]&&O&&a<=O*2)return '기타';return '소급분'}return '기타'}// 11.47 12월 중순에 평소 초과수당만 한 돈은 사전정산일 수 있어 물어봄
-function depDoc(dp,c,ask,to){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:to||toDef(c)};if(o.cat==='기타')o.ic=true;if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
+function depDoc(dp,c,ask,to){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:to||toDef(c)};if(o.cat==='기타'){if(!ask&&isWelf(dp))o.hh=true;else o.ic=true}if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 /* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
