@@ -16,9 +16,10 @@ function spInit(e){const x=e&&e.type!=='in'&&e.sp;spSt=x?{r:x.r,c:[...x.c]}:null
 function spDraw(){const ok=mod==='led'&&lt==='out'&&pkCur()!=='cash';$('#spsw').classList.toggle('hide',!ok);const on=ok&&$('#spk').checked;$('#spw').classList.toggle('hide',!on);$('#c').disabled=on;if(!on)return;
  if(!spSt)spSt=spNew($('#c').value);$('#spw').replaceChildren(spBox(spSt,Math.round(+$('#a').value)||0,spDraw))}
 function setLt(x){lt=x;$$('#lt button').forEach(b=>b.classList.toggle('on',b.dataset.lt===x));fillC($('#c'),x);catT=false;if(x==='out')$('#c').value='미분류';hbVis();if($('#spw'))spDraw();const i=x==='in';$('#inw').classList.toggle('hide',!i);$('#cdkw').style.setProperty('display',i?'none':'flex',i?'important':'');spVis();hhVis()}
-/* v10.87 수입 이름 칸: 준 사람을 목록(할머니 등)에서 고르면 숨김(이미 적힌 이름이 있으면 보여 줌), '친가/외가 기타'면 이름 칸, 안 고르면 보낸 곳(회사 등) */
-function spVis(){const i=lt==='in',r=i?$('#trel').value:'',hd=!!r&&!relEtc(r)&&!$('#sp').value.trim();(i?$('#trel'):$('#inw')).after($('#spl'),$('#sp'));$('#spl').classList.toggle('hide',hd);$('#sp').classList.toggle('hide',hd);
- $('#spl').textContent=!i?'사용처':relEtc(r)?'준 사람 이름':r?'준 사람 이름 (선택)':'보낸 곳 (선택)';$('#sp').placeholder=!i?'예: 스타벅스, 이마트':relEtc(r)?'예: 고모, 이모, 큰아빠':r?'':'예: 회사 이름';hintify()}
+/* 12.3 수입 이름 칸: 늘 '준 이유'와 한 줄에 반씩(#tsp). 새로 넣을 때·사진으로 넣은 것을 고칠 때 모양이 같음. 준 사람을 안 고르면 보낸 곳(회사 등). 전에 적은 이름은 같은 쪽(친가/외가) 것만 추천(#gvl) */
+function spVis(){const i=lt==='in',r=i?$('#trel').value:'',S=$('#sp');if(i)$('#tsp').append($('#spl'),S);else $('#inw').after($('#spl'),S);
+ $('#spl').textContent=!i?'사용처':r?'준 사람 이름 (선택)':'보낸 곳 (선택)';S.placeholder=!i?'예: 스타벅스, 이마트':!r?'예: 회사 이름':/할머니$/.test(r)?'안 적어도 돼요':/삼촌$/.test(r)?'예: 이름, 큰삼촌':'예: 작은이모';
+ S.setAttribute('list',r?'gvl':'shl');if(r){const sd=gvSide(r);$('#gvl').replaceChildren(...[...new Set(by('t').map(k=>D[k]).filter(x=>x.type==='in'&&x.shop&&gvSide(x.rel)===sd).map(x=>x.shop))].map(n=>{const o=mk('option');o.value=n;return o}))}hintify()}
 /* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸, 11.73 '가족' = 온 가족이 같이 받은 돈 → 기본 기타수입) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
 /* 11.88 버튼은 설정 '가족 구성원'에서(숨긴 사람은 그 사람 내역을 열 때만) */

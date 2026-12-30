@@ -105,6 +105,15 @@ const ROOT = path.join(__dirname, '..');
       is('월간 보고서 수입·별도수입', secs(), [['들어온 돈 (수입)', 3, won(3130000)], ['별도수입', 1, won(70000)]]); is('수입 합계 = 가계부', inSum('2027-01').tot, 3130000);
       const y = rpYear(2027); is('연간 보고서 별도수입', [/별도수입 \(연간\)/.test(y), y.includes('별도수입 ' + won(70000) + ' 제외')], [true, true]);
       persist('t3', null); is('별도수입이 없으면 칸도 없음', [secs().length, /별도수입 \(연간\)/.test(rpYear(2027))], [1, false]); }
+    // 12.3 준 사람 이름·준 이유는 한 줄에 반씩, 새로 넣을 때와 고칠 때 같은 모양, 같은 사람은 합계 한 줄
+    { const kid = KIDS[0], shape = () => { const a = el('#sp').getBoundingClientRect(), b = el('#twhy').getBoundingClientRect(); return [Math.abs(a.top - b.top) < 2, Math.abs(a.width - b.width) < 2, a.right < b.left, a.width > 100]; }, T4 = [true, true, true, true];
+      fresh({ t1: { type: 'in', cat: '용돈', amt: 30000, to: kid, date: '2027-01-03', rel: '친가 기타', shop: '작은이모', memo: '', hh: false }, t2: { type: 'out', cat: '식비', amt: 5000, date: '2027-01-02', shop: '예시이모', memo: '', card: false } });
+      openSheet('led', 't1'); is('고칠 때 이름·이유 반씩', shape(), T4); closeSheet();
+      openSheet('led'); $('#lt [data-lt=in]').click(); $(`#tto [data-to="${kid}"]`).click(); setC('용돈'); put('#a', 20000); const R = [...$('#trel').options].map(o => o.value).filter(r => { put('#trel', r); return JSON.stringify(shape()) !== JSON.stringify(T4); }); is('준 사람을 무엇으로 골라도 같은 모양', R, []);
+      put('#trel', '아빠 친척'); is('전에 적은 이름 추천', [...$('#gvl').children].map(o => o.value), ['작은이모']); put('#sp', '예시이모'); is('가게와 이름이 같아도 수입 그대로', lt, 'in'); put('#sp', '작은 이모'); put('#twhy', '생일'); put('#s', '2027-01-04'); save();
+      const n = all('t').find(x => x.amt === 20000) || {}; is('이름·이유 저장', [n.rel, n.shop, n.why, n.to], ['아빠 친척', '작은 이모', '생일', kid]);
+      setView('led'); is('같은 사람은 한 줄', new Set(kidList(kid).map(gvKey)).size, 1);
+      openSheet('led'); is('지출은 사용처가 예전 자리', [el('#sp').getAttribute('list'), $('#inw').contains($('#sp')), $('#spl').textContent], ['shl', false, '사용처']); closeSheet(); }
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
     return { ok, bad };
   });
