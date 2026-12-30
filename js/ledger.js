@@ -458,6 +458,8 @@ let incv=(()=>{try{return localStorage.getItem('incv')==='w'?'w':'a'}catch(e){re
 const incT=o=>incv==='w'?o.wage:o.tot,incN=()=>incv==='w'?'임금':'수입';
 function setIncv(v){incv=v;try{localStorage.setItem('incv',v)}catch(e){}incMv=true;render();incMv=false}
 const relEtc=r=>/ 기타$/.test(r||''),fromOf=x=>relEtc(x.rel)?(x.shop?x.rel.replace(/ 기타$/,'')+' '+x.shop:x.rel):[x.rel,x.shop].filter(Boolean).join(' ');
+/* 12.3 '아빠 친척'과 '친가 기타'는 이름이 같으면 같은 사람(엄마 친척·외가 기타도). 준 사람별 합계에서 둘로 나뉘지 않게 */
+const gvSide=r=>r==='아빠 친척'||r==='친가 기타'?'친가':r==='엄마 친척'||r==='외가 기타'?'외가':r||'',gvKey=x=>x.rel&&x.shop?gvSide(x.rel)+' '+x.shop.replace(/\s/g,''):fromOf(x);
 const inLbl=x=>{const w=whoTo(x),f=fromOf(x);return +x.date.slice(8)+'일 '+(w?whoNm(w)+' ← ':'')+(f||catX(x))};
 const inAdd=()=>{openSheet('led');setLt('in');setC('용돈')};
 const inList=ym=>by('t').map(i=>({id:i,...D[i]})).filter(x=>x.type==='in'&&x.date&&x.date.startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
@@ -497,7 +499,7 @@ function rKid(){if(!['전체','가족',...WHO].includes(kdc))kdc='전체';const 
   if(all){const W=new Map();LY.forEach(x=>{const k=whoTo(x)||'(안 적음)',o=W.get(k)||{n:0,a:0};o.n++;o.a+=x.amt||0;W.set(k,o)});const b=box('to','🎁 '+yT+'받은 사람별',LY.length+'건',sm(LY),false,' kdw',true);
    [...W].sort((p,q)=>q[1].a-p[1].a).forEach(([k,o])=>{const r=mk('button','kdwr go'),av=mk('i','av',k.startsWith('(')?'?':whoNm(k).slice(0,1));if(WHOC[k])av.style.setProperty('--c',WHOC[k]);r.append(av,mk('span','',whoNm(k)),mk('span','kdn',o.n+'건'),mk('span','amt in',won(o.a)));if(k==='가족'||WHO.includes(k))r.onclick=()=>setKdc(k);else r.disabled=true;b.appendChild(r)})}
   /* v10.85 준 사람별 합계(처음부터 전체): 누가 모두 얼마 줬는지 큰 금액 순. 11.74 줄을 누르면 그 사람이 준 내역 */
-  const W=new Map();LY.forEach(x=>{const k=fromOf(x)||'(준 사람 안 적음)';if(!W.has(k))W.set(k,[]);W.get(k).push(x)});const b=box('who','👪 '+yT+'준 사람별',LY.length+'건',sm(LY),false,' kdw',true);
+  const W=new Map(),GN={};LY.forEach(x=>{const k=GN[gvKey(x)]=GN[gvKey(x)]||fromOf(x)||'(준 사람 안 적음)';if(!W.has(k))W.set(k,[]);W.get(k).push(x)});const b=box('who','👪 '+yT+'준 사람별',LY.length+'건',sm(LY),false,' kdw',true);
   [...W].sort((p,q)=>sm(q[1])-sm(p[1])).forEach(([k,A])=>{const r=mk('button','kdwr go'),u=mk('div','kdwl'+(KDP.has(k)?'':' hide'));r.setAttribute('aria-expanded',KDP.has(k));r.append(mk('i','av',k.startsWith('(')?'?':k.slice(0,1)),mk('span','',k),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))));
    r.onclick=()=>{KDP.has(k)?KDP.delete(k):KDP.add(k);r.setAttribute('aria-expanded',KDP.has(k));u.classList.toggle('hide')};
    [...A].reverse().forEach(x=>{const l=mk('button','kdwi');l.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[all?whoNm(whoTo(x)):'',x.why||catX(x)].filter(Boolean).join(' · ')),mk('span','amt in',won(x.amt)));l.onclick=()=>detOpen(x);u.appendChild(l)});b.append(r,u)});return}

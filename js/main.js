@@ -43,7 +43,7 @@ $$('#km button').forEach(b=>b.onclick=()=>{kmode=kmode===b.dataset.k?'':b.datase
 $$('#lhb .hb[data-b]').forEach(b=>b.onclick=()=>{lbasis=b.dataset.b;render()});$('#hbib').onclick=hbInc;$('#lbd').onclick=lhdT;
 $('#cimg').onclick=()=>$('#pf').click();
 $('#pf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.8,u=c.toDataURL('image/jpeg',q);while(u.length>230000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}persist(photoId(cvh),{veh:cvh,img:u});e.target.value=''};im.src=rd.result};rd.readAsDataURL(f)};
-$('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&m.type!==lt)setLt(m.type);if(lt==='out')catAuto();else if(m){setC(m.cat);hhVis()}};
+$('#sp').onchange=()=>{if(edId)return;const v=$('#sp').value.trim(),m=askShop(v)?null:shopMap()[v];if(m&&m.type!=='in'&&lt==='in'&&$('#trel').value)return;if(m&&m.type!==lt)setLt(m.type);if(lt==='out')catAuto();else if(m){setC(m.cat);hhVis()}};
 $('#sp').addEventListener('input',()=>{clearTimeout(spW);spW=setTimeout(catAuto,300)});
 $('#nton').onchange=()=>ntSave({on:$('#nton').checked});
 $('#nthr').onchange=()=>ntSave({hr:+$('#nthr').value});
