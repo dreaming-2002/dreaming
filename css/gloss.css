@@ -323,3 +323,5 @@ a.slnk{display:inline-block;margin-top:8px}#catl .cadd input:nth-child(2){flex:1
 .kdr{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-top:1px dashed var(--line);cursor:pointer;line-height:1.35}.kdr:first-child{border-top:0}.kdr .kdm{flex:none;width:30px;color:var(--sub);font-size:13px}
 .kdt2{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;word-break:keep-all;overflow-wrap:anywhere}.kdt2 b{font-size:14.5px}.kdt2 small{color:var(--sub);font-size:13px}.kdr .amt{flex:none;font-size:15px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
 @media(hover:hover){.kdr:hover{background:var(--accbg)}}@media(max-width:340px){.kdmg>b{width:36px;font-size:14px}.kdr{gap:5px}}
+/* 12.2 가족통장 맨 위 '이번 달' 칸: 월은 제목에 있어서 줄은 끝까지 */
+.kdnow .kdb{padding:0 12px}.kdnow .kdy b{color:var(--acc)}

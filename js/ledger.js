@@ -504,10 +504,12 @@ function rKid(){if(!['전체','가족',...WHO].includes(kdc))kdc='전체';const 
  /* 11.95 시안 B(사용자 2026-12-30): 월은 왼쪽에 한 번만, 한 건은 한 줄. 한 해 안은 1월 → 12월 차례, '전체'의 연도 상자는 새 해가 위. 줄마다 누적·제목 줄은 뺌 */
  const Y=new Map();LY.forEach(x=>{const yy=x.date.slice(0,4),mm=x.date.slice(5,7);if(!Y.has(yy))Y.set(yy,new Map());const M=Y.get(yy);if(!M.has(mm))M.set(mm,[]);M.get(mm).push(x)});
  const y0=Y.has(y)?y:[...Y.keys()].pop();
+ const rows=R=>{const rs=mk('div','kdrs');R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x),n=mk('span','kdt2');n.append(mk('b','',(all?(whoNm(whoTo(x))||'?')+' ← ':'')+(fromOf(x)||'–')),mk('small','',(x.why||catX(x)||'–')+(kid?(k==='etc'?' · 기타수입':''):kdf==='a'?(k==='own'?' · 별도':' · 기타'):'')));
+  r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),n,mk('span','amt in',won(x.amt)));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);rs.appendChild(r)});return rs};
+ /* 12.2 이번 달을 맨 위에 한 칸 더(사용자 2026-12-30: 12월이면 끝까지 내려야 함). 아래 1월 → 12월 목록에도 그대로 나옴. 이번 달에 받은 게 없으면 올해 가장 최근 달, 올해 받은 달이 하나뿐이면 바로 아래와 똑같아서 안 보임 */
+ {const N=Y.get(y),m=TD().slice(5,7),k=N&&N.size>1&&[...N.keys()].filter(q=>q<=m).pop();if(k){const R=N.get(k);box('now',(k===m?'이번 달 · ':'최근 받은 달 · ')+ +k+'월',R.length+'건',sm(R),false,' kdl2 kdnow',true).appendChild(rows(R))}}
  [...Y].reverse().forEach(([yy,M])=>{const A=[...M.values()].flat(),b=box(yy,yy+'년',A.length+'건',sm(A),yy!==y0,' kdl2',!yall);
-  M.forEach((R,mm)=>{const g=mk('div','kdmg'),rs=mk('div','kdrs');g.append(mk('b','',+mm+'월'),rs);b.appendChild(g);
-   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x),n=mk('span','kdt2');n.append(mk('b','',(all?(whoNm(whoTo(x))||'?')+' ← ':'')+(fromOf(x)||'–')),mk('small','',(x.why||catX(x)||'–')+(kid?(k==='etc'?' · 기타수입':''):kdf==='a'?(k==='own'?' · 별도':' · 기타'):'')));
-    r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),n,mk('span','amt in',won(x.amt)));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);rs.appendChild(r)})})})}
+  M.forEach((R,mm)=>{const g=mk('div','kdmg');g.append(mk('b','',+mm+'월'),rows(R));b.appendChild(g)})})}
 /* 11.94 보는 해(null=저절로, 'all'=전체, '2026')·보기('l' 내역 / 'w' 준 사람별) — 앱을 다시 열면 올해 내역부터 */
 let kdY=null,yl0=null,kdV='l';
 const KDP=new Set();
