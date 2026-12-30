@@ -129,11 +129,14 @@ const verNet=()=>{if(!/^https?:$/.test(location.protocol)||navigator.onLine===fa
  return fetch('js/config.js?vc='+Date.now(),{cache:'no-store',signal:ac?ac.signal:undefined}).then(r=>r.ok?r.text():'')
   .then(s=>(s.match(/APP_VERSION\s*=\s*['"]([\d.]+)['"]/)||[])[1]||null).catch(()=>null).finally(()=>clearTimeout(t))};
 let vgBusy=false,vgPend=false,vgAt=0;
+// 12.1 켜 둔 화면이 스스로 바뀌어도 되는 때인지: 보고서 같은 창을 보거나 글을 적는 중이면 다음 확인 때로 미룸(적던 글이 사라지지 않게)
+const vgHold=()=>lyNow().length>0||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')||[...$$('textarea')].some(t=>t.value&&t.offsetParent);
 async function verGate(boot){if(vgBusy)return false;if(!boot&&Date.now()-vgAt<30000)return false;vgBusy=true;vgAt=Date.now();
  try{const v=await verNet();if(!v||vCmp(v,APP_VERSION)<=0)return false;
   let k={};try{k=JSON.parse(sessionStorage.getItem('vgate')||'{}')}catch(e){}
   if(k.v===v&&Date.now()-(k.at||0)<120000)return false; // 방금 업데이트했는데도 그대로면(서버 반영 지연) 무한 반복하지 않고 그냥 접속
   if(!boot&&$('#sheet').classList.contains('open')){vgPend=true;return false} // 입력 중이면 창을 닫은 뒤에
+  if(!boot&&vgHold())return false;
   try{sessionStorage.setItem('vgate',JSON.stringify({v,at:Date.now()}))}catch(e){}
   await verUpd(v);return true}finally{vgBusy=false}}
 async function verUpd(v){const w=mk('div');w.id='upw';w.append(mk('div','',''));w.firstChild.append(mk('b','','최신 버전으로 업데이트 중…'),mk('span','',APP_VERSION+' → '+v));document.body.append(w);
