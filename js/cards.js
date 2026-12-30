@@ -194,6 +194,8 @@ const isWdr=t=>{const s=String(t||'').replace(/입출금/g,'');return /출금|�
 const incList=()=>{const a=(D['zCfg']||{}).inc;return Array.isArray(a)?a:[]};
 const incRule=(dp,t)=>{const s=String((dp&&dp.from)||'')+' '+String(t||'');return incList().filter(r=>r.w&&s.toUpperCase().includes(String(r.w).toUpperCase())).sort((a,b)=>(a.c==='급여'&&!a.fix)-(b.c==='급여'&&!b.fix)||String(b.w).length-String(a.w).length)[0]};// 여러 개가 맞으면 급여가 아닌 규칙 우선(예: 회사명→급여 + '출장비'→부수입이면 출장비 입금은 부수입), 그다음 긴 이름
 // v10.89 아동수당 입금(사용자 2026-12-18): 정한 보낸 사람이 아니어도 수입 '아동수당'으로, 생활비(기타수입, hh:true)로 넣음
+// 11.92 아동수당은 받은 사람이 늘 '가족'(사용자 2026-12-30), 나머지는 설정의 기본(BTO). 등록한 곳에 받은 사람을 따로 정했으면 그쪽이 먼저
+const toDef=c=>c==='아동수당'?'가족':BTO;
 const KIDALW=/아동\s*수당/,isKidAlw=(dp,t)=>KIDALW.test(String((dp&&dp.from)||'')+' '+String(t||''));
 /* 11.47 보낸 사람 이름이 바뀌는 회사 입금(사용자 2026-12-22: '예시2팀 수당'=초과근무수당, 연말엔 1월분이 12월에 사전정산으로 들어옴)
    이름에 '수당'이 있으면 등록 안 했어도·날짜와 상관없이 초과근무수당. 회사 느낌만 나는 이름(WORKNM)은 '기타'+ic+ask → 위쪽 '애매한 입금'에서 확인. 사람 이름 입금은 예전처럼 넣지 않음 */
@@ -219,7 +221,7 @@ function incCat(r,dp){const c=(r&&r.c)||'급여';if(c!=='급여'||!dp)return c;c
  if(a<=R.t)return '출장비';if(S&&Math.abs(a-S)<=S*0.05)return '급여';if(!S&&d>=W.a&&d<=W.b)return '급여';
  if(big&&holiNear(ds))return '명절보너스';if(big&&W.p.includes(mo))return '평가급';
  if(a>=R.b&&W.s.includes(mo)&&edge){const O=otRef(r&&r.w);if(O&&a>O*2)return '소급분'}if(a>=R.o&&edge)return '초과근무수당';if(a>=R.b&&W.s.includes(mo)){const O=otRef(r&&r.w);if(mo===W.s[0]&&O&&a<=O*2)return '기타';return '소급분'}return '기타'}// 11.47 12월 중순에 평소 초과수당만 한 돈은 사전정산일 수 있어 물어봄
-function depDoc(dp,c,ask,to){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:to||BTO};if(o.cat==='기타')o.ic=true;if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
+function depDoc(dp,c,ask,to){const o={type:'in',amt:dp.amt,cat:c||'급여',date:dp.date||TD(),memo:'',shop:dp.from||'',auto:true,src:'bank',pv:APP_VERSION,to:to||toDef(c)};if(o.cat==='기타')o.ic=true;if(ask)o.hh=false;/* 확인 전엔 수입 합계에 안 넣음(별도수입) */if(o.cat==='아동수당'){o.hh=true;if(!o.shop)o.shop='아동수당'}return o}
 // 분류가 애매해 '기타'로 들어간 입금(ic) → 위쪽 '확인할 것'에 알림, 분류를 고르면 ic를 지움(쓰기 1번). 입력창에서 저장해도 ic는 빠짐
 // 옛 버전 앱이 처리해서 사용처가 카드사 이름으로 들어간 카드 내역(최근 60일, pv 없음) → 고치기 안내(v10.43)
 /* v10.53 자동 수리: 원문(raw)이 있는데 사용처가 카드 이름인 자동 입력 → 원문을 다시 읽어 사용처를 고침(한 번만). 분류는 잘못 배운 '의료'·'미분류'일 때만 다시 고름 — 사람이 고른 분류는 그대로(v10.55), 서버 내용 기준(v10.57) */
@@ -242,13 +244,13 @@ function rNoDtAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t
 function rIncAl(){if(!loaded||(view!=='led'&&view!=='sch'))return;const L=by('t').filter(i=>D[i].type==='in'&&D[i].ic).sort((a,b)=>String(D[b].date).localeCompare(String(D[a].date)));if(!L.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','💰 애매한 입금 '+L.length+'건 · 분류를 골라 주세요'));
  L.forEach(i=>{const x=D[i],r=mk('div','arow'),s=mk('span','',(x.shop||'입금')+' '+won(x.amt));s.appendChild(mk('small','',String(x.date).slice(5).replace('-','/')));const sel=mk('select');sel.style.width='auto';
-  [['','분류 고르기'],...LCV.in.map(c=>[c,catNm(c,'in')]),['-','수입 아님 (지우기)']].forEach(([v,t])=>{const o=mk('option','',t);o.value=v;sel.appendChild(o)});sel.onchange=()=>{if(!sel.value)return;if(sel.value==='-'){persist(i,null);toast('지웠어요');render();return}const d={...D[i],cat:sel.value};delete d.ic;if(d.hh===false)delete d.hh;if(d.cat==='아동수당')d.hh=true;persist(i,d);toast('💰 '+catNm(sel.value,'in')+'(으)로 바꿨어요');render()};r.append(s,sel);w.appendChild(r)});$('#alerts').appendChild(w)}
+  [['','분류 고르기'],...LCV.in.map(c=>[c,catNm(c,'in')]),['-','수입 아님 (지우기)']].forEach(([v,t])=>{const o=mk('option','',t);o.value=v;sel.appendChild(o)});sel.onchange=()=>{if(!sel.value)return;if(sel.value==='-'){persist(i,null);toast('지웠어요');render();return}const d={...D[i],cat:sel.value};delete d.ic;if(d.hh===false)delete d.hh;if(d.cat==='아동수당'){d.hh=true;if(whoTo(d)===BTO)d.to=toDef(d.cat)}persist(i,d);toast('💰 '+catNm(sel.value,'in')+'(으)로 바꿨어요');render()};r.append(s,sel);w.appendChild(r)});$('#alerts').appendChild(w)}
 
 function rInc(){const L=$('#incl');if(!L)return;L.innerHTML='';const a=incList();
  if(!a.length)L.appendChild(mk('span','tag','아직 없어요 — 회사 이름 등을 넣어 주세요. 그 전까지 입금은 넣지 않아요.'));
- a.forEach(r=>{const b=mk('button','',r.w+' → '+(r.c==='급여'?(r.fix?'늘 ':'')+catNm('급여','in')+(r.fix?'':'(나눔)'):catNm(r.c,'in'))+(r.to&&r.to!==BTO?' · '+whoNm(r.to):'')+' ✕');b.title='목록에서 빼기';b.onclick=()=>{incSave(incList().filter(x=>x!==r));toast(r.w+' → 이제 넣지 않아요.')};L.appendChild(b)});
+ a.forEach(r=>{const b=mk('button','',r.w+' → '+(r.c==='급여'?(r.fix?'늘 ':'')+catNm('급여','in')+(r.fix?'':'(나눔)'):catNm(r.c,'in'))+((r.to||toDef(r.c))!==BTO?' · '+whoNm(r.to||toDef(r.c)):'')+' ✕');b.title='목록에서 빼기';b.onclick=()=>{incSave(incList().filter(x=>x!==r));toast(r.w+' → 이제 넣지 않아요.')};L.appendChild(b)});
  {const K=$('#incc'),v=K.value||'급여',W=WHOV.map(k=>[k,whoNm(k)]),T=$('#incw'),tv=T.value,B=$('#incb');const put=(S,A,v)=>{S.replaceChildren(...A.map(([k,t])=>{const o=mk('option','',t);o.value=k;return o}));S.value=v};
-  put(K,[['급여',catNm('급여','in')+' (나눔)'],['=급여','늘 '+catNm('급여','in')],...LCV.in.filter(c=>c!=='급여').map(c=>[c,catNm(c,'in')])],v);if(!K.value)K.value='급여';put(T,[['',whoNm(BTO)+' 수입'],...W.filter(([k])=>k!==BTO).map(([k,t])=>[k,t+' 수입'])],tv);if(T.selectedIndex<0)T.value='';put(B,W,BTO);B.onchange=()=>cfgSet({bto:B.value},'앞으로 은행 입금은 '+whoNm(B.value)+' 수입으로 넣어요.')}
+  put(K,[['급여',catNm('급여','in')+' (나눔)'],['=급여','늘 '+catNm('급여','in')],...LCV.in.filter(c=>c!=='급여').map(c=>[c,catNm(c,'in')])],v);if(!K.value)K.value='급여';K.onchange=rInc;const dt=toDef(K.value);put(T,[['',whoNm(dt)+' 수입'],...W.filter(([k])=>k!==dt).map(([k,t])=>[k,t+' 수입'])],tv);if(T.selectedIndex<0)T.value='';put(B,W,BTO);B.onchange=()=>cfgSet({bto:B.value},'앞으로 은행 입금은 '+whoNm(B.value)+' 수입으로 넣어요.')}
  {const n=$('#inir');if(n)n.textContent=(D['zCfg']||{}).ir?'✓ 금액 기준이 우리 집 앱 자료에 저장돼 있어요.':'금액 기준을 앱 자료로 옮기는 중이에요.'}}
 $('#inca').onclick=()=>{const w=$('#incn').value.trim(),cv=$('#incc').value||'급여',fix=cv==='=급여',c=fix?'급여':cv,to=$('#incw').value;if(!w){$('#incn').focus();return}if(incList().some(r=>r.w.toUpperCase()===w.toUpperCase())){toast('이미 있어요.');return}incSave([...incList(),{w,c,...(fix?{fix:1}:{}),...(to?{to}:{})}]);$('#incn').value='';toast(w+' 입금은 '+catNm(c,'in')+'(으)로 넣어요.')};
 // 가계부 맨 위: 그 달 들어온 돈과 남는 돈(들어온 돈 − 결제금액)

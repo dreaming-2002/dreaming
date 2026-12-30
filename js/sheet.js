@@ -22,13 +22,13 @@ function spVis(){const i=lt==='in',r=i?$('#trel').value:'',hd=!!r&&!relEtc(r)&&!
 /* v10.45 수입: 받은 사람(아빠·엄마·큰딸·작은딸, 11.73 '가족' = 온 가족이 같이 받은 돈 → 기본 기타수입) */
 function setTo(v){$$('#tto button').forEach(b=>b.classList.toggle('on',b.dataset.to===v))}
 /* 11.88 버튼은 설정 '가족 구성원'에서(숨긴 사람은 그 사람 내역을 열 때만) */
-function ttoDraw(v){const K=[...WHO.filter(k=>WHOV.includes(k)||k===v),'가족'];if(v&&!K.includes(v))K.push(v);$('#tto').classList.toggle('many',K.length>5);$('#tto').replaceChildren(...K.map(k=>{const b=mk('button','',whoNm(k));b.type='button';b.dataset.to=k;
+function ttoDraw(v){toA=false;const K=[...WHO.filter(k=>WHOV.includes(k)||k===v),'가족'];if(v&&!K.includes(v))K.push(v);$('#tto').classList.toggle('many',K.length>5);$('#tto').replaceChildren(...K.map(k=>{const b=mk('button','',whoNm(k));b.type='button';b.dataset.to=k;
  b.onclick=()=>{setTo(k);if((KIDS.includes(k)||k==='가족')&&$('#c').value==='급여')setC('용돈');if(!hhT)hhSet(hhDef());hhVis()};return b}));setTo(v)}
 /* v10.69 수입 구분: 기타수입(생활비로 씀) / 별도수입(딸 용돈 등, 합계 밖). 임금 분류(급여 등)는 숨김. 직접 누르기 전엔 받은 사람에 따라 자동 */
-let hhT=false;const hhDef=()=>OWN_TO.includes(toVal())?'0':'1';
+let hhT=false,toA=false;/* toA: 분류 '아동수당'을 골라 받은 사람이 저절로 '가족'이 됨(11.92) → 다른 분류로 바꾸면 되돌림 */const hhDef=()=>OWN_TO.includes(toVal())?'0':'1';
 function hhSet(v){$$('#thh button').forEach(b=>b.classList.toggle('on',b.dataset.h===v))}
 function hhVis(){$('#thhw').classList.toggle('hide',WAGE.includes($('#c').value)&&!KIDS.includes(toVal()))}
-$$('#thh button').forEach(b=>b.onclick=()=>{hhT=true;hhSet(b.dataset.h)});$('#c').addEventListener('change',()=>{catT=true;if(lt==='in'){if($('#c').value==='아동수당'&&!hhT)hhSet('1');hhVis()}});
+$$('#thh button').forEach(b=>b.onclick=()=>{hhT=true;hhSet(b.dataset.h)});$('#c').addEventListener('change',()=>{catT=true;if(lt==='in'){const al=$('#c').value==='아동수당';if(al&&!edId&&toVal()===BTO){setTo(toDef('아동수당'));toA=true}else if(!al&&toA){toA=false;if(toVal()==='가족'){setTo(BTO);if(!hhT)hhSet(hhDef())}}if(al&&!hhT)hhSet('1');hhVis()}});
 /* 목록에 없는 옛 관계(예: 이모)는 그 내역을 열 때만 잠깐 보여 줘서 저장해도 지워지지 않게 */
 function trelSet(v){const S=$('#trel');S.querySelectorAll('option.old').forEach(o=>o.remove());if(v&&![...S.options].some(o=>o.value===v)){const o=mk('option','old',v);o.value=v;S.appendChild(o)}S.value=v}
 const toVal=()=>{const b=$('#tto button.on');return b?b.dataset.to:''};
