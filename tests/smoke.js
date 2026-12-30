@@ -87,10 +87,13 @@ function syntaxCheck() {
       const see = () => [...document.querySelectorAll('#kdl .kdy')].map(x => x.textContent.replace('▾', '')).join('/');
       kdY = '2026'; render(); out.push(see()); $('#kyp').click(); out.push(see()); $('#kdv [data-k="w"]').click(); out.push(see(), $('#kdta').textContent, $('#kyp').disabled);
       $('#kya').click(); out.push(see()); $('#kdv [data-k="l"]').click(); out.push(see()); $('#kya').click(); out.push($('#kyt').textContent);
+      // 한 해 안은 1월부터(11.95), 월 이름은 한 번만
+      D.tk3 = { ...D.tk1, date: '2025-02-10' }; D.tk4 = { ...D.tk1, date: '2025-05-20' }; render();
+      out.push([...document.querySelectorAll('#kdl .kdmg>b, #kdl .kdm')].map(x => x.textContent).join(' '));
       kdY = null; setKdc('전체'); return JSON.stringify(out);
     }).catch(e => e.message);
     const kidW = JSON.stringify(['50,000원', false, true, false, '0원', true, true,
-      '2026년1건20,000원', '2025년1건30,000원', '👪 2025년 준 사람별1건30,000원', '50,000원', true, '👪 준 사람별2건50,000원', '2026년1건20,000원/2025년1건30,000원', '2025년']);
+      '2026년1건20,000원', '2025년1건30,000원', '👪 2025년 준 사람별1건30,000원', '50,000원', true, '👪 준 사람별2건50,000원', '2026년1건20,000원/2025년1건30,000원', '2025년', '2월 10일 5월 5일 20일']);
     if (kidT === kidW) console.log(`✓ [${label}] 가족통장 총합계·붙여넣기 단추`);
     else fails.push(`[${label}] 가족통장이 다름\n      기대: ${kidW}\n      실제: ${kidT}`);
 
@@ -106,7 +109,7 @@ function syntaxCheck() {
         D.tw = { type: 'in', to: '아빠', cat: '급여', amt: 900000, date: '2027-02-20' };
         D.tm = { type: 'in', to: '엄마', cat: '용돈', amt: 70000, date: '2027-02-11', rel: '외할머니' };
         setView('led'); lvw = 'k';
-        const see = (who, f) => { kdf = f; setKdc(who); return [...document.querySelectorAll('#lhg3 b')].map(x => parseInt(x.textContent.replace(/,/g, ''))).join('/') + ' ' + document.querySelectorAll('#kdl .kdr:not(.kdh)').length + '건'; };
+        const see = (who, f) => { kdf = f; setKdc(who); return [...document.querySelectorAll('#lhg3 b')].map(x => parseInt(x.textContent.replace(/,/g, ''))).join('/') + ' ' + document.querySelectorAll('#kdl .kdr').length + '건'; };
         const r = [see('전체', 'a'), see('전체', 'own'), see('아빠', 'a'), see('엄마', 'a'), see('큰딸', 'a'), see('가족', 'etc')];
         kdf = 'a'; lvw = 's'; delete D.tw; delete D.tm; render(); return r;
       };
