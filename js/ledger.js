@@ -501,14 +501,13 @@ function rKid(){if(!['전체','가족',...WHO].includes(kdc))kdc='전체';const 
   [...W].sort((p,q)=>sm(q[1])-sm(p[1])).forEach(([k,A])=>{const r=mk('button','kdwr go'),u=mk('div','kdwl'+(KDP.has(k)?'':' hide'));r.setAttribute('aria-expanded',KDP.has(k));r.append(mk('i','av',k.startsWith('(')?'?':k.slice(0,1)),mk('span','',k),mk('span','kdn',A.length+'건'),mk('span','amt in',won(sm(A))));
    r.onclick=()=>{KDP.has(k)?KDP.delete(k):KDP.add(k);r.setAttribute('aria-expanded',KDP.has(k));u.classList.toggle('hide')};
    [...A].reverse().forEach(x=>{const l=mk('button','kdwi');l.append(mk('span','',x.date.slice(2).replace(/-/g,'.')),mk('span','',[all?whoNm(whoTo(x)):'',x.why||catX(x)].filter(Boolean).join(' · ')),mk('span','amt in',won(x.amt)));l.onclick=()=>detOpen(x);u.appendChild(l)});b.append(r,u)});return}
- /* v10.85 연도 → 월로 묶음(새 것이 위). 연도 줄=그 해 합계·건수(누르면 접기/펴기, 올해·가장 최근 해만 펼침), 월 줄=그 달 합계. 자녀통장의 누적은 처음부터 날짜순으로 계산 */
- let c=0;const cu=new Map();L.forEach(x=>{c+=x.amt||0;cu.set(x.id,c)});
- const Y=new Map();[...LY].reverse().forEach(x=>{const yy=x.date.slice(0,4),mm=x.date.slice(5,7);if(!Y.has(yy))Y.set(yy,new Map());const M=Y.get(yy);if(!M.has(mm))M.set(mm,[]);M.get(mm).push(x)});
- const y0=Y.has(y)?y:[...Y.keys()][0];
- Y.forEach((M,yy)=>{const A=[...M.values()].flat(),b=box(yy,yy+'년',A.length+'건',sm(A),yy!==y0,kid?'':' kda',!yall);
-  const h=mk('div','kdr kdh');['날짜',all?'받은 ← 준 사람':'준 사람','준 이유','금액',kid?'누적':'구분'].forEach(t=>h.appendChild(mk('span','',t)));b.appendChild(h);
-  M.forEach((R,mm)=>{const mh=mk('div','kdmo');mh.append(mk('span','',+mm+'월'),mk('span','',R.length>1?R.length+'건 · '+won(sm(R)):''));b.appendChild(mh);
-   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x);r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),mk('span','',(all?(whoNm(whoTo(x))||'?')+' ← ':'')+(fromOf(x)||'–')),mk('span','',(x.why||catX(x)||'–')+(kid&&k==='etc'?' · 기타수입':'')),mk('span','amt in',won(x.amt)),kid?mk('span','kdu',won(cu.get(x.id))):mk('span','kdk'+(k==='own'?' own':''),k==='own'?'별도':'기타'));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);b.appendChild(r)})})})}
+ /* 11.95 시안 B(사용자 2026-12-30): 월은 왼쪽에 한 번만, 한 건은 한 줄. 한 해 안은 1월 → 12월 차례, '전체'의 연도 상자는 새 해가 위. 줄마다 누적·제목 줄은 뺌 */
+ const Y=new Map();LY.forEach(x=>{const yy=x.date.slice(0,4),mm=x.date.slice(5,7);if(!Y.has(yy))Y.set(yy,new Map());const M=Y.get(yy);if(!M.has(mm))M.set(mm,[]);M.get(mm).push(x)});
+ const y0=Y.has(y)?y:[...Y.keys()].pop();
+ [...Y].reverse().forEach(([yy,M])=>{const A=[...M.values()].flat(),b=box(yy,yy+'년',A.length+'건',sm(A),yy!==y0,' kdl2',!yall);
+  M.forEach((R,mm)=>{const g=mk('div','kdmg'),rs=mk('div','kdrs');g.append(mk('b','',+mm+'월'),rs);b.appendChild(g);
+   R.forEach(x=>{const r=mk('div','kdr'),k=inKind(x),n=mk('span','kdt2');n.append(mk('b','',(all?(whoNm(whoTo(x))||'?')+' ← ':'')+(fromOf(x)||'–')),mk('small','',(x.why||catX(x)||'–')+(kid?(k==='etc'?' · 기타수입':''):kdf==='a'?(k==='own'?' · 별도':' · 기타'):'')));
+    r.append(mk('span','kdm',+x.date.slice(8,10)+'일'),n,mk('span','amt in',won(x.amt)));if(x.memo)r.title=x.memo;r.onclick=()=>detOpen(x);rs.appendChild(r)})})})}
 /* 11.94 보는 해(null=저절로, 'all'=전체, '2026')·보기('l' 내역 / 'w' 준 사람별) — 앱을 다시 열면 올해 내역부터 */
 let kdY=null,yl0=null,kdV='l';
 const KDP=new Set();
