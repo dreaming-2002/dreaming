@@ -163,6 +163,25 @@ async function check(months) {
   await one('백업 복원', [], 0, { before: () => { __S[P + 'zNtf'] = { on: true, tk: { a1: { t: '지금' } } }; sync(); } });
   { const old = JSON.stringify({ ...D, zNtf: { on: false, tk: { a1: { t: '옛날' } } }, tz9: { type: 'out', amt: 1000, cat: '식비', date: '2027-01-10', shop: '예시가게', card: true } }), b = document.createElement('button'); b.dataset.arm = '1';
     await restoreSnap(b, { t: Date.now(), d: old, data: old }); (__S[P + 'zNtf'].tk.a1.t === '지금' && __S[P + 'zNtf'].on && __S[P + 'tz9'] ? ok : bad).push('백업 복원: 자료는 되돌리고 알림 기기는 그대로'); }
+  // 체크카드(12.7): 통장에서 바로 나감 → 쓴 달에 사용·결제 둘 다, 다음 달 카드값엔 안 들어감
+  { const ck = (a, shop, o = {}) => ['sms', `[Web발신]\n신한체크승인${o.can ? '취소' : ''} 김*수(1234)\n${won(a)}\n01/${P2(o.d || 23)} ${o.t || '19:20'}\n${shop}`], kbc = (a, shop, d) => ['sms', `[Web발신]\nKB국민체크(5678)\n김*수님\n01/${P2(d || 23)} 19:20\n${won(a)}\n${shop}\n승인`];
+    const pay = () => [ledCalc(YM).pay, ledCalc('2027-02').pay]; reset(); const p0 = pay(), dp = (a, b) => { const p = pay(); return p[0] - p0[0] === a && p[1] - p0[1] === b; };
+    const all = f => by('t').length > 0 && by('t').every(i => f(D[i])), dc = x => x.dc === true && x.card === false;
+    await one('체크카드는 쓴 달에 바로 결제', [ck(8000, '예시식당'), kbc(9000, '예시문구')], 17000, { after: () => dp(17000, 0) && all(dc) && by('t').map(i => D[i].cn).sort().join() === 'kb,sh' && !coMiss().length });
+    await one('신용카드는 예전처럼 다음 달 결제', [kb(8000, 23, '19:20', '예시식당')], 8000, { after: () => dp(0, 8000) && all(x => x.card && !x.dc) });
+    await one('체크카드 문자가 두 번 와도 한 건', [ck(8000, '예시식당'), ck(8000, '예시식당')], 8000);
+    await one('체크카드 취소', [ck(8000, '예시식당'), ck(8000, '예시식당', { t: '20:00', can: 1 })], 0);
+    await one("가게 이름의 '체크'는 체크카드가 아님", [kb(90000, 23, '19:20', '체크인호텔')], 90000, { after: () => all(x => x.card && !x.dc) });
+    await one('체크카드 붙여넣기: 한 건은 스위치가 켜지고 저장됨', [paste(ck(8000, '예시식당')), () => { if (!$('#dck').checked || !$('#hbw').classList.contains('hide')) throw new Error('스위치'); setC('식비'); $('#sv').click(); }], 8000, { after: () => dp(8000, 0) && all(x => dc(x) && x.cn === 'sh') });
+    await one('체크카드 여러 건 붙여넣기', [paste(ck(8000, '김밥나라'), kbc(9000, '예시김밥'))], 17000, { after: () => dp(17000, 0) && all(dc) });
+    await one('카드로 내기로 한 고정비를 체크카드로 냄', [kbc(99000, '학습지', 5)], 0, { after: () => { const c = cf('fs2'); return c && c.dc === 1 && !c.c && pcAt({ id: 'fs2', ...D.fs2 }, YM) === '' && dp(99000, -99000); } });
+    await one('통장으로 내는 고정비를 체크카드로 냄', [ck(33000, '예시인터넷', { d: 10 })], 0, { before: () => { __S[P + 'fn1'] = { nm: '예시인터넷', kd: 'tel', g: 'ins', st: '2026-12', en: '', h: [{ f: '2026-12', d: 10, a: 33000 }] }; sync(); }, after: () => { const c = cf('fn1'); return c && c.dc === 1 && !c.c; } });
+    await one('예전에 신용카드로 들어간 체크카드는 물어보고 바꿈', [() => { view = 'led'; $('#alerts').innerHTML = ''; rCfAl(); [...$('#alerts').querySelectorAll('button')].find(b => b.textContent === '체크카드로').click(); }], 0,
+      { before: () => { __S[P + 'told'] = { type: 'out', amt: 8000, cat: '식비', memo: '', shop: '예시식당', date: '2027-01-23', card: true, cn: 'sh', auto: true, raw: ck(8000, '예시식당')[1] }; sync(); }, after: () => dp(8000, 0) && all(x => dc(x) && x.cn === 'sh') });
+    await one('체크카드 내역을 고쳐 저장해도 그대로, 스위치를 끄면 신용카드', [ck(8000, '예시식당'), () => { const i = by('t')[0]; openSheet('led', i); $('#m').value = '메모'; $('#sv').click(); if (!D[i].dc || D[i].cn !== 'sh' || D[i].memo !== '메모') throw new Error('체크카드가 풀림'); openSheet('led', i); $('#dck').checked = false; $('#sv').click(); }], 8000, { after: () => all(x => x.card && !x.dc && x.dcNo) && !$('#sheet').classList.contains('open') }); }
+  // 금액 칸(12.7): 만·천·계산식
+  { openSheet('led'); const W = { '3만': 30000, '1만5천': 15000, '12000+3000': 15000, '12,000+3,000원': 15000, '2천만': 20000000, '1억2천만': 120000000, '3.5만': 35000, '3만원': 30000, '5000-1200': 3800, '4500*3': 13500, '12만3456': 123456, '35,000.00': 35000, '12,000원': 12000, '1234567': 1234567, '-5000': 5000, '12000+': 12000 };
+    const read = k => { $('#a').value = k; return $('#a').value; }, r = Object.keys(W).filter(k => read(k) !== String(W[k])).map(k => k + '→' + read(k)); closeSheet(); (r.length ? bad : ok).push('금액 칸에 만·천·계산식 ' + r.join(' ')); }
   // 명절: 날짜표가 끝나던 2031년 뒤에도
   (['2032-02-01', '2040-02-10', '2050-01-20', '2050-09-20'].every(holiNear) && !['2032-03-01', '2050-02-10', '2050-10-10'].some(holiNear) ? ok : bad).push('설·추석 가까운 날(2050년까지)');
   // 현대백화점카드(11.70): 현대카드와 다른 회사. '일시(본인)' 다음에 지점·매장이 한 줄씩 오고 금액이 맨 아래

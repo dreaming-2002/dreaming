@@ -101,7 +101,7 @@ function moneyDays(ym,mode){const[y,m]=ym.split('-').map(Number),last=dim(y,m-1)
   if(cv)add(cDay(c,ym,cv.d).d,{nm:it.nm,a:cfAmt(it,v,pm),ty:'fx',id:it.id,tg:c.nm+' 결제에 포함 · '+mmOf(pm)+'월 '+(v.d>=31?'말일':v.d+'일')+' 납부분',fx:true})})}
  vxList(ym).forEach(x=>{if(x.a>0)add(x.d,{nm:x.nm,a:x.a,ty:'vx',id:x.id,tg:x.au==='lp'?LPN:'별도 관리'})});
  lpTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:LPN+' · '+catNm(x.cat||'미분류')})});/* 11.24 청주페이는 결제=사용, 쓴 날에 */
- cashTx(ym).filter(i=>!D[i].card||(mode==='pay'&&!cLater(i,ym))).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:'그 밖의 지출 · '+catNm(x.cat||'미분류')})});/* 11.28 카드 칸에 안 잡힌 지출도 쓴 날에 */
+ cashTx(ym).filter(i=>!D[i].card||(mode==='pay'&&!cLater(i,ym))).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:(x.dc?'체크카드':'그 밖의 지출')+' · '+catNm(x.cat||'미분류')})});/* 11.28 카드 칸에 안 잡힌 지출도 쓴 날에 */
  if(mode==='use')/* 11.67 이 달에 카드 항목이 없어도 빠뜨리지 않음 */cardTx(ym).forEach(i=>{const x=D[i];add(x.date.slice(8),{nm:x.shop||catX(x),a:x.amt||0,ty:'led',id:i,tg:'카드 · '+catX(x)+(x.hb?' · 할부 '+x.hb.i+'/'+x.hb.n:'')})});
  Object.values(R).forEach(L=>L.sort((a,b)=>b.a-a.a));return{R,tot,nd}}
 /* v10.69 결제/사용 합계를 누르면 그 달 전체 목록: 금액순·날짜순, 고정비 빼기 (설정은 이 기기에 기억) */

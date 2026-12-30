@@ -29,7 +29,7 @@ async function bkData(b){if(!b.np)return b.data;const Q=await Promise.all(bkPids
    11.91 보관 중인 백업을 모두 읽어야 해서(자료가 크면 수 MB) 일주일에 한 번만 — 그동안은 보관 개수보다 며칠치 더 남을 수 있음 */
 async function bkTrim(){if(Date.now()-bkSet.trim<6.5*864e5)return;try{const q=await BKS().orderBy('t','desc').get(),keep=q.docs.slice(0,bkSet.keep||30);
   for(const d of q.docs.slice(bkSet.keep||30)){const bt=fdb.batch();bkPids(d.data()).forEach(k=>bt.delete(BKS().doc(k)));bt.delete(d.ref);await bt.commit()}
-  await META().set({trim:Date.now()},{merge:true});if(!keep.length)return;const id=firebase.firestore.FieldPath.documentId(),end='p'+keep[keep.length-1].data().t,z=await BKS().where(id,'>=','p').where(id,'<',end).limit(100).get();for(const d of z.docs)if(d.id[0]==='p'&&d.id<end)await d.ref.delete()}catch(e){}}
+  await META().set({trim:Date.now()},{merge:true});await trPurge();if(!keep.length)return;const id=firebase.firestore.FieldPath.documentId(),end='p'+keep[keep.length-1].data().t,z=await BKS().where(id,'>=','p').where(id,'<',end).limit(100).get();for(const d of z.docs)if(d.id[0]==='p'&&d.id<end)await d.ref.delete()}catch(e){}}
 function bkFail(e){bkErr=e?{at:Date.now(),m:String(e.code||e.message||e)}:null;try{e?localStorage.setItem('bkerr',JSON.stringify(bkErr)):localStorage.removeItem('bkerr')}catch(_){}render()}
 /* 자료가 없으면 false, 저장 실패면 오류를 던짐(알림은 여기서 띄움) */
 async function makeBackup(kind){const o=snapData();if(!col||!loaded||!Object.keys(o).length){if(kind==='manual')toast('백업할 데이터가 아직 없어요.');return false}
@@ -185,21 +185,21 @@ const cfHand=c=>!!(c&&c.m&&!c.pt&&c.s==='직접 확인');
    시각이 5분 안으로 다르면 같은 금액의 아직 안 낸 고정비(sib)가 있을 때만. 모르면 예전처럼 같은 알림 */
 const cfOth=(c,r,sib)=>{const g=c.h&&r.time?Math.abs(twMin(c.h)-twMin(r.time)):0,u=c.u&&r.cum;if(u&&c.u===r.cum&&g<=5)return false;return g>5||!!u&&Math.abs(c.u-r.cum)===r.amt||g>0&&!!sib};
 // 결제 확인에 남기는 시각·누적(cfOth가 봄) — 자동 수신과 붙여넣기가 같이 씀
-const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{}),...(r.bk?{bk:1}:{})});// bk=토스로 통장에서 바로 나감(11.90)
-function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card);
+const cfTm=r=>({...(r.time?{h:r.time}:{}),...(r.cum?{u:r.cum}:{}),...(r.bk?{bk:1}:{}),...(r.dc?{dc:1}:{})});// bk=토스로 통장에서 바로 나감(11.90)
+function fxHit(r,shop,date,local){if(r.cancel||!(r.amt>0))return null;const ym0=date.slice(0,7),co=coKey(r.card),mine=(o,L)=>L?!o.pc:r.dc?(o.pc?!co||itCo(D[o.pc])===co:!lpOf(o.x,o.ym)):r.bk?!o.pc&&!(!o.vx&&lpOf(o.x,o.ym)):!!o.pc&&(!co||itCo(D[o.pc])===co);// 12.7 체크카드 알림은 통장으로 내는 것·같은 카드사 카드로 내는 것 둘 다
  // 10.93 출금일이 납부일과 ±며칠 어긋나도(주말·늦은 결제, 달을 넘어가도) 앞뒤 달 항목까지 보고 납부일이 가장 가까운 것을 고름(사용자 2026-12-18)
  const due=(m,d)=>{const[y,mo]=m.split('-').map(Number);return P(y)+'-'+P(mo)+'-'+P(Math.min(d,dim(y,mo-1)))},C=[];
  [prevYm(ym0),ym0,ymAdd(ym0,1)].forEach(ym=>{fxList(ym).filter(({it})=>it.g!=='card').forEach(({it,v})=>C.push({id:it.id,x:it,a:v.a,d:v.d,vx:false,pc:pcOf(it,ym),ym}));vxList(ym).filter(x=>!x.au).forEach(x=>C.push({id:x.id,x,a:x.a,d:x.d,vx:true,pc:'',ym}))});
  /* 11.63 일부만 포인트로 낸 달: 카드로 나간 나머지 금액의 알림이면 그 달 확인에 합침 */C.forEach(o=>{const c=cfV(o.id,o.ym);if(c&&c.pt>0&&c.a>0){o.a=c.a;o.pt=ptWait(c)}});
  C.forEach(o=>o.gap=Math.abs(dd(date,due(o.ym,o.d))));
  // 네이버·쿠팡처럼 여러 가지를 사는 곳은 이름이 맞아도 금액이 비슷할 때만(네이버멤버십 ↔ 네이버 장보기)
- const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)&&(!askShop(shop)||amtNear(o.a,r.amt))),A0=C.filter(o=>!N.includes(o)&&o.gap<=(o.vx?1:5)&&o.a===r.amt&&(local||r.bk?!o.pc&&!(r.bk&&!o.vx&&lpOf(o.x,o.ym)):!!o.pc&&(!co||itCo(D[o.pc])===co))&&(o.kin=fxKin(o,shop,local))!=='n');// 손으로 적은 현금 항목은 금액이 겹치기 쉬워 같은 날·하루 차이만
+ const N=C.filter(o=>o.gap<=10&&nmHit(o.x,shop,o.vx)&&(!askShop(shop)||amtNear(o.a,r.amt))),A0=C.filter(o=>!N.includes(o)&&o.gap<=(o.vx?1:5)&&o.a===r.amt&&mine(o,local)&&(o.kin=fxKin(o,shop,local))!=='n');// 손으로 적은 현금 항목은 금액이 겹치기 쉬워 같은 날·하루 차이만
  // 11.75 이름은 같아도 금액이 2배 넘게 많거나 1/3도 안 되면 다른 결제일 수 있어 물어봄(관리비처럼 매달 다른 것은 빼고)
  const far=o=>!o.x.va&&o.a>0&&(r.amt>o.a*2||r.amt<o.a/3),nSort=(a,b)=>(a.a!==r.amt)-(b.a!==r.amt)||Math.abs(a.a-r.amt)-Math.abs(b.a-r.amt)||a.gap-b.gap;
  // 11.23 청주페이 알림은 납부 방법이 '청주페이'인 항목이 있으면 그것만(계좌이체 항목과 금액이 같아도 헷갈리지 않게). 이름이 맞으면 카드로 낸 학원비도 예전처럼 확인
  const A=local&&A0.some(o=>!o.vx&&lpOf(o.x,o.ym))?A0.filter(o=>!o.vx&&lpOf(o.x,o.ym)):A0;
  // 11.86 가게 이름을 아직 모르는데 업종이 같고 금액이 비슷하면(학원비가 오른 첫 달) 물어봄
- const R=C.filter(o=>!o.vx&&!o.x.va&&!o.pt&&!N.includes(o)&&!A0.includes(o)&&o.gap<=5&&o.a!==r.amt&&amtNear(o.a,r.amt)&&!cfV(o.id,o.ym)&&(local?lpOf(o.x,o.ym):r.bk?!o.pc&&!lpOf(o.x,o.ym):!!o.pc&&(!co||itCo(D[o.pc])===co))&&fxKin(o,shop,local)==='y').map(o=>({...o,near:1})).sort(nSort);
+ const R=C.filter(o=>!o.vx&&!o.x.va&&!o.pt&&!N.includes(o)&&!A0.includes(o)&&o.gap<=5&&o.a!==r.amt&&amtNear(o.a,r.amt)&&!cfV(o.id,o.ym)&&(local?lpOf(o.x,o.ym):mine(o))&&fxKin(o,shop,local)==='y').map(o=>({...o,near:1})).sort(nSort);
  // 11.8 이름이 같은 항목이 여럿이면(아빠·엄마 통신비 둘 다 SK텔레콤) 금액이 같거나 가까운 것 먼저
  const L=[...N.filter(o=>!far(o)).sort(nSort),...A.sort((a,b)=>a.gap-b.gap),...N.filter(far).sort(nSort),...R];if(!L.length)return null;
  const sure=o=>o.near?false:N.includes(o)?!far(o)&&(!askShop(shop)||o.a===r.amt):o.kin==='y'&&(!local||!o.vx&&lpOf(o.x,o.ym))||!o.vx&&fxKnew(o.id,shop,o.ym);
@@ -313,16 +313,16 @@ async function handleInbox(d){const m=d.data(),day=inbDay(m);const eh=errHeld(d)
    {const cf=cfUndo(r.amt,shop,date);if(cf){await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(cf[0]),{['cf.'+cf[1]]:firebase.firestore.FieldValue.delete()});cxMark(tx,key);tx.delete(d.ref)});toast('취소 문자를 반영해서 '+(D[cf[0]].nm||'고정 항목')+' 결제 확인을 지웠어요.');return}}
    return hold(CXWHY)}
   if(r.time){const z=await ITEMS().doc('zCfg').get();if(((z.exists&&z.data().cx)||[]).includes(okKey(date,r.amt,shop,r.time))){await d.ref.delete();return}}
-  const lp=LOCALPAY.test(m.text||''),pay={card:!lp&&!r.bk,...(lp?{lp:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})};
+  const lp=LOCALPAY.test(m.text||''),pay={card:!lp&&!noCr(r),...(lp?{lp:true}:r.dc?{dc:true}:{}),src:m.src,pv:APP_VERSION,raw:String(m.text||'').slice(0,400),...(coKey(r.card)?{cn:coKey(r.card)}:{})};
   // 고정비 겹침 막기(10.65 청주페이 → 10.92 모든 카드): 이번 달 고정비·별도 항목(학원비·통신비 등)의 결제 알림이면 새 지출로 넣지 않고 그 항목에 '결제 확인'만
   {const h=fxHit(r,shop,date,lp);if(h&&h.dup){await d.ref.delete();return}
-   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||r.bk||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{}),...cfTm(r)};
+   if(h&&!h.ask){const o=h.o,ym=h.ym,ci=lp||noCr(r)||o.pc?'':txItem({cn:coKey(r.card),src:m.src,raw:m.text},cardsIn(ym)),v={...ptKeep(o.id,ym),d:date,a:r.amt,s:shop,...(ci?{c:ci}:{}),...cfTm(r)};
     await fdb.runTransaction(async tx=>{tx.update(ITEMS().doc(o.id),{['cf.'+ym]:v});tx.delete(d.ref)});cfPut(o.id,ym,v);
     toast('✓ '+(o.x.nm||'고정 항목')+' '+won(r.amt)+' 결제 확인'+(ci&&D[ci]?' ('+D[ci].nm+')':'')+(r.amt!==o.a&&!o.x.va?' · 정해 둔 '+won(o.a)+'과 달라요':'')+' · 새 지출로는 안 넣었어요');return}}
   // 11.24 고정비가 아닌 청주페이 결제(장보기 등)는 세부내역 거래로(lp:true, 사용처·분류 그대로) — 가계부 별도 관리 칸엔 합계만(vxView). 11.23의 별도 항목(m) 방식은 없앰(사용자 2026-12-20)
   // 11.43 같은 날·금액·사용처라도 '같은 알림'(twSame)일 때만 버림 — 시각이 다르면 다른 결제라 따로 넣음(5분 이내면 위쪽 '중복 결제 의심' 알림에서 확인)
   const dup=by('t').some(k=>{const x=D[k];return!x.hb&&oAmt(x)===r.amt&&x.date===date&&((x.shop||'')===shop||twShop(x.shop,shop)||(x.raw&&(badShop(x.shop)||[x.shop,shop].includes('(사용처 미확인)'))))&&twSame(x,m.text)}),tid=txId(date,r.amt,shop),cat=guessCat(shop)||'미분류';
-  {const hn=hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
+  {const hn=r.dc?1:hbN(r.inst);if(hn>1){const P=hbSplit({type:'out',amt:r.amt,cat,date,memo:'',shop,auto:true,...pay},hn,tid),dupH=by('t').some(k=>{const x=D[k];return x.hb&&oAmt(x)===r.amt&&x.hb.d===date&&(x.shop||'')===shop});
    await fdb.runTransaction(async tx=>{const ex=await tx.get(ITEMS().doc(P[0][0]));if(!dupH&&!ex.exists)P.forEach(([k,v])=>tx.set(ITEMS().doc(k),v));tx.delete(d.ref)});
    if(!dupH)toast('📩 '+shop+' '+won(r.amt)+' '+hn+'개월 할부 · 매달 '+hn+'건으로 나눠 입력 · '+(cat==='미분류'?'분류 확인 필요':catNm(cat)));return}}
   let added=false;

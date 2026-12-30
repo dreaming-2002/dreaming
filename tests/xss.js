@@ -37,6 +37,7 @@ function seed() {
   put('zCfg', { cars: [{ k: 'n1', nm: X('차 이름'), s: X('차 그림') }], ask: [X('매번 확인 사용처')], items: [{ n: X('정비 주기 이름'), km: 1000, mo: 6 }], hid: [], bnum: { kb: X('KB 글자') },
     fam: [{ k: '아빠', nm: X('가족 이름'), r: 'a' }, { k: X('새 가족'), nm: X('새 가족 이름'), r: 'c' }], cats: { out: [{ k: '식비', nm: X('지출 분류 이름'), ic: X('분류 그림') }, { k: X('새 분류'), nm: X('새 분류 이름'), ic: '🏷️' }], in: [{ k: '용돈', nm: X('수입 분류 이름') }] },
     sr: [{ w: X('규칙 가게'), c: '식비' }], nmx: { card: [{ w: X('카드 글자'), k: 'x1', nm: X('카드 이름') }], ins: [{ w: X('보험사 글자') }], lp: [X('지역화폐 글자')], lpn: X('지역화폐 이름'), bk: [X('은행 이름')] }, inc: [{ w: X('보낸 사람 등록'), c: '용돈', to: '아빠' }] });
+  S['households/main/backups/zt' + Date.now() + '_x'] = { at: Date.now(), nm: X('지운 것'), k: 't', n: 2, s: '{}' };
   S['households/main/inbox/ix1'] = { text: X('확인 필요 문자'), st: 'review', src: 'sms', at: Date.now() };
 }
 

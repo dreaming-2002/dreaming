@@ -315,13 +315,13 @@ function dupList(){const ym=TD().slice(0,7),P=[],gs=new Set();
  by('f').forEach(i=>{const f=D[i];if(f.ls||f.nd||f.g==='card'||(f.gs&&gs.has(f.gs)))return;if(f.st>ym||(f.en&&f.en<ym))return;const l=lnMatch(f.nm,f.kd||(f.ins?'ins':''));if(!l)return;const lf=D[l].fx;if(lf&&D[lf]&&lf!==i)P.push({f:i,l})});return P}
 /* 같은 출금이 두 고정비로 있을 때: 남길 것(keep)이 시작한 달 전까지만 dup을 남김(지난 기록 보존), 겹치면 dup 삭제 */
 function fxDupEnd(dup,keep){const a=D[dup],k=D[keep];if(!a||!k)return;if(a.st<k.st){const pm=prevYm(k.st),o={...a,en:(a.en&&a.en<pm)?a.en:pm,nl:true};delete o.gs;persist(dup,o)}else persist(dup,null)}
-function dupMerge(gid,lid){const g=D[gid],l0=D[lid];if(!g||!l0)return;const l={...l0},m=l.k==='loan'||l.k==='save';
+function dupMerge(gid,lid){const g=D[gid],l0=D[lid];if(!g||!l0)return;trash(gid,()=>{const l={...l0},m=l.k==='loan'||l.k==='save';
  if(!l.co&&g.co)l.co=g.co;if(m&&!l.pd&&g.pd)l.pd=g.pd;if(!l.memo&&mShow(g.memo))l.memo=g.memo;
  if(g.fx&&D[g.fx]&&g.fx!==l.fx){if(l.fx&&D[l.fx])fxDupEnd(g.fx,l.fx);else{const f={...D[g.fx],ls:lid,g:'ins',nm0:false};if(!f.en&&l.e&&l.k!=='asset')f.en=lnEn(l);delete f.gs;delete f.ins;delete f.nl;persist(g.fx,f);l.fx=g.fx;if(m&&l.pay==null){const v=curV(f,TD().slice(0,7))||(f.h||[])[0];if(v){l.pay=v.a;l.pd=v.d}}}}
  if(g.ev&&D[g.ev]&&g.ev!==l.ev){const e={...D[g.ev]};delete e.sub;if(g.evFrom)persist(g.ev,e);else if(l.ev&&D[l.ev])persist(g.ev,null);else{e.memo='자산·대출 연동';persist(g.ev,e);l.ev=g.ev}}
  if(g.rv&&D[g.rv])persist(g.rv,null);by('e').forEach(i=>{if(D[i].sub===gid){const e={...D[i]};delete e.sub;persist(i,e)}});
- persist(lid,l);persist(gid,null);toast('"'+l.nm+'"을 자산·대출 하나로 합쳤어요. 가계부·일정에도 한 번만 들어가요.')}
-function dupFx(fid,lid){const lf=D[lid]&&D[lid].fx;if(!D[fid]||!lf||!D[lf])return;if(D[fid].gs&&D[D[fid].gs])persist(D[fid].gs,{...D[D[fid].gs],fx:''});fxDupEnd(fid,lf);toast('가계부 고정비 중복을 정리했어요. 지난달까지 기록은 그대로예요.')}
+ persist(lid,l);persist(gid,null);toast('"'+l.nm+'"을 자산·대출 하나로 합쳤어요. 가계부·일정에도 한 번만 들어가요.')})}
+function dupFx(fid,lid){const lf=D[lid]&&D[lid].fx;if(!D[fid]||!lf||!D[lf])return;trash(fid,()=>{if(D[fid].gs&&D[D[fid].gs])persist(D[fid].gs,{...D[D[fid].gs],fx:''});fxDupEnd(fid,lf)});toast('가계부 고정비 중복을 정리했어요. 지난달까지 기록은 그대로예요.')}
 function rDupAl(){if(!loaded||!(view==='sub'||view==='led'))return;const P=dupList();if(!P.length)return;
  const w=mk('div','alert');w.appendChild(mk('b','','🔁 같은 대출·예금이 두 번 들어가 있어요'));w.appendChild(mk('div','tag','자산·대출에 있는 항목이 가입현황이나 가계부에 따로 또 있어서 돈이 두 번 계산될 수 있어요. 합치면 자산·대출 하나로 관리돼요(지난 기록은 그대로).'));
  P.slice(0,5).forEach(p=>{const id=p.g||p.f,r=mk('div','arow'),b=mk('button','','합치기'),x=mk('button','','따로 두기');r.appendChild(mk('span','',(p.g?'가입현황':'가계부')+' "'+D[id].nm+'" = 자산·대출 "'+D[p.l].nm+'"'));
