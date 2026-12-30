@@ -82,9 +82,15 @@ function syntaxCheck() {
       setView('led'); [...document.querySelectorAll('#lv button')].find(b => b.textContent.includes('가족통장')).click();
       setKdc('큰딸'); out.push($('#kdta').textContent, hid('#kpo'), hid('#kpd'));
       $('#kpo').click(); out.push(hid('#kpd')); setKdc('아빠'); out.push($('#kdta').textContent, hid('#kpo'), hid('#kpd'));
-      setKdc('큰딸'); $('#kpo').click(); setKdc('전체'); return JSON.stringify(out);
+      setKdc('큰딸'); $('#kpo').click();
+      // 연도 넘기기·전체·준 사람별(11.94): 고른 해의 합계만, 총합계는 그대로
+      const see = () => [...document.querySelectorAll('#kdl .kdy')].map(x => x.textContent.replace('▾', '')).join('/');
+      kdY = '2026'; render(); out.push(see()); $('#kyp').click(); out.push(see()); $('#kdv [data-k="w"]').click(); out.push(see(), $('#kdta').textContent, $('#kyp').disabled);
+      $('#kya').click(); out.push(see()); $('#kdv [data-k="l"]').click(); out.push(see()); $('#kya').click(); out.push($('#kyt').textContent);
+      kdY = null; setKdc('전체'); return JSON.stringify(out);
     }).catch(e => e.message);
-    const kidW = JSON.stringify(['50,000원', false, true, false, '0원', true, true]);
+    const kidW = JSON.stringify(['50,000원', false, true, false, '0원', true, true,
+      '2026년1건20,000원', '2025년1건30,000원', '👪 2025년 준 사람별1건30,000원', '50,000원', true, '👪 준 사람별2건50,000원', '2026년1건20,000원/2025년1건30,000원', '2025년']);
     if (kidT === kidW) console.log(`✓ [${label}] 가족통장 총합계·붙여넣기 단추`);
     else fails.push(`[${label}] 가족통장이 다름\n      기대: ${kidW}\n      실제: ${kidT}`);
 

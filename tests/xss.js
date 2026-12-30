@@ -105,6 +105,8 @@ async function walk(page, label, fails) {
       ['세부내역 금액순', () => { dsv = 'a'; render(); }],
       ['자금 흐름', () => { lvw = 'y'; render(); }],
       ['가족통장', () => { lvw = 'k'; render(); }],
+      ['가족통장 준 사람별', () => { lvw = 'k'; kdV = 'w'; render(); }],
+      ['가족통장 전체', () => { lvw = 'k'; kdV = 'l'; kdY = 'all'; render(); }],
       ['빠른 분류', () => { lvw = 's'; render(); openUncat(); }],
       ['차계부', () => { setView('car'); }],
       ['차계부 새 차', () => { cvh = 'n1'; render(); }],
