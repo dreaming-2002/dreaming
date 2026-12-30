@@ -229,7 +229,7 @@ function pbAsk(t,date){$('#pbl').replaceChildren(wdRow(t,date,pbEnd));toast('어
 /* 붙여넣은 글이 카드값 출금·결제예정이면 반영하고 그 카드 항목을 보여 줌 */
 function pbCard(o,ym){if(o.why)return;inbDone();closeSheet();lvw='s';lmo=prs(ym+'-01');setView('led');setTimeout(()=>openSheet('fx',o.id),60)}
 /* 통장 알림 한 건 */
-function pbBank(t,day){if(!isWdr(t)){const dp=parseDep(t),r=incPick(dp,t);setPk('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;setC(r?r.c:'기타');if(r&&r.to){ttoDraw(r.to);if(!hhT)hhSet(hhDef());hhVis()}toast(r?'입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.':'정한 보낸 사람이 아니에요. 수입이면 분류를 골라 저장하세요.');return}
+function pbBank(t,day){if(!isWdr(t)){const dp=parseDep(t),r=incPick(dp,t);setPk('in');$('#a').value=dp.amt;$('#sp').value=dp.from;if(dp.date)$('#s').value=dp.date;setC(r?r.c:'기타');if(r&&(r.to||r.c==='아동수당')){ttoDraw(r.to||toDef(r.c));if(!hhT)hhSet(hhDef());hhVis()}toast(r?'입금 알림이에요. 수입으로 채웠어요 · 확인 후 저장하세요.':'정한 보낸 사람이 아니에요. 수입이면 분류를 골라 저장하세요.');return}
  const p=wdPlan(t,day);if(p.k==='card'){const o=applyWd(p.cw);toast(wdMsg(o));pbCard(o,p.cw.date.slice(0,7));return}
  if(p.k==='ask'){pbAsk(t,p.date);return}if(p.k==='why'){toast(p.why);return}if(p.k==='dup'){toast('이미 확인된 출금이에요.');inbDone();return}
  if(p.k!=='drop'){pbPut(pbWd(p));toast(wdTx(p));pbEnd();return}
