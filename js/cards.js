@@ -179,6 +179,31 @@ function rCoAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld())return;const
   b.onclick=()=>{const f=ids.map(i=>D[i].date.slice(0,7)).sort()[0];persist('f'+Date.now().toString(36)+k,{nm:coNm(k),st:f,en:'',h:[{f,d:+sel.value,a:0}],g:'card',co:k,u:{},p:{}});toast(coNm(k)+'를 가계부에 넣었어요 · 매달 '+sel.value+'일 결제')};
   n.onclick=()=>{const c=D['zCfg']||{};persist('zCfg',{...c,nco:[...(c.nco||[]),k]})};r.append(s,sel,b,n);w.appendChild(r)});$('#alerts').appendChild(w)}
 
+/* 11.96 앱을 쓰기 시작한 첫 달(LIVE0) 결제금액이 카드사 없는 옛 '카드 합계' 항목에 남아 있으면 어느 카드 것인지 골라 옮김(사용자 2026-12-30).
+   옛 항목은 지난달 '사용액'(u)으로 적혀 있어 사용에도 잡혔음 → 카드의 '결제액'(p)으로만 넣음: 지난달에 쓴 돈이라 결제에만. 옛 값은 u0·p0에 남김 */
+const unkPay=()=>{const pm=prevYm(LIVE0);return by('f').map(i=>({i,c:D[i]})).filter(({c})=>c.g==='card'&&!itCo(c)).map(({i,c})=>({i,c,a:(c.p||{})[LIVE0]??(c.u||{})[pm]??0})).filter(x=>x.a>0)};
+// 옛 항목 c에서 첫 달 결제금액을 빼고 그 금액을 돌려줌(c를 고침)
+function unkCut(c){const pm=prevYm(LIVE0),a=(c.p||{})[LIVE0]??(c.u||{})[pm]??0,cut=(k,m)=>{const v=(c[k]||{})[m];if(v==null)return;c[k+'0']={...(c[k+'0']||{}),[m]:v};c[k]={...c[k]};delete c[k][m]};
+ if(!(a>0))return 0;cut('p',LIVE0);cut('u',pm);if((c.u||{})[LIVE0]===a)cut('u',LIVE0);/* 같은 금액을 이번 달 사용액에도 적어 둔 것 */return a}
+function unkMove(i,to,amt){const c={...D[i]};unkCut(c);persist(i,c);if(to)persist(to,{...D[to],p:{...(D[to].p||{}),[LIVE0]:amt}})}
+/* '카드사 모름' 항목 입력창에서 카드사를 골라 저장하면: 그 카드 줄이 이미 있으면 같은 카드가 두 줄이 되지 않게 금액·내역만 그 카드로 옮김(doc은 카드사 모름인 채로 남음) */
+function unkMerge(doc,id){const o=D[id],k=doc.co;if(!o||!k||itCo(o))return'';const to=by('f').find(j=>j!==id&&D[j].g==='card'&&itCo(D[j])===k&&cardLive(j));if(!to)return'';
+ delete doc.co;const t={...D[to],p:{...(D[to].p||{})},u:{...(D[to].u||{})}},had=!!billOf({id:to,...t},LIVE0);let left='';
+ if(!had){const a=unkCut(doc);if(a)t.p[LIVE0]=a}else if((doc.p||{})[LIVE0]??(doc.u||{})[prevYm(LIVE0)])left=' '+mmOf(LIVE0)+'월 결제금액은 이미 있어서 그대로 뒀어요. 위쪽 알림에서 확인해 주세요.';
+ const a0=(doc.p||{})[LIVE0]??(doc.u||{})[prevYm(LIVE0)];if(a0&&(doc.u||{})[LIVE0]===a0){doc.u={...doc.u};delete doc.u[LIVE0]}
+ [['u',(a,b)=>(a||0)+b],['p',(a,b)=>a??b]].forEach(([f,add])=>{const F={...(doc[f]||{})};Object.keys(F).forEach(m=>{if(m<LIVE0||(f==='p'&&(m===LIVE0||t.p[m]!=null)))return;t[f][m]=add(t[f][m],F[m]);delete F[m]});doc[f]=F});
+ const T=by('t').filter(i=>{const x=D[i];return x.type==='out'&&x.card&&x.date>=LIVE0&&!txCo(x)&&txItem(x,cardsIn(x.date.slice(0,7)))===id});
+ persist(to,t);T.forEach(i=>persist(i,{...D[i],cn:k}));return D[to].nm+'로 옮겼어요.'+(T.length?' 내역 '+T.length+'건도 같이요.':'')+left}
+function unkPayRow({i,a}){const M=mmOf(LIVE0),L=cardsIn(LIVE0).filter(j=>itCo(D[j])&&cPayS(D[j],LIVE0)),r=mk('div','arow'),s=mk('span','','카드사 모름 '+won(a)),n=mk('small',''),sel=mk('select'),inp=mk('input'),b=mk('button','pri','옮기기'),x=mk('button','','겹친 금액이라 빼기');
+ const has=j=>{const v=billOf({id:j,...D[j]},LIVE0);return v?v.a:0};
+ L.forEach(j=>{const o=mk('option','',D[j].nm);o.value=j;sel.appendChild(o)});sel.value=L.find(j=>!has(j)&&itCo(D[j])==='kb')||L.find(j=>!has(j))||L[0];sel.style.width='auto';
+ inp.type='text';inp.inputMode='numeric';inp.value=fm(a);inp.style.width='120px';inp.setAttribute('aria-label',M+'월 결제금액');
+ const note=()=>{const h=has(sel.value),O=L.filter(j=>j!==sel.value&&has(j));n.textContent='지난달에 쓴 돈이라 '+M+'월 결제에만 넣고 사용에서는 빼요.'+(h?' '+D[sel.value].nm+'에 지금 있는 '+won(h)+'은 이 금액으로 바뀌어요.':'')+(O.length?' '+O.map(j=>D[j].nm+' '+won(has(j))).join(', ')+'은 이미 따로 있으니, 이 금액에 섞여 있으면 빼고 적어 주세요.':'')};
+ note();sel.onchange=note;s.appendChild(n);
+ b.onclick=()=>{const v=Math.round(+inp.value.replace(/[,\s원]/g,''));if(!(v>0)){toast('금액을 숫자로 넣어 주세요.');return}const nm=D[sel.value].nm;unkMove(i,sel.value,v);toast(nm+' '+M+'월 결제 '+won(v)+'으로 옮겼어요.');render()};
+ x.onclick=()=>{unkMove(i);toast('카드사 모름 금액을 뺐어요.');render()};r.append(s,sel,inp,b,x);return r}
+function rUnkAl(){if(!loaded||(view!=='led'&&view!=='sch')||verOld()||!bkInit)return;const L=cardsIn(LIVE0).some(j=>itCo(D[j])&&cPayS(D[j],LIVE0))?unkPay():[];if(!L.length)return;const w=mk('div','alert twa');w.appendChild(mk('b','','💳 '+mmOf(LIVE0)+'월 결제금액, 어느 카드인지 골라 주세요'));L.forEach(o=>w.appendChild(unkPayRow(o)));$('#alerts').appendChild(w)}
+
 /* KB스타뱅킹 입금 알림 → 가계부 수입 (v10.32~). 정한 보낸 사람(zCfg.inc=[{w,c}])이 들어간 입금만 넣고, 나머지 입금·출금 알림은 넣지 않음 */
 function parseDep(t){const s0=String(t||'').replace(/\r/g,''),s=(BKRE?s0.replace(BKRE,'\n'):s0).replace(/입출금/g,'');if(!/입금/.test(s)||/입금\s*(예정|하세요|해\s*주)/.test(s))return null;
  const s3=s.replace(/잔액\s*[:：\-]?\s*-?[\d,]+\s*원?/g,' ');

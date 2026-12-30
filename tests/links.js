@@ -66,6 +66,16 @@ const ROOT = path.join(__dirname, '..');
     openSheet('led', 'tqh2'); put('#tcn', 'ss'); put('#sp', '예시전자'); save(); is('할부는 묶음 모두 같은 카드·사용처', [1, 2, 3].map(i => [D['tqh' + i].cn, D['tqh' + i].shop, D['tqh' + i].date]), [1, 2, 3].map(i => ['ss', '예시전자', `2027-0${i}-03`]));
     openSheet('led', 'tqh2'); sw('#cdk', false); sw('#lpk', true); save(); is('할부 결제 수단도 묶음 모두', [1, 2, 3].map(i => [D['tqh' + i].card, !!D['tqh' + i].lp]), [1, 2, 3].map(() => [false, true]));
 
+    // 카드사 모름(11.96): 첫 달 결제금액은 고른 카드의 결제에만, 사용에는 안 잡힘. 카드사를 골라 저장하면 내역도 그 카드로
+    { const old = { nm: '카드 합계', g: 'card', st: '2026-11', en: '', u: { '2026-11': 500000, '2026-12': 500000 }, p: {}, h: [{ f: '2026-11', d: 14, a: 0 }] },
+        tx = (d, a, o) => ({ type: 'out', amt: a, date: d, shop: '예시마트', cat: '식비', card: true, ...o }), F = () => fresh({ f0: old, f3: card('KB국민카드', 'kb'), f4: card('삼성카드', 'ss'), tu1: tx('2026-12-10', 7000), tu2: tx('2026-12-11', 3000, { cn: 'ss' }) });
+      const sum = m => { const c = ledCalc(m); return [c.pay, c.use, moneyDays(m, 'pay').tot, moneyDays(m, 'use').tot]; }, row = () => [D.f0.u, D.f3.p, D.f3.u || {}, itCo(D.f0)];
+      F(); unkMove('f0', 'f3', 480000); is('카드사 모름 결제금액을 KB로', row(), [{}, { '2026-12': 480000 }, {}, '']); is('12월 결제에만, 사용은 실제 쓴 것만', sum('2026-12'), [480000, 10000, 480000, 10000]); is('다음 달 결제', sum('2027-01')[0], 10000);
+      F(); lmo = prs('2026-12-01'); openSheet('fx', 'f0'); put('#fco', 'kb'); save(); is('입력창에서 카드사를 골라 저장해도 같음', row(), [{}, { '2026-12': 500000 }, {}, '']); is('카드사 모름 내역도 KB로, 다른 카드 내역은 그대로', [D.tu1.cn, D.tu2.cn], ['kb', 'ss']);
+      F(); persist('f3', { ...D.f3, bl: { '2026-12': { a: 450000 } } }); openSheet('fx', 'f0'); put('#fco', 'kb'); save(); is('KB에 이미 결제금액이 있으면 겹쳐 넣지 않음', row(), [{ '2026-11': 500000 }, {}, {}, '']);
+      F(); openSheet('led', 'tu1'); put('#tcn', 'kb'); save(); is('내역의 카드사를 고쳐 저장하면 그 카드로', [cSum({ id: 'f0', ...D.f0 }, '2026-12'), cSum({ id: 'f3', ...D.f3 }, '2026-12')], [0, 7000]);
+      const idle = (b, i, m) => { lbasis = b; return cardIdle(fxList(m).find(x => x.it.id === i), m); }; is('그 달 금액이 없는 카드만 접음', [idle('use', 'f3', '2026-12'), idle('pay', 'f3', '2026-12'), idle('use', 'f4', '2026-12'), idle('pay', 'f4', '2026-12'), idle('pay', 'f4', '2027-01')], [false, true, false, true, false]); }
+
     // 고정비: 시작월을 앞당기기, 연간 구독에 직접 넣은 종료월
     fresh({ f5: fix('예시모임', 5, 20000, { st: '2027-01', h: [{ f: '2027-01', d: 5, a: 20000 }], kd: 'etc' }) });
     openSheet('fx', 'f5'); put('#fe', '2026-12'); save(); is('적용 시작월을 앞당기면 시작도 앞당김', [D.f5.st, (curV(D.f5, '2026-12') || {}).a], ['2026-12', 20000]);
