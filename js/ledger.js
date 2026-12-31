@@ -261,7 +261,7 @@ let fwv='';/* 입력창 '누구 것' 고른 값 */
 function fwDraw(){const P=$('#fwp');P.innerHTML='';WHO.filter(n=>WHOV.includes(n)||n===fwv).forEach(n=>{const b=mk('button',fwv===n?'on':'',whoNm(n));b.type='button';b.onclick=()=>{fwv=fwv===n?'':n;fwDraw()};P.appendChild(b)})}
 /* v10.31 '확정 고정비'와 '기타 고정 항목'을 '고정비' 하나로 — 카드 아닌 건 모두 같은 묶음(저장값 g는 그대로) */
 /* 10.92 '카드로 내는 고정비'(pcd): 납부 방법이 카드이거나 이번 달 카드 결제 알림으로 확인된 고정비 → 따로 묶어 보여 줌(금액 계산은 그대로) */
-/* 11.24 청주페이로 내는 고정비(학원비 등)도 같은 묶음 '카드·청주페이로 내는 고정비'(사용자 2026-12-20) */
+/* 11.24 청주페이로 내는 고정비(학원비 등)도 같은 묶음(사용자 2026-12-20). 12.9 묶음 이름은 '고정비 (카드·청주페이)' · '고정비 (계좌이체)' */
 const fxGk=(it,ym)=>it.g==='card'?'card':ym&&(pcAt(it,ym)||lpOf(it,ym))?'pcd':'ins';
 // 결제 확인(10.65): 청주페이 학원비처럼 고정비·별도 항목과 금액이 같은 결제 알림은 새 지출로 안 넣고 그 항목에 cf[YYYY-MM]=결제일만 남김
 const cfOf=(id,ym)=>!!(D[id]&&D[id].cf&&D[id].cf[ym]);
@@ -394,7 +394,7 @@ const tstPast=(ym,d)=>ym<'2027-01'&&fxDay(ym,d)<TD();
 let czOn=false;
 const cardIdle=({it,v},ym)=>{const f=D[it.id]||it,use=lbasis==='use';return !amtOf(it,v,ym)&&!cTx(it,use?ym:prevYm(ym),!use).length&&(use||!((billOf(f,ym)||{}).a>0))};
 function rFxTiles(c,ym){const T=$('#ft');T.innerHTML='';const grid=mk('div','gt');
- [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['pcd','카드·'+LPN+'로 내는 고정비','#0891B2'],['ins','고정비','#D97706']].forEach(([g,nm,col])=>{const L0=c.L.filter(x=>fxGk(x.it,ym)===g&&!(g==='card'&&lbasis==='use'&&!cActS(x.it,ym))),Z=g==='card'?L0.filter(x=>cardIdle(x,ym)):[],L=Z.length?L0.filter(x=>!Z.includes(x)):L0,EX=g==='pcd'&&lbasis!=='use'?(c.EX||[]):[];if(!L0.length&&!EX.length)return;
+ [['card',lbasis==='use'?'카드 · '+mmOf(ym)+'월 사용분 ('+mmOf(ymAdd(ym,1))+'월 결제)':'카드 · '+mmOf(prevYm(ym))+'월 사용 → '+mmOf(ym)+'월 결제','#2563EB'],['pcd','고정비 (카드·'+LPN+')','#0891B2'],['ins','고정비 (계좌이체)','#D97706']].forEach(([g,nm,col])=>{const L0=c.L.filter(x=>fxGk(x.it,ym)===g&&!(g==='card'&&lbasis==='use'&&!cActS(x.it,ym))),Z=g==='card'?L0.filter(x=>cardIdle(x,ym)):[],L=Z.length?L0.filter(x=>!Z.includes(x)):L0,EX=g==='pcd'&&lbasis!=='use'?(c.EX||[]):[];if(!L0.length&&!EX.length)return;
   const t=tile(col);t.classList.add('big');t.appendChild(mk('div','tl',nm));t.appendChild(mk('div','tbig',won(L.reduce((s,x)=>s+amtOf(x.it,x.v,ym),0)+EX.reduce((s,x)=>s+x.a,0))));
   // 11.9 카드 칸 설명 줄은 빼고 간단히(사용자: 지저분함). 고정비 칸만 건수
   if(g!=='card')t.appendChild(mk('small','',(L.length+EX.length)+'건'));
