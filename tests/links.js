@@ -66,6 +66,11 @@ const ROOT = path.join(__dirname, '..');
     openSheet('led', 'tqh2'); put('#tcn', 'ss'); put('#sp', '예시전자'); save(); is('할부는 묶음 모두 같은 카드·사용처', [1, 2, 3].map(i => [D['tqh' + i].cn, D['tqh' + i].shop, D['tqh' + i].date]), [1, 2, 3].map(i => ['ss', '예시전자', `2027-0${i}-03`]));
     openSheet('led', 'tqh2'); sw('#cdk', false); sw('#lpk', true); save(); is('할부 결제 수단도 묶음 모두', [1, 2, 3].map(i => [D['tqh' + i].card, !!D['tqh' + i].lp]), [1, 2, 3].map(() => [false, true]));
 
+    // 결제월 전에 온 결제예정 금액(13.0)은 확정이 아님 → 쓴 금액으로, 결제월에 온 문자부터 확정(앞의 금액에 더하지 않음)
+    { const M = ymAdd(TD().slice(0, 7), 1), pm = prevYm(M), t = { type: 'out', amt: 50000, date: pm + '-03', shop: '예시마트', cat: '식비', card: true, cn: 'kb' }, pay = m => fxList(m).filter(x => x.it.id === 'f3').map(x => payOf(x.it, x.v, m))[0];
+      fresh({ f3: card('KB국민카드', 'kb'), t1: t }); const o = applyBill({ amt: 4500, co: 'kb', ym: M, who: '#a' }); is('결제월 전에 온 문자는 확정으로 안 봄', [o.early, pay(M), (D.f3.bl[M] || {}).a], [true, 50000, 4500]);
+      const N = TD().slice(0, 7), t2 = { ...t, date: prevYm(N) + '-03' }; fresh({ f3: { ...card('KB국민카드', 'kb'), st: prevYm(N), h: [{ f: prevYm(N), d: 14, a: 0 }], bl: { [N]: { a: 4500, at: prevYm(N) + '-28', P: { '#a': 4500 } } } }, t1: t2 }); const a = pay(N); applyBill({ amt: 48000, co: 'kb', ym: N, who: '#b' }); is('결제월에 온 문자부터 확정', [a, pay(N), D.f3.bl[N].a], [50000, 48000, 48000]); }
+
     // 카드사 모름(11.96): 첫 달 결제금액은 고른 카드의 결제에만, 사용에는 안 잡힘. 카드사를 골라 저장하면 내역도 그 카드로
     { const old = { nm: '카드 합계', g: 'card', st: '2026-11', en: '', u: { '2026-11': 500000, '2026-12': 500000 }, p: {}, h: [{ f: '2026-11', d: 14, a: 0 }] },
         tx = (d, a, o) => ({ type: 'out', amt: a, date: d, shop: '예시마트', cat: '식비', card: true, ...o }), F = () => fresh({ f0: old, f3: card('KB국민카드', 'kb'), f4: card('삼성카드', 'ss'), tu1: tx('2026-12-10', 7000), tu2: tx('2026-12-11', 3000, { cn: 'ss' }) });
