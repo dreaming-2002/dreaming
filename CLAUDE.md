@@ -8,7 +8,7 @@
 - v9.5부터 `index.html`은 화면 틀(HTML)만 두고, 스타일은 `css/`, 코드는 `js/`에 기능별로 나눔 (아래 §1-1).
 - 백엔드: Firebase compat 10.12.2 (Auth + Firestore), 프로젝트 `dreaming-2002`, 허용된 Google 계정만 로그인.
 - 배포: GitHub Pages — https://dreaming-2002.github.io/dreaming/ , 저장소 `dreaming-2002/dreaming`. 파일명은 반드시 `index.html`.
-- 현재 버전: **12.9** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
+- 현재 버전: **13.0** (`js/config.js`의 `APP_VERSION` 상수, 설정 탭 하단에 표시). 수정할 때마다 올릴 것. 사용자가 버전으로 "올라갔는지" 확인함.
 - 함께 있는 파일: `manifest.json`, `sw.js`(서비스워커, 캐시명은 `home-<APP_VERSION>` 자동 — `APP_VERSION`만 올리면 휴대폰에 자동 반영), 아이콘 `icon-192-v2.png`/`icon-512-v2.png`, `push-alarm.gs.txt`(★주요 일정 알림 발송 Apps Script, v9.6~), `README.md`(한국어 소개), `HISTORY.md`(버전별 바뀐 점·파일 기록, 새 항목이 맨 위), `stub.js`(테스트용 Firestore 스텁), `tests/smoke.js`(화면)·`tests/money.js`(돈 계산, 11.68~)·`tests/xss.js`(숨긴 코드 점검, 11.77~)·`tests/sync.js`(두 폰 저장, 11.84~)·`tests/settings.js`(설정에서 바꾸는 목록, 11.88~)·`tests/links.js`(이어진 항목 저장, 11.91~) + `.github/workflows/smoke.yml`(기본 점검), `sms-relay.gs.txt`(문자 중계 Apps Script, 11.75~ — 수신 키는 스크립트 속성 RELAY_KEY에만, 파일에 적지 말 것), `firestore-rules.txt`(참고용, 수정 금지)는 **현재 저장소에 없음**(실제 규칙은 Firebase 콘솔).
 - 안 쓰던 `manifest.webmanifest`, `icon-192.png`, `icon-512.png`는 v9.5에서 삭제함.
 - **안드로이드 앱(v10.63~, `android/`)**: 개인용 APK(스토어 X). 아이콘 → 크롬 TWA로 이 웹앱을 엶(웹만 고치면 앱 화면도 바뀜, 재설치는 `android/` 고칠 때만). 알림 읽기(`NotiService`) → 기존 중계로 POST(src=sms/kakao/bank, sms는 from=1588-1688). 폰별 설정은 앱 안(SharedPreferences)에만. 빌드는 `.github/workflows/android.yml`(main·claude/** 푸시 때 `android/` 바뀌면) → 고정 주소 https://github.com/dreaming-2002/dreaming/releases/download/android/home-app.apk (11.84부터 main에 합쳐진 것만, 작업 브랜치는 `download/android-test/`). 서명 키는 저장소에 없음 — GitHub 비밀값 `ANDROID_SIGNING`(=`비밀번호:키base64`, 원본은 프로젝트 파일 android-app/), 바꾸면 덮어 설치 불가. 앱 잠금(지문)은 사용자가 빼자고 함(2026-12-16) — 다시 넣지 말 것. 로컬 빌드는 안 됨(dl.google.com 막힘) — 문법은 Maven Central의 robolectric android-all jar로 javac 검사 가능.
@@ -282,8 +282,10 @@
 - **세부내역·보고서의 수입 글(12.6)**: 수입 합계엔 별도수입을 넣지 않고 따로 적음(`inTx2`). 보고서 안 작은 그림은 '모든 svg를 칸 너비로' 규칙(css/report.css)에 걸리니 크기를 따로 정할 것.
 - **코드 줄이기(12.8, 사용자 2026-12-30 '아무 영향 없이 줄일 수 있는 부분만')**: 한 번도 안 쓰이는 것만 뺌(738KB → 719KB). 남은 것은 모두 쓰이고 똑같이 되풀이되는 코드는 1%가 안 됨 → 먼저 또 줄이자고 하지 말 것. 안 쓰는 것처럼 보여도 남길 것: css `p-*`·`spd*`(글자를 이어 붙여 씀), `IR0`·`irKeep`, `unk*`, `MIG[4]`, `meta/inbox`의 `on`·`on2`, `kp*`, `#cimg` 모양(차 사진). 새로 뺄 때는 전후 화면을 도구로 비교할 것(프로젝트 파일 audit-tools/slim-1231/).
 - **고정비 두 묶음 이름(12.9, 사용자 2026-12-31)**: '고정비 (카드·청주페이)' / '고정비 (계좌이체)'. 그냥 '고정비'만 쓰면 전체로 보여 헷갈림 — 가계부 칸 이름만이고, 보고서·'고정비 빼기'의 '고정비'는 둘을 합친 전체라 그대로.
+- **확정 전 카드 결제예정(13.0, 사용자 2026-12-31)**: 청구액이 확정되기 전엔 다음 달 카드 결제금액 = 이번 달 쓴 금액. 결제월이 되기 전에 받은 결제예정 문자(`bl.at`)는 확정이 아님(`blOf`로 읽을 것, `it.bl`을 바로 쓰지 말 것). 청구할인·문자알림 이용료는 확정된 뒤 맞춤.
 
 ### 사용자 확인 대기
+- 13.0: 1월 결제예정에 KB카드가 쓴 금액으로 나오는지. 그래도 0원이면 KB카드 '카드 설정'의 1월 결제금액 칸에 0이 적혀 있는지 볼 것(직접 입력이 가장 먼저).
 - 12.7: 휴대폰에서 만·천·+ 단추 위치가 편한지, 휴지통 되돌리기가 두 폰에서 되는지. 체크카드는 지금 없어서 안 씀(사용자 2026-12-30) — 알림 원문을 달라고 하지 말 것. 생기면 글에 '체크'가 있어야 알아봄.
 - 12.6: 오늘 '현금'으로 넣은 돈 중 친척에게 준 것이 수입으로 들어가지 않았는지, 반대로 받은 돈이 지출로 들어가지 않았는지 한 번 볼 것(12.5까지 이름이 같으면 저절로 바뀌었음).
 - 12.3~12.4: '준 사람 이름 | 준 이유' 나란한 칸으로 딸 용돈을 직접 넣기 편한지. 친척 이름 목록은 만들지 않고 사용자가 직접 적음(짐작해서 넣지 말 것).
