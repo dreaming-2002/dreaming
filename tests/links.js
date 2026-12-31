@@ -113,7 +113,7 @@ const ROOT = path.join(__dirname, '..');
       fresh({ f1: fix('예시보험', 5, 50000), t1: inn('급여', 3000000, WHO[0], '2027-01-10'), t2: inn('기타', 100000, WHO[0], '2027-01-05'), t3: inn('용돈', 70000, kid, '2027-01-06'), t4: inn('용돈', 30000, kid, '2027-01-07', { hh: true }) });
       const secs = () => { const d = document.createElement('div'); d.innerHTML = rpInc('2027-01'); return [...d.querySelectorAll('.ms')].map(x => [x.querySelector('h3').childNodes[1].textContent, x.querySelectorAll('tbody tr').length, x.querySelector('tfoot td:last-child').textContent]); };
       is('월간 보고서 수입·별도수입', secs(), [['들어온 돈 (수입)', 3, won(3130000)], ['별도수입', 1, won(70000)]]); is('수입 합계 = 가계부', inSum('2027-01').tot, 3130000);
-      const y = rpYear(2027); is('연간 보고서 별도수입', [/별도수입 \(연간\)/.test(y), y.includes('별도수입 ' + won(70000) + ' 제외')], [true, true]);
+      const y = rpYear(2027); is('연간 보고서 별도수입', [/별도수입 — 누가 얼마 <small[^>]*>수입 합계에 안 넣은 돈/.test(y), y.includes(won(70000))], [true, true]);
       persist('t3', null); is('별도수입이 없으면 칸도 없음', [secs().length, /별도수입 \(연간\)/.test(rpYear(2027))], [1, false]); }
     // 12.3 준 사람 이름·준 이유는 한 줄에 반씩, 새로 넣을 때와 고칠 때 같은 모양, 같은 사람은 합계 한 줄
     { const kid = KIDS[0], shape = () => { const a = el('#sp').getBoundingClientRect(), b = el('#twhy').getBoundingClientRect(); return [Math.abs(a.top - b.top) < 2, Math.abs(a.width - b.width) < 2, a.right < b.left, a.width > 100]; }, T4 = [true, true, true, true];
@@ -142,7 +142,7 @@ const ROOT = path.join(__dirname, '..');
       lvw = 'd'; dper = 'm'; lmo = prs('2026-12-01'); dsv = 'd'; persist('t5', inn(k1, '할머니', '', '2026-12-05', 40000, { why: '생일' })); render(); is('일자별 수입 합계는 별도수입 빼고', $('#dl .cth span').textContent, '지출 · 수입 +' + won(3000000) + ' · 별도수입 +' + won(45000));
       $('#dq').value = '생일'; rDet(); is('준 이유로 찾으면 준 사람이 보임', [...$$('#dl .item b')].map(e => e.textContent), ['할머니']); dqClear(); dsv = 'c';
       const S = {}; [k1, k2].forEach((k, j) => { for (let i = 0; i < 15; i++) S['tz' + j + '_' + i] = inn(k, '아빠 친척', '예시' + i, '2027-02-07', 10000 + i) }); fresh(S);
-      const d = document.createElement('div'); d.innerHTML = rpInc('2027-02'); is('별도수입이 많으면 준 사람별로 묶음', [d.querySelectorAll('tbody tr').length, d.querySelector('tfoot td:last-child').textContent, /그 외 4명/.test(d.textContent)], [12, won(300210), true]); lvw = 's'; }
+      const d = document.createElement('div'); d.innerHTML = rpInc('2027-02'); is('별도수입이 많으면 준 사람별 한 줄(이름은 모두)', [d.querySelectorAll('tbody tr').length, d.querySelector('tfoot td:last-child').textContent, [...Array(15).keys()].every(i => d.textContent.includes('예시' + i))], [15, won(300210), true]); lvw = 's'; }
     // 휴지통(12.7): 지운 것과 같이 바뀐 것(고정비 종료·연결·일정)이 처음 그대로 돌아옴
     { const B = 'households/main/backups/', cp = x => JSON.parse(JSON.stringify(x)), bin = () => Object.keys(__S).filter(k => k.startsWith(B + 'zt')).sort(), last = () => bin().pop() || '', wait = (ms = 20) => new Promise(r => setTimeout(r, ms));
       const n0 = bin().length; /* 위 시험에서 지운 것 */

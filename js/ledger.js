@@ -549,12 +549,14 @@ const shN=x=>x.shop||'(사용처 미입력)';
 const FXCAT=[[/보험|실비|암|종신/,'보험'],[/대출|적금|상환|이자/,'대출'],[/학원|교육|과외|학습|학교|유치원|어린이집|방과후|급식|교재/,'교육'],[/통신|휴대폰|핸드폰|인터넷|SK|KT|LG|U\+|관리비|월세|전기|가스|수도|난방|아파트/i,'주거·통신'],[/병원|약|치과|의료/,'의료'],[/주유|자동차|차량|주차|하이패스|교통/,'교통·차량'],[/구독|넷플|유튜브|멜론|티빙|웨이브|쿠팡플레이|디즈니|헬스|운동|레슨/,'여가·여행'],[/용돈|회비|경조/,'경조사']];
 /* 숨긴 분류로 짐작되면 '기타'(직접 고른 것은 그대로) */
 function fxCat(it,raw){if(it.cat&&LC.out.includes(it.cat))return it.cat;const c=fxCatA(it);return raw||catOn(c)?c:'기타'}
+/* 13.1 적금은 '저축'(사용자 2026-12-31, 전엔 '대출'에 섞임). 분류를 직접 고른 것은 그대로. 고정비에만 씀 */
+const fxCatS=it=>!(it.cat&&LC.out.includes(it.cat))&&(it.kd==='sv'||/적금/.test(it.nm||''))?'저축':fxCat(it);
 function fxCatA(it){if(it.gs&&D[it.gs]&&D[it.gs].cat==='보험')return '보험';if(it.ls)return '대출';if(FKCAT[it.kd])return FKCAT[it.kd];const n=String(it.nm||'')+' '+String(it.kw||'');const r=FXCAT.find(([re])=>re.test(n));return r?r[1]:'기타'}
 /* v10.98 고정비·별도 입력창 '분류'(#fcat): 빈 값=자동(이름으로 추측, 괄호에 추측값) */
 function fcatFill(e){const S=$('#fcat'),g=fxCat({...(e||{}),nm:$('#fn').value,cat:''});S.innerHTML='';[['','자동 ('+catNm(g)+')'],...LC.out.filter(c=>c!=='미분류'&&(LCV.out.includes(c)||e&&c===e.cat)).map(c=>[c,catNm(c)])].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;S.appendChild(o)});S.value=e&&e.cat&&LC.out.includes(e.cat)?e.cat:''}
 const fxDay=(ym,d)=>{const L=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();return ym+'-'+String(Math.min(L,Math.max(1,d||1))).padStart(2,'0')};
 function fxTx(ym){const R=[];
- fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const j=clAdj(it,ym);if(j)R.push({id:'cl:'+it.id+':'+ym,fx:'cl',fid:it.id,type:'out',amt:j,cat:clNm(it,ym,j),shop:it.nm+' '+clNm(it,ym,j),date:fxDay(ym,dim(+ym.slice(0,4),+ym.slice(5,7)-1)),memo:'🏷️ 결제 마감 · '+mmOf(ymAdd(ym,1))+'월 실제 결제금액과 차이'});return}const a=useOf(it,v,ym);if(!a)return;const c=cfV(it.id,ym);R.push({id:'fx:'+it.id+':'+ym,fx:'fx',fid:it.id,type:'out',amt:a,cat:fxCat(D[it.id]||it),shop:it.nm,date:fxDay(ym,v.d),od:v.d0||v.d,memo:'📌 고정비'+(c?' ✓':v.es?' · 예상 금액':'')+(c&&c.pt?' · '+(c.a?'포인트 '+won(c.pt)+' + 카드 '+won(c.a):'포인트 결제'):'')+(it.nt||it.memo?' · '+(it.nt||it.memo):'')})});
+ fxList(ym).forEach(({it,v})=>{if(it.g==='card'){const j=clAdj(it,ym);if(j)R.push({id:'cl:'+it.id+':'+ym,fx:'cl',fid:it.id,type:'out',amt:j,cat:clNm(it,ym,j),shop:it.nm+' '+clNm(it,ym,j),date:fxDay(ym,dim(+ym.slice(0,4),+ym.slice(5,7)-1)),memo:'🏷️ 결제 마감 · '+mmOf(ymAdd(ym,1))+'월 실제 결제금액과 차이'});return}const a=useOf(it,v,ym);if(!a)return;const c=cfV(it.id,ym);R.push({id:'fx:'+it.id+':'+ym,fx:'fx',fid:it.id,type:'out',amt:a,cat:fxCatS(D[it.id]||it),shop:it.nm,date:fxDay(ym,v.d),od:v.d0||v.d,memo:'📌 고정비'+(c?' ✓':v.es?' · 예상 금액':'')+(c&&c.pt?' · '+(c.a?'포인트 '+won(c.pt)+' + 카드 '+won(c.a):'포인트 결제'):'')+(it.nt||it.memo?' · '+(it.nt||it.memo):'')})});
  vxList(ym).forEach(x=>{if(!x.a)return;const c=cfV(x.id,ym);R.push({id:'vx:'+x.id,fx:'vx',fid:x.id,type:'out',amt:x.a,cat:fxCat(D[x.id]||x),shop:x.nm,date:fxDay(ym,x.d),memo:'💵 별도'+(c?' ✓':'')+(x.memo?' · '+x.memo:'')})});
  return R}
 const fxTxSum=(ym,nf)=>fxTx(ym).filter(x=>!(nf&&x.fx==='fx')).reduce((s,x)=>s+x.amt,0);
@@ -588,8 +590,8 @@ else if(dsv==='d')rDetDays(ym,P0);else if(dsv==='a')rDetAmt(P0);else rDetTiles(r
  const ms=[];for(let i=5;i>=0;i--)ms.push(ymd(new Date(lmo.getFullYear(),lmo.getMonth()-i,1)).slice(0,7));
  const mt=x=>(!dsel||x.cat===dsel)&&match(x),mv=ms.map(m=>sm(spRows(A.filter(x=>x.date.startsWith(m))).filter(mt))),mm=Math.max(1,...mv),Dm=$('#dm');Dm.innerHTML='';
  ms.forEach((m,i)=>{const b=mk('div','bar'),t=mk('div','tr'),e=mk('i');e.style.width=(mv[i]/mm*100)+'%';t.appendChild(e);b.append(mk('span','',+m.slice(5)+'월'),t,mk('span','',won(mv[i])));Dm.appendChild(b)})}
-const txIc=x=>x.type==='in'?'💰':CATI[x.cat]||'📦';
-const catC=k=>CATC[k]||'#78716C';
+const catIc=k=>CATI[k]||(k==='저축'?'🐷':'📦'),txIc=x=>x.type==='in'?'💰':catIc(x.cat);
+const catC=k=>CATC[k]||(k==='저축'?'#0A9168':'#78716C');
 /* v11.29 세부내역 '분류별': 월간 보고서 '분야별 지출'처럼 한 목록(색 점 + 이름 · 금액 · 비중 막대), 누르면 그 줄 아래에 사용처별 내역 */
 /* 11.32 세부내역 분류별 지난달 비교: 2026-12 사용내역은 제대로 입력돼 있어 여기서만 비교 대상(사용자 2026-12-20). 11.67부터 다른 비교도 2026-12부터 */
 const DCMP0='2026-12',manW=n=>n>=10000?(Math.round(n/1000)/10)+'만원':fm(n)+'원';
@@ -631,7 +633,7 @@ function rDetTiles(rows,tot,PS,sm,nm,CM){const Dl=$('#dl');Dl.innerHTML='';
  rows.forEach(([k,v,sum])=>{const on=dsel===k,r=mk('button','dcr'+(on?' on':''));r.type='button';
   const m=mk('div','dcm'),e=mk('div','dce');m.append(mk('b','dcn',catNm(k)),mk('small','',v.length+'건'+(tot>0?' · '+Math.round(sum/tot*100)+'%':'')));e.appendChild(mk('b','dca',won(sum)));
   if(pt){const df=CM?(CM.n[k]||0)-(CM.p[k]||0):sum-(PS[k]||0),no=PS[k]==null;e.appendChild(mk('span','ctd '+(no?'':df>0?'up':df<0?'dn':''),no?'지난달 없음':(CM?'이맘때 ':'지난달 ')+(df?(df>0?'+':'-')+manW(Math.abs(df)):'같음')))}
-  r.append(mk('i','ici',CATI[k]||'📦'),m,e);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
+  r.append(mk('i','ici',catIc(k)),m,e);r.onclick=()=>{dsel=on?'':k;rDet()};L.appendChild(r);
   if(on){const box=mk('div','dcx'),u=mk('div','u3'),SH={};/* 11.57 한 건이면 한 줄(가게·날짜·금액), 여러 건이면 가게 합계 아래 날짜 줄 */v.forEach(x=>{(SH[shN(x)]||(SH[shN(x)]=[])).push(x)});
    Object.entries(SH).sort((a,b)=>sm(b[1])-sm(a[1])).forEach(([sn,G])=>{const many=G.length>1;if(many){const hh=mk('div','u3r');hh.append(mk('b','',sn),mk('span','u3m',G.length+'건'),mk('span','amt',won(sm(G))));u.appendChild(hh)}
     G.sort((a,b)=>a.date<b.date?1:-1).forEach(x=>{const d=mk('div','u3r'+(many?' sb':'')),dt=x.date.slice(5).replace('-','/');if(!many)d.appendChild(mk('b','',sn));d.append(mk('span','u3m',dt+(x.spx?' · 나눔 '+x.spx:'')+(x.memo?' · '+x.memo:'')),mk('span','amt',won(x.amt)));d.onclick=()=>detOpen(x);u.appendChild(d)})});
