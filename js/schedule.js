@@ -83,7 +83,7 @@ function rKey(){$$('#km button').forEach(b=>b.classList.toggle('on',b.dataset.k=
   g.appendChild(k)});C.appendChild(g)});kBar(C,K.length)}
 /* 11.57 목록 앞 작은 아이콘 칸: 일정은 분류, 결제·사용금액은 지출 분류(CATI, js/ledger.js) */
 const ECI={'통신':'📱','카드':'💳','보험':'🛡️','주요행사':'🎉','차량':'🚗','주거·관리':'🏠','기타':'🗓️'},icS=t=>mk('i','ici sm',t);
-const calIc=x=>{const o=D[x.id]||{};return x.ty==='led'?CATI[o.cat]||'📦':x.ty==='fx'&&o.g==='card'?'💳':CATI[fxCat(o)]||'📦'};
+const calIc=x=>{const o=D[x.id]||{};return x.ty==='led'?CATI[o.cat]||'📦':x.ty==='fx'&&o.g==='card'?'💳':catIc(x.ty==='fx'?fxCatS(o):fxCat(o))};
 const EC=['통신','카드','보험','주요행사','차량','주거·관리','기타'],ECC={'통신':'#16A34A','카드':'#2563EB','보험':'#7C3AED','주요행사':'#DB2777','차량':'#D97706','주거·관리':'#0891B2','기타':'#64748B'};
 /* 달력 보기 3가지(v10.10~): 일정 / 결제금액(통장에서 빠져나가는 날) / 사용금액(실제로 쓴 날). 금액 기준은 가계부 '결제금액·사용금액'과 같음 */
 let calv=(()=>{try{const v=localStorage.getItem('calv');return ['ev','pay','use'].includes(v)?v:'ev'}catch(e){return 'ev'}})();
