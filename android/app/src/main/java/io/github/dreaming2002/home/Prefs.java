@@ -142,11 +142,11 @@ final class Prefs {
         return true;
     }
 
-    /** 11.82 겹친 알림 찾기: 최근 20개의 글과 시각. "mine" = 이 폰이 직접 보낸 결제의 제목, "pushed" = 앱이 받아 띄운 알림(제목+내용) */
+    /** 11.82 겹친 알림 찾기: 최근 30개의 글과 시각. "mine" = 이 폰이 직접 보낸 결제의 제목+아랫줄(13.2)과 옛 앱 제목, "pushed" = 앱이 받아 띄운 알림(제목+내용) */
     private static final long TWIN = 30 * 60 * 1000L;
 
     static void mine(Context c, String title) { note(c, "mine", title); }
-    static boolean isMine(Context c, String title, long at) { return noted(c, "mine", title, at); }
+    static boolean isMine(Context c, String title, String body, long at) { return noted(c, "mine", title + body, at) || noted(c, "mine", title, at); }
     static void pushed(Context c, String text) { note(c, "pushed", text); }
     static boolean isPushed(Context c, String text, long at) { return noted(c, "pushed", text, at); }
 
@@ -154,7 +154,7 @@ final class Prefs {
         String old = sp(c).getString(k, "");
         String[] L = old.isEmpty() ? new String[0] : old.split("\u0002");
         StringBuilder b = new StringBuilder(System.currentTimeMillis() + "\u0001" + squash(text));
-        for (int i = 0; i < L.length && i < 19; i++) b.append('\u0002').append(L[i]);
+        for (int i = 0; i < L.length && i < 29; i++) b.append('\u0002').append(L[i]);
         sp(c).edit().putString(k, b.toString()).commit();
     }
 

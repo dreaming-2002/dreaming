@@ -10,7 +10,7 @@ import android.content.Intent;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** 가계부로 보낸 뒤 휴대폰 알림 한 줄: "스타벅스 5,000원 → 가계부로 보냈어요" */
+/** 가계부로 보낸 뒤 휴대폰 알림. 웹 13.2(사용자 2027-01-01 '한 줄로 뜰 때 금액이 안 보여'): 윗줄 "💳 KB카드 · 5,000원", 아랫줄 "스타벅스 · 가계부로 보냈어요" */
 final class Notify {
     /** 웹 11.85(사용자 2026-12-28 '둘 다 소리 나게'): 결제한 폰 알림도 소리 → 중요도는 이미 만든 채널에서 못 올려서 새 채널 id */
     private static final String CH = "sent2";
@@ -32,15 +32,16 @@ final class Notify {
             ch.setDescription("카드 문자·입금 알림을 가계부로 보냈을 때");
             nm.createNotificationChannel(ch);
         }
-        String title = head(src, text) + " → 가계부로 보냈어요";
+        String where = place(src, text), body = (where.isEmpty() ? "" : where + " · ") + "가계부로 보냈어요";
         Intent open = new Intent(Intent.ACTION_MAIN);
         open.setClassName(c, "com.google.androidbrowserhelper.trusted.LauncherActivity");
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new Notification.Builder(c, CH)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle(title)
-                .setContentText("앱을 열면 분류까지 들어가요")
+                .setContentTitle(title(src, text))
+                .setContentText(body)
+                .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setGroup("sent")
@@ -76,7 +77,23 @@ final class Notify {
         try { nm.notify(PUSH + tag, 1, n); return true; } catch (SecurityException e) { return false; }
     }
 
-    /** "📩 스타벅스 5,000원" / "💰 회사 1,000,000원" / "🏦 KB국민카드 출금 300,000원" / "🏦 예시보험 보험료 출금 9,150원" (가족 폰 알림 제목에도 씀) */
+    /** 알림 윗줄: 종류와 금액만(결제처가 길어도 금액이 잘리지 않게). "💳 KB카드 · 5,000원" / "↩ KB카드 취소 · 5,000원" / "💰 입금 · 1,000,000원" / "🏦 출금 · 9,150원". 가족 폰 알림 제목에도 씀 */
+    static String title(String src, String text) {
+        String amt = amount(text), card = "bank".equals(src) ? "" : card(text);
+        String kind = out(src, text) ? "🏦 출금" : "bank".equals(src) ? "💰 입금" : card.isEmpty() ? "📩 " + Relay.name(src) : cancel(text) ? "↩ " + card + " 취소" : "💳 " + card;
+        return kind + (amt.isEmpty() ? "" : " · " + amt);
+    }
+
+    /** 알림 아랫줄 앞: 결제처·보낸 사람·보험료/카드값 이름(모르면 빈칸) */
+    static String place(String src, String text) { return out(src, text) ? payee(text) : shop(text); }
+
+    /** 가족 폰 알림 아랫줄: "가족 폰에 온 결제 · 스타벅스". 앞머리(FAMILY)는 앱이 알아보는 표시라 바꾸지 말 것 */
+    static String famBody(String src, String text) {
+        String where = place(src, text);
+        return NotiService.FAMILY + (out(src, text) ? "출금" : "bank".equals(src) ? "입금" : cancel(text) ? "취소" : "결제") + " · " + (where.isEmpty() ? "가계부에 들어가요" : where);
+    }
+
+    /** 11.85~13.1 앱의 제목(결제처가 금액 앞). 이제 보이진 않고, 한 폰만 새 앱일 때 겹침 알림을 지우려고 기억만 해 둠 */
     static String head(String src, String text) {
         String amt = amount(text);
         if (out(src, text)) { // 웹 11.85: 통장 출금(보험료·카드값)은 '입금'이라 하지 않음

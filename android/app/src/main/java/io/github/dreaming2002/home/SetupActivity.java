@@ -197,7 +197,7 @@ public class SetupActivity extends Activity {
         }));
 
         // 보낸 뒤 알림
-        final Switch sNtf = sw("보낼 때마다 휴대폰 알림 (예: 스타벅스 5,000원)", Notify.on(this));
+        final Switch sNtf = sw("보낼 때마다 휴대폰 알림 (예: KB카드 · 5,000원)", Notify.on(this));
         c2.addView(sNtf);
         sNtf.setOnCheckedChangeListener((v, on) -> {
             Prefs.sp(this).edit().putBoolean("ntf", on).apply();
