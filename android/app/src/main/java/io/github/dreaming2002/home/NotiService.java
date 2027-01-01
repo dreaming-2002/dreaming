@@ -68,7 +68,7 @@ public class NotiService extends NotificationListenerService {
         }
         if (twin) { cancelNotification(s.getKey()); return true; }
         if (!fam) return ours;
-        if (Prefs.isMine(this, title, s.getPostTime())) cancelNotification(s.getKey());
+        if (Prefs.isMine(this, title, body, s.getPostTime())) cancelNotification(s.getKey());
         return true;
     }
 
@@ -119,8 +119,8 @@ public class NotiService extends NotificationListenerService {
     private void handle(StatusBarNotification sbn, long from) {
         Notification n = sbn.getNotification();
         if (n == null || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
-        if (dropTwin(sbn)) return; // 우리집 알림은 결제 알림으로 다시 읽지 않음
         String pkg = sbn.getPackageName();
+        if (dropTwin(sbn) || pkg.equals(getPackageName())) return; // 우리집 알림은 결제 알림으로 다시 읽지 않음
         boolean msg = MSG_APPS.contains(pkg), kakao = KAKAO.contains(pkg), kb = pkg.startsWith("com.kbstar.");
         // 웹 11.88: KB 말고도 설정 화면 '읽을 은행 앱'에 적은 이름의 앱(카드 결제 알림도 보내는 앱이 많아 other도 같이 true)
         boolean bank = kb || !msg && !kakao && !Prefs.bankApps(this).trim().isEmpty() && Prefs.hasAny(appName(pkg), Prefs.bankApps(this));

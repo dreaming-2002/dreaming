@@ -70,8 +70,9 @@ final class Relay {
         Prefs.log(c, time() + " " + (Notify.out(src, text) ? "출금" : name(src)) + how + head(text));
         if (Notify.quiet(src, text)) return;
         if (!"test".equals(src)) {
-            Prefs.mine(c, Notify.head(src, text));
-            Prefs.mine(c, Notify.old(src, text)); // 11.84 앱이 보낸 가족 폰 알림 제목도 알아보게
+            Prefs.mine(c, Notify.title(src, text) + Notify.famBody(src, text)); // 13.2 제목엔 결제처가 없어서 아랫줄까지 같아야 같은 결제
+            Prefs.mine(c, Notify.head(src, text)); // 13.1까지의 앱이 보낸 가족 폰 알림 제목도 알아보게
+            Prefs.mine(c, Notify.old(src, text)); // 11.84까지의 앱
             NotiService.dropTwins();
         }
         Notify.sent(c, src, text);
@@ -165,8 +166,8 @@ final class Relay {
         if (!isExec(Prefs.push(c))) return;
         try {
             org.json.JSONObject j = new org.json.JSONObject();
-            j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("app", Prefs.appId(c)).put("title", Notify.head(src, text))
-                    .put("body", NotiService.FAMILY + ("bank".equals(src) ? (Notify.out(src, text) ? "출금" : "입금") : "카드") + " 알림이에요 · 가계부에 들어가요");
+            j.put("key", Prefs.key(c)).put("dev", Prefs.dev(c)).put("app", Prefs.appId(c)).put("title", Notify.title(src, text))
+                    .put("body", Notify.famBody(src, text));
             ask(Prefs.push(c), j.toString());
         } catch (Exception ignored) { }
         PushService.register(c, false, null);

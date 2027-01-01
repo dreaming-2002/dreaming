@@ -33,7 +33,7 @@ public class PushService extends FirebaseMessagingService {
         Map<String, String> d = m.getData();
         String title = or(d.get("title"), "우리집 관리"), body = or(d.get("body"), "");
         // 가족카드처럼 이 폰도 같은 문자를 읽어 이미 알린 결제는 또 띄우지 않음
-        if (body.startsWith(NotiService.FAMILY) && Prefs.isMine(this, title, System.currentTimeMillis())) return;
+        if (body.startsWith(NotiService.FAMILY) && Prefs.isMine(this, title, body, System.currentTimeMillis())) return;
         if (!Notify.push(this, title, body, or(d.get("tag"), "nt"), or(d.get("url"), "./"))) return;
         Prefs.pushed(this, title + body);
         NotiService.dropTwins();
