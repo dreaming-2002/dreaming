@@ -334,3 +334,6 @@ a.slnk{display:inline-block;margin-top:8px}#catl .cadd input:nth-child(2){flex:1
 /* 12.7 설정 타일이 9개 → PC는 세 칸씩 세 줄 */
 @media(min-width:860px){.stg,#set.on>.stg{grid-template-columns:repeat(3,1fr)}}
 #trl{margin:10px 0}
+/* 13.3 결제 보기의 지난달분 이름표 */
+.pmt{display:inline-block;position:relative;cursor:pointer;padding:1px 6px;border-radius:9px;font-size:.82em;font-style:normal;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.pmt::after{content:'';position:absolute;inset:-9px -8px}.pmt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
