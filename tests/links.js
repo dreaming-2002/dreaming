@@ -164,6 +164,19 @@ const ROOT = path.join(__dirname, '..');
     fresh({ e1: { title: '예시', type: 'repeat', unit: 'month', n: 1, start: '2027-01-15', cat: '기타', done: {}, memo: '' } });
     is("'반복 주기'는 일정 창에만", ['sch', 'car', 'led', 'sub'].map(m => { openSheet('sch', 'e1'); closeSheet(); openSheet(m, m === 'sch' ? 'e1' : undefined); const v = !el('#rw').classList.contains('hide'); closeSheet(); return v; }), [true, false, false, false]);
     is('날짜 칸은 모두 연도 네 자리', [...document.querySelectorAll('input[type=date]')].filter(e => e.max !== '9999-12-31').map(e => e.id), []);
+    // 13.3 가계부에서는 '선택약정' 대신 '통신비'
+    is('선택약정은 통신비로 보임', ['통신비(선택약정)', '선택약정', '예시통신 선택약정', '통신비 - 선택약정 할인', '선택약정(예시통신)', '통신사 선택약정 만료', '예시구독'].map(agNm), ['통신비', '통신비', '예시통신 통신비', '통신비', '통신비 (예시통신)', '통신사 통신비', '예시구독']);
+    fresh({ fa: fix('통신비(선택약정)', 18, 41000, { who: '아빠' }), g1: { nm: '통신비(선택약정)', cat: '통신', amt: 41000, pd: 18, st: '2026-12-01' } }); setView('led');
+    is('저장된 이름과 가입현황은 그대로', [fxNm('fa'), D.fa.nm, D.g1.nm], ['아빠 · 통신비', '통신비(선택약정)', '통신비(선택약정)']);
+    // 13.3 결제 보기: 지난달에 쓴 카드 고정비에만 'N월분' 이름표
+    fresh({ fk: { nm: 'KB국민카드', co: 'kb', g: 'card', st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }] }, fa: fix('예시학습지', 10, 100000, { st: '2027-01', pc: 'fk' }), fb: fix('예시학원', 1, 30000, { st: '2027-01', pc: 'lp' }), fc: fix('예시교실', 5, 50000, { st: '2027-01', pc: 'lp', ph: [{ f: '2027-01', pc: 'fk' }, { f: '2027-02', pc: 'lp' }] }), fd: fix('예시구독', 7, 9900, { st: '2027-01', en: '2027-01', pc: 'fk' }) });
+    { const tags = (m, b) => { lmo = prs(m + '-01'); lbasis = b; setView('led'); render(); return [...document.querySelectorAll('#ft .tli')].filter(e => /예시/.test(e.textContent)).map(e => [e.textContent.match(/예시../)[0], (e.querySelector('.pmt') || {}).textContent || '', e.lastChild.textContent]); };
+      is('2월 결제: 카드 고정비는 1월분 이름표', tags('2027-02', 'pay'), [['예시학원', '', '30,000원'], ['예시교실', '1월분 포함 ›', '100,000원'], ['예시학습', '1월분 ›', '100,000원'], ['예시구독', '1월분 ›', '9,900원']]);
+      is('2월 사용·1월 결제엔 이름표 없음', [...tags('2027-02', 'use'), ...tags('2027-01', 'pay')].filter(x => x[1]), []);
+      // 이름이 같은 두 사람 것도 누른 그 줄로 (뒤에 있는 엄마 것)
+      fresh({ fk: { nm: 'KB국민카드', co: 'kb', g: 'card', st: '2026-12', en: '', h: [{ f: '2026-12', d: 14, a: 0 }] }, fa: fix('예시통신', 18, 41000, { st: '2027-01', pc: 'fk', who: '아빠' }), fb: fix('예시통신', 18, 42000, { st: '2027-01', pc: 'fk', who: '엄마' }) }); tags('2027-02', 'pay');
+      document.querySelector('#ft .tli[data-fid=fb] .pmt').click(); await new Promise(r => setTimeout(r, 400));
+      is('이름표를 누르면 1월 사용 보기의 그 줄이 반짝임', [ymd(lmo).slice(0, 7), lbasis, [...document.querySelectorAll('.flash')].map(e => e.dataset.fid), $('#sheet').classList.contains('open')], ['2027-01', 'use', ['fb'], false]); }
     return { ok, bad };
   });
 
