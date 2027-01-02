@@ -256,7 +256,10 @@ const vxList=ym=>memo('vx'+ym,()=>by('m').filter(i=>D[i].ym===ym&&!(D[i].mv&&D[D
 const curV=(it,ym)=>{let v=null;(it.h||[]).forEach(x=>{if(x.f<=ym)v=x});return v};
 /* v10.30 보험 고정비에 피보험자 표시 → 10.94 사람 이름을 앞으로(사용자 2026-12-18: '아빠 · 실비보험'). 고정비·별도 항목 who(입력창 '누구 것') 우선, 없으면 연결된 보험의 피보험자 — 화면만 */
 function fxWho(i){const f=D[i]||{};if(f.who)return f.who;const g=D[f.gs||f.gs0];return g&&g.cat==='보험'?whoOf(g):''}
-function fxNm(i){const f=D[i]||{},n=f.nm||'',w=fxWho(i);const m=whoNm(w);return w&&!n.startsWith(w)&&!n.startsWith(m)?m+' · '+n:n}
+/* 13.3 가계부에서는 '선택약정'을 '통신비'로만(사용자 2027-01-02: 선택약정이란 말은 만기 일정에만 필요). 보이는 이름만 바꾸고 저장된 이름은 그대로 */
+const AGR=/[(\[]?\s*선택\s*약정\s*(?:할인)?\s*(?:만료|만기)?\s*[)\]]?/g;
+const agNm=n=>{if(!/선택\s*약정/.test(n))return n;const r=n.replace(AGR,' ').replace(/\s+/g,' ').replace(/^[\s·,\-/]+|[\s·,\-/]+$/g,'');return/통신(?:비|요금)|요금/.test(r)?r:r.startsWith('(')?'통신비 '+r:(r+' 통신비').trim()};
+function fxNm(i){const f=D[i]||{},n=agNm(f.nm||''),w=fxWho(i);const m=whoNm(w);return w&&!n.startsWith(w)&&!n.startsWith(m)?m+' · '+n:n}
 let fwv='';/* 입력창 '누구 것' 고른 값 */
 function fwDraw(){const P=$('#fwp');P.innerHTML='';WHO.filter(n=>WHOV.includes(n)||n===fwv).forEach(n=>{const b=mk('button',fwv===n?'on':'',whoNm(n));b.type='button';b.onclick=()=>{fwv=fwv===n?'':n;fwDraw()};P.appendChild(b)})}
 /* v10.31 '확정 고정비'와 '기타 고정 항목'을 '고정비' 하나로 — 카드 아닌 건 모두 같은 묶음(저장값 g는 그대로) */
