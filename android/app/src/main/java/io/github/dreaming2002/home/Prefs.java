@@ -32,7 +32,7 @@ final class Prefs {
      *  3: 삼성카드 알림이 카톡 → 문자로 바뀜(사용자 2026-12-17) → 카드 문자 칸에 삼성카드 더하기
      *  4: 모든 카드사(11.1) → 문자·카톡·앱 푸시 칸에 ALL_CARDS 더하기(적어 둔 글자는 그대로 둠)
      *  5: 11.70에 더한 카드(NEW5)만 더하기
-     *  6: '처음 보는 카드 알림'에 남은 옛 기록 중 이제 저절로 읽거나(ALL_CARDS) 안 읽기로 한 것(토스 카드 결제) 치우기(웹 13.4) */
+     *  6: '처음 보는 카드 알림'에 남은 옛 기록 중 이제 저절로 읽거나(ALL_CARDS) 안 읽기로 한 것(토스 카드 결제, 카톡 대화) 치우기(웹 13.4) */
     private static void migrate(SharedPreferences p) {
         int v = p.getInt("defv", 0);
         if (v >= DEF_VER) return;
@@ -76,6 +76,7 @@ final class Prefs {
             int i = it.indexOf('\u0001');
             if (i < 0) continue;
             String app = it.substring(0, i), text = it.substring(i + 1);
+            if (app.endsWith("· 카카오톡") || app.endsWith("· 메시지") && !NotiService.COMPANY.matcher(text).find()) continue; // 사람들과 나눈 대화
             if (app.endsWith("· 토스") && NotiService.tossSkip(text) || hasAny(text, ALL_CARDS)) continue;
             L.add(it);
         }
