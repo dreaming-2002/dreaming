@@ -32,6 +32,18 @@ public class NotiService extends NotificationListenerService {
     /** 은행 앱이 보낸 체크카드 결제 글(통장 입출금이 아님) → 카드 알림으로 */
     static final java.util.regex.Pattern CARDPAY = java.util.regex.Pattern.compile("승인|체크\\s*카드|결제\\s*(완료|취소|되었)");
 
+    /** 웹 13.4(사용자 2027-01-02 '토스 알람은 필요없어'): 토스로 결제하면 카드사 알림도 따로 옴 → 토스 앱 알림은 보내지도 모아 두지도 않음.
+     *  카드사 알림이 없는 것만 예전처럼 읽음: 은행 이름·토스머니로 낸 결제('은행 ・ 가게', 웹 11.83), 토스뱅크 */
+    static final String TOSS = "viva.republica.toss";
+    private static final java.util.regex.Pattern TOSSWAY = java.util.regex.Pattern.compile("^[ \\t]*([^\\n・·•ㆍ･]{2,20}?)[ \\t]*[・·•ㆍ･]", java.util.regex.Pattern.MULTILINE);
+
+    static boolean tossSkip(String all) {
+        if (Prefs.squash(all).contains("토스뱅크")) return false;
+        java.util.regex.Matcher m = TOSSWAY.matcher(all);
+        String way = m.find() ? m.group(1) : all;
+        return !all.matches("(?s).*결제\\s*(완료|취소).*") || way.contains("카드") || way.contains("체크");
+    }
+
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 60; }
@@ -146,6 +158,7 @@ public class NotiService extends NotificationListenerService {
     private void take(String pkg, String title, String text, long when, long from, boolean msg, boolean kakao, boolean bank, boolean other) {
         if (text.isEmpty()) return;
         String all = (title + "\n" + text).trim();
+        if (pkg.equals(TOSS) && tossSkip(all)) return;
 
         String src = null;
         // 11.1 모든 카드사를 읽게 되면서: 카드 글은 금액+결제 말이 있어야 하고, 광고는 안 보냄
