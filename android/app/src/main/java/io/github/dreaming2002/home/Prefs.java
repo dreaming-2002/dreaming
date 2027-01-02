@@ -18,7 +18,7 @@ final class Prefs {
     static final String DEF_PUSH = "농협, " + ALL_CARDS + ", 청주페이";
 
     /** 기본 글자를 바꿀 때마다 1씩 올림 → 예전에 저장한 폰도 앱을 열면 알아서 맞춤 */
-    static final int DEF_VER = 5;
+    static final int DEF_VER = 6;
     private static boolean migrated;
 
     static SharedPreferences sp(Context c) {
@@ -31,7 +31,8 @@ final class Prefs {
      *  2: 앱 푸시 칸에 새 기본 글자(농협·청주페이 등) 더하기, 농협은 카드 문자 칸에서 빼기(두 번 방지), 쉼표·공백 정리
      *  3: 삼성카드 알림이 카톡 → 문자로 바뀜(사용자 2026-12-17) → 카드 문자 칸에 삼성카드 더하기
      *  4: 모든 카드사(11.1) → 문자·카톡·앱 푸시 칸에 ALL_CARDS 더하기(적어 둔 글자는 그대로 둠)
-     *  5: 11.70에 더한 카드(NEW5)만 더하기 */
+     *  5: 11.70에 더한 카드(NEW5)만 더하기
+     *  6: '처음 보는 카드 알림'에 남은 옛 기록 중 이제 저절로 읽거나(ALL_CARDS) 안 읽기로 한 것(토스 카드 결제, 카톡 대화) 치우기(웹 13.4) */
     private static void migrate(SharedPreferences p) {
         int v = p.getInt("defv", 0);
         if (v >= DEF_VER) return;
@@ -64,7 +65,22 @@ final class Prefs {
             if (p.contains("w_push")) e.putString("w_push", tidy(p.getString("w_push", "") + "," + NEW5));
         }
         if (sms != null) e.putString("w_sms", sms);
+        if (p.contains("unk")) e.putString("unk", stillUnknown(p.getString("unk", "")));
         e.putInt("defv", DEF_VER).apply();
+    }
+
+    /** '처음 보는 카드 알림' 목록("온 때 · 앱\u0001글"을 \u0002로 이음)에서 아직도 모르는 것만 남김 */
+    static String stillUnknown(String unk) {
+        java.util.List<String> L = new java.util.ArrayList<>();
+        for (String it : unk.split("\u0002")) {
+            int i = it.indexOf('\u0001');
+            if (i < 0) continue;
+            String app = it.substring(0, i), text = it.substring(i + 1);
+            if (app.endsWith("· 카카오톡") || app.endsWith("· 메시지") && !NotiService.COMPANY.matcher(text).find()) continue; // 사람들과 나눈 대화
+            if (app.endsWith("· 토스") && NotiService.tossSkip(text) || hasAny(text, ALL_CARDS)) continue;
+            L.add(it);
+        }
+        return String.join("\u0002", L);
     }
 
     /** 쉼표·띄어쓰기 실수를 정리하고 같은 글자는 한 번만: "현대카드,,신한카드 , 현대카드" → "현대카드, 신한카드" */

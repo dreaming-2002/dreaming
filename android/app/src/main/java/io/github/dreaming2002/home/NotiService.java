@@ -32,6 +32,21 @@ public class NotiService extends NotificationListenerService {
     /** 은행 앱이 보낸 체크카드 결제 글(통장 입출금이 아님) → 카드 알림으로 */
     static final java.util.regex.Pattern CARDPAY = java.util.regex.Pattern.compile("승인|체크\\s*카드|결제\\s*(완료|취소|되었)");
 
+    /** 웹 13.4: 회사가 보낸 문자('[Web발신]'·'[OO카드]' 머리말). 사람이 보낸 문자는 '처음 보는 카드 알림'에 모으지 않음 */
+    static final java.util.regex.Pattern COMPANY = java.util.regex.Pattern.compile("발신\\s*\\]|\\[[^\\]\\n]{1,14}(카드|페이)\\s*\\]");
+
+    /** 웹 13.4(사용자 2027-01-02 '토스 알람은 필요없어'): 토스로 결제하면 카드사 알림도 따로 옴 → 토스 앱 알림은 보내지도 모아 두지도 않음.
+     *  카드사 알림이 없는 것만 예전처럼 읽음: 은행 이름·토스머니로 낸 결제('은행 ・ 가게', 웹 11.83), 토스뱅크 */
+    static final String TOSS = "viva.republica.toss";
+    private static final java.util.regex.Pattern TOSSWAY = java.util.regex.Pattern.compile("^[ \\t]*([^\\n・·•ㆍ･]{2,20}?)[ \\t]*[・·•ㆍ･]", java.util.regex.Pattern.MULTILINE);
+
+    static boolean tossSkip(String all) {
+        if (Prefs.squash(all).contains("토스뱅크")) return false;
+        java.util.regex.Matcher m = TOSSWAY.matcher(all);
+        String way = m.find() ? m.group(1) : all;
+        return !all.matches("(?s).*결제\\s*(완료|취소).*") || way.contains("카드") || way.contains("체크");
+    }
+
     /** 같은 알림이 다시 올라와도(묶음·고침) 한 번만 보내기: 글 → 받은 시각 */
     private static final Map<String, Long> SEEN = new LinkedHashMap<String, Long>() {
         @Override protected boolean removeEldestEntry(Map.Entry<String, Long> e) { return size() > 60; }
@@ -131,6 +146,8 @@ public class NotiService extends NotificationListenerService {
         String title = str(ex.getCharSequence(Notification.EXTRA_TITLE));
         Parcelable[] ms = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
         int size = ms == null ? 0 : ms.length;
+        // 웹 13.4(사용자 2027-01-02): 문자·카톡 말고 다른 메신저의 대화는 아예 안 봄(카드사 앱 알림은 대화 모양이 아님)
+        if (size > 0 && !msg && !kakao) return;
         boolean read = false;
         for (int i = from == 0 ? Math.max(0, size - 1) : 0; i < size; i++) {
             if (!(ms[i] instanceof Bundle)) continue;
@@ -146,6 +163,7 @@ public class NotiService extends NotificationListenerService {
     private void take(String pkg, String title, String text, long when, long from, boolean msg, boolean kakao, boolean bank, boolean other) {
         if (text.isEmpty()) return;
         String all = (title + "\n" + text).trim();
+        if (pkg.equals(TOSS) && tossSkip(all)) return;
 
         String src = null;
         // 11.1 모든 카드사를 읽게 되면서: 카드 글은 금액+결제 말이 있어야 하고, 광고는 안 보냄
@@ -160,7 +178,8 @@ public class NotiService extends NotificationListenerService {
         if (src == null) {
             if (from != 0) return;
             // 처음 보는 카드 알림 모아 두기(읽을 카드에 없는 것): 설정 화면에서 원문 복사 → 규칙 맞추기
-            if (!pkg.equals(getPackageName()) && (all.contains("카드") || all.contains("페이")) && pay
+            // 웹 13.4: 카톡은 모으지 않음, 문자는 회사가 보낸 모양일 때만
+            if (!pkg.equals(getPackageName()) && !kakao && (!msg || COMPANY.matcher(all).find()) && (all.contains("카드") || all.contains("페이")) && pay
                     && !Prefs.hasAny(all, Prefs.skipWords(this).trim().isEmpty() ? "\u0000" : Prefs.skipWords(this))) {
                 String k = "unk|" + Prefs.squash(all);
                 long now = System.currentTimeMillis();
